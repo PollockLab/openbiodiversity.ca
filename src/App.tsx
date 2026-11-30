@@ -9,6 +9,7 @@ import Footer from './components/Footer';
 import HomeView from './components/HomeView';
 import UsefulLayersView from './components/UsefulLayersView';
 import SdmExplorerView from './components/SdmExplorerView';
+import IdentifyView from './components/IdentifyView';
 import BlitzGapView from './components/BlitzGapView';
 import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
@@ -23,14 +24,15 @@ export default function App() {
   );
 }
 
+const VALID_TABS = ['home', 'useful-layers', 'sdm-explorer', 'identify', 'blitz-gap', 'about', 'contact'];
+
 function AppContent() {
   const { lang } = useLanguage();
   const [hashQuery, setHashQuery] = useState(() => window.location.hash.split('?')[1] ?? '');
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (typeof window !== 'undefined' && window.location.hash) {
       const hash = window.location.hash.replace('#', '').split('?')[0];
-      const validTabs = ['home', 'useful-layers', 'sdm-explorer', 'blitz-gap', 'about', 'contact'];
-      if (validTabs.includes(hash)) {
+      if (VALID_TABS.includes(hash)) {
         return hash;
       }
     }
@@ -66,8 +68,7 @@ function AppContent() {
     const handleHashChange = () => {
       setHashQuery(window.location.hash.split('?')[1] ?? '');
       const hash = window.location.hash.replace('#', '').split('?')[0];
-      const validTabs = ['home', 'useful-layers', 'sdm-explorer', 'blitz-gap', 'about', 'contact'];
-      if (validTabs.includes(hash)) {
+      if (VALID_TABS.includes(hash)) {
         setActiveTab(hash);
       }
     };
@@ -97,6 +98,8 @@ function AppContent() {
         return <UsefulLayersView />;
       case 'sdm-explorer':
         return <SdmExplorerView key={hashQuery} />; // a link opened in this tab starts the explorer from that link
+      case 'identify':
+        return <IdentifyView />;
       case 'blitz-gap':
         return <BlitzGapView />;
       case 'about':
