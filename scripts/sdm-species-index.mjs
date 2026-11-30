@@ -36,7 +36,8 @@ async function vernacular(key) {
   }
 }
 
-const URL = 'https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026/manifest.json';
+const BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
+const URL = `${BASE}/species_index.json`;
 const OUT = new globalThis.URL('../public/sdm-species.json', import.meta.url);
 // Species with no GBIF record in Canada or the US (from find-non-ca-us-species.py) are not listed
 const NON_CA_US = new globalThis.URL('./non-ca-us-species.json', import.meta.url);
@@ -47,23 +48,39 @@ const clean = (v) => { const s = String(first(v) ?? '').trim(); return s === '' 
 
 try {
   const src = process.argv[2];
-  const manifest = JSON.parse(src ? await readFile(src, 'utf8') : await (async () => {
+  const index = JSON.parse(src ? await readFile(src, 'utf8') : await (async () => {
     const r = await fetch(URL);
-    if (!r.ok) throw new Error(`manifest fetch failed: HTTP ${r.status}`);
+    if (!r.ok) throw new Error(`species index fetch failed: HTTP ${r.status}`);
     return r.text();
   })());
-  const entries = Object.entries(manifest);
-  if (entries.length === 0) throw new Error('manifest has zero entries');
+  const entries = (index.species ?? []).map((e) => [e.id, e]);
+  if (entries.length === 0) throw new Error('species index has zero entries');
   const rows = entries.map(([slug, e]) => {
-    const sci = clean(e.Species), cls = clean(e.Class);
-    if (!sci || !cls) throw new Error(`entry "${slug}" lacks Species or Class`);
-    return { slug, sci, common: clean(e['IUCN.Common.Name']), class: cls, status: clean(e['IUCN.Status']) };
+    const sci = clean(e.species), cls = clean(e.class);
+    if (!slug || !sci || !cls) throw new Error(`entry "${slug}" lacks id, species or class`);
+    return { slug, sci, common: clean(e.common_name), class: cls, status: clean(e.redlist_category) };
   }).sort((a, b) => a.sci.localeCompare(b.sci));
 
   const cache = await readFile(CACHE, 'utf8').then(JSON.parse, () => ({}));
   // Some species list several GBIF keys and the first can lack names (gulo-gulo), so fall through them in order
-  const keysOf = (e) => String(first(e['GBIF.IDs']) ?? '').split('~').map(clean).filter(Boolean);
-  const keys = new Map(entries.map(([slug, e]) => [slug, keysOf(e)]));
+  // GBIF keys live only in each species' metadata file, cached with the names
+  const meta = cache.__keys ??= {};
+  let nm = 0;
+  const need = entries.map(([slug]) => slug).filter((slug) => !(slug in meta));
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (nm < need.length) {
+      const slug = need[nm++];
+      for (let i = 0; ; i++) {
+        try {
+          const r = await fetch(`${BASE}/${slug}/${slug}_metadata_NA_NA_v1.json`);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          meta[slug] = ((await r.json()).gbif_taxa ?? []).map((t) => clean(t.key)).filter(Boolean);
+          break;
+        } catch (e) { if (i >= 3) throw new Error(`metadata ${slug}: ${e.message}`); await sleep(1000 * 2 ** i); }
+      }
+    }
+  }));
+  const keys = new Map(entries.map(([slug]) => [slug, meta[slug]]));
   const todo = [...new Set([...keys.values()].flat())].filter((k) => !(k in cache));
   const failed = new Map();
   let next = 0;

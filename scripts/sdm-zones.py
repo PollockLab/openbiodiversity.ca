@@ -10,7 +10,7 @@ No slugs: every species in public/sdm-species.json. Default span: the explorer's
 Per species writes {slug}_sdm-zones_1km_na_{span}.tif and .json into DIR (default sdm-zones-out/, gitignored); upload both next to
 the other {slug}_* files on the bucket. The client looks for the .json first and falls back to composing zones itself on a 404.
 
-Same rules as categorize() in sdmCategories.ts, on the source 1 km LAEA grid of the unclipped 1980-2010 and 2071-2100 ensembles:
+Same rules as categorize() in sdmCategories.ts, on the source 1 km LAEA grid of the unclipped 1981-2010 and 2071-2100 (SSP3-7.0) ensembles:
 suitable = suitability >= the species threshold (public/sdm-thresholds.json, else 50); in range = cell centre inside the IUCN polygons
 (no range file: everywhere); near = cell centre within 40 km of a GBIF density cell (z3 map tiles, same filters as sdmTemporal.ts)
 with a record in the span.
@@ -32,7 +32,19 @@ from rasterio.features import rasterize
 from scipy.spatial import cKDTree
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = "https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026"
+BASE = "https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026/SDM_1km_fractional"  # zones we build
+SDM = "https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer"  # model outputs, one folder per species
+# Birds ship a BirdLife range instead of the IUCN one
+BIRDS = {s["slug"] for s in json.loads((ROOT / "public/sdm-species.json").read_text()) if s["class"] == "Birds"}
+
+
+def sdm(slug, file):
+    return f"{SDM}/{slug}/{slug}_{file}"
+
+
+def range_file(slug):
+    return sdm(slug, "birdlife-range_NA_NA_2025.fgb" if slug in BIRDS else "iucn-range_NA_NA_2026-2.fgb")
+
 CATEGORIES = ["confirmed", "in-range", "range-gap", "frontier", "climate-risk", "newly-suitable", "climate-risk-recorded", "newly-suitable-recorded"]
 SUITABLE, NEAR_KM, NODATA, R = 50, 40, 255, 6371.0088
 BASIS = ["HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OBSERVATION", "OCCURRENCE", "PRESERVED_SPECIMEN", "MATERIAL_SAMPLE"]
@@ -86,7 +98,7 @@ def records(sci, span):
 
 
 def modified(name):
-    r = requests.head(f"{BASE}/{name}", timeout=60)
+    r = requests.head(name if name.startswith("http") else f"{BASE}/{name}", timeout=60)
     return email.utils.parsedate_to_datetime(r.headers["last-modified"]) if r.ok else None
 
 
@@ -99,7 +111,7 @@ def stale(slug, thr, span):
     meta = requests.get(f"{BASE}/{tag}.json", timeout=60).json()
     if meta.get("version") != VERSION or meta.get("threshold") != thr:
         return True
-    inputs = [f"{slug}_sdm-ensemble_1km_na_{p}_sett1.tif" for p in ("1980-2010", "2071-2100")] + [f"{slug}_iucn-range_NA_na_NA_NA.fgb"]
+    inputs = [sdm(slug, f"sdm-ensemble_1km_{p}_v1.tif") for p in ("1981-2010", "2071-2100-ssp370")] + [range_file(slug)]
     return any(t and t > done for t in map(modified, inputs))
 
 
@@ -111,12 +123,12 @@ def unit(lon, lat):
 def run(slug, sci, thr, span, out):
     tag = f"{slug}_sdm-zones_1km_na_{span[0]}-{span[1]}"
     with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"):
-        with rasterio.open(f"/vsicurl/{BASE}/{slug}_sdm-ensemble_1km_na_1980-2010_sett1.tif") as src:
+        with rasterio.open(f"/vsicurl/{sdm(slug, 'sdm-ensemble_1km_1981-2010_v1.tif')}") as src:
             u, profile, transform, crs = src.read(1), src.profile, src.transform, src.crs
-        with rasterio.open(f"/vsicurl/{BASE}/{slug}_sdm-ensemble_1km_na_2071-2100_sett1.tif") as src:
+        with rasterio.open(f"/vsicurl/{sdm(slug, 'sdm-ensemble_1km_2071-2100-ssp370_v1.tif')}") as src:
             f = src.read(1)
     try:
-        rng = pyogrio.read_dataframe(f"/vsicurl/{BASE}/{slug}_iucn-range_NA_na_NA_NA.fgb").to_crs(crs)
+        rng = pyogrio.read_dataframe(f"/vsicurl/{range_file(slug)}").to_crs(crs)
         in_range = rasterize(((g, 1) for g in rng.geometry if g is not None), out_shape=u.shape, transform=transform, fill=0, dtype=np.uint8).astype(bool)
     except pyogrio.errors.DataSourceError:  # no range file: every cell counts as in range, as in the browser
         in_range = np.ones(u.shape, bool)

@@ -88,8 +88,8 @@ export default function SdmExplorerView() {
   const intro = (
     <p className="text-sm text-gray-500 mt-1 leading-relaxed font-sans">
             {lang === 'EN' 
-              ? `Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (${BASELINE}) are clipped to each species' known range (see Methodology).`
-              : `Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (${BASELINE}) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie).`}
+              ? "Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (1981-2010) are clipped to each species' known range (see Methodology)."
+              : "Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (1981-2010) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie)."}
           </p>
   );
 
