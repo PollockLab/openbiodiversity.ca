@@ -56,7 +56,7 @@
   }
  },
  "kba": {
-  "title": "Key Biodiversity Areas",
+  "title": "KBA",
   "w": 1405,
   "h": 1152,
   "classes": [
@@ -179,7 +179,7 @@
   "srcHi": "layers/footprint_hi.png"
  },
  "tenure": {
-  "title": "Land tenure & protection",
+  "title": "Land tenure protection",
   "w": 1405,
   "h": 1152,
   "classes": [
@@ -224,7 +224,7 @@
   "srcHi": "layers/tenure_hi.png"
  },
  "carbon": {
-  "title": "Carbon storage",
+  "title": "Carbon",
   "w": 1405,
   "h": 1152,
   "vmin": 7.39,
@@ -233,7 +233,7 @@
   "srcHi": "layers/carbon_hi.png"
  },
  "connectivity": {
-  "title": "Ecological connectivity",
+  "title": "Connectivity",
   "w": 1405,
   "h": 1152,
   "vmin": 0,

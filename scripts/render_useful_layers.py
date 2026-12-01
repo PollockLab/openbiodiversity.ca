@@ -47,21 +47,21 @@ TENURE_NAMES = {}
 ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
           "path": f"02_endemism/{n}_endemism_sett2_300m.COG.tif", "kind": "continuous", "r": "average"}
          for k, n in ENDEMISM.items()] + [
-    {"id": "kba", "key": None, "title": "Key Biodiversity Areas", "path": "03_kba/KBACanada_raster_2026-08-21.tif",
+    {"id": "kba", "key": None, "title": "KBA", "path": "03_kba/KBACanada_raster_2026-08-21.tif",
      "kind": "categorical", "r": "max", "names": {1: "Key Biodiversity Area"}, "colors": {1: (217, 83, 30)}},
     {"id": "landcover", "key": None, "title": "Land cover", "path": "07_land_cover/CEC_300m.tif",
      "kind": "categorical", "r": "mode", "names": LC_NAMES, "skip": [0]},
     {"id": "footprint", "key": None, "title": "Human footprint", "path": "08_human_footprint/human_footprint_300m.tif",
      "kind": "continuous", "r": "average"},
-    {"id": "tenure", "key": None, "title": "Land tenure & protection",
+    {"id": "tenure", "key": None, "title": "Land tenure protection",
      "path": "10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif",
      "kind": "categorical", "r": "mode", "names": TENURE_NAMES},
     # Interim BON in a Box sources. Carbon: no total raster exists, so total = soil (1 m) + forest, kg/m2.
-    {"id": "carbon", "key": None, "title": "Carbon storage", "kind": "continuous", "r": "average", "paths": [
+    {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average", "paths": [
         BON + "sothe_2022_canadian_carbon_stocks/McMaster_WWFCanada_soil_carbon1m_250m_kg-m2_version3.0.tif",
         BON + "sothe_2022_canadian_carbon_stocks/McMaster_WWFCanada_forest_carbon_250m_kg-m2_version1.0.tif"]},
     # Connectivity: regional only (St Lawrence / Bas-Saint-Laurent study area), unitless.
-    {"id": "connectivity", "key": None, "title": "Ecological connectivity", "kind": "continuous", "r": "average",
+    {"id": "connectivity", "key": None, "title": "Connectivity", "kind": "continuous", "r": "average",
      "paths": [BON + "btsl-connectivity/Linkages_with_buffer.tif"]},
 ]
 
