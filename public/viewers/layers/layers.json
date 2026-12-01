@@ -222,5 +222,23 @@
   ],
   "src": "layers/tenure.png",
   "srcHi": "layers/tenure_hi.png"
+ },
+ "carbon": {
+  "title": "Carbon storage",
+  "w": 1405,
+  "h": 1152,
+  "vmin": 7.39,
+  "vmax": 155.0,
+  "src": "layers/carbon.png",
+  "srcHi": "layers/carbon_hi.png"
+ },
+ "connectivity": {
+  "title": "Ecological connectivity",
+  "w": 1405,
+  "h": 1152,
+  "vmin": 0,
+  "vmax": 2.44,
+  "src": "layers/connectivity.png",
+  "srcHi": "layers/connectivity_hi.png"
  }
 }
