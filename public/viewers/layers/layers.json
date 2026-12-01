@@ -1,0 +1,226 @@
+{
+ "endemism": {
+  "vertebrate": {
+   "title": "All vertebrates",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 9.36e-06,
+   "vmax": 5.83e-05,
+   "src": "layers/endemism_vertebrate.png",
+   "srcHi": "layers/endemism_vertebrate_hi.png"
+  },
+  "birds": {
+   "title": "Birds",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 6.88e-06,
+   "vmax": 3.63e-05,
+   "src": "layers/endemism_birds.png",
+   "srcHi": "layers/endemism_birds_hi.png"
+  },
+  "mammals": {
+   "title": "Mammals",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 2.08e-06,
+   "vmax": 1.62e-05,
+   "src": "layers/endemism_mammals.png",
+   "srcHi": "layers/endemism_mammals_hi.png"
+  },
+  "amphibians": {
+   "title": "Amphibians",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 0.0,
+   "vmax": 6.34e-06,
+   "src": "layers/endemism_amphibians.png",
+   "srcHi": "layers/endemism_amphibians_hi.png"
+  },
+  "reptiles": {
+   "title": "Reptiles",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 9.08e-09,
+   "vmax": 3.74e-06,
+   "src": "layers/endemism_reptiles.png",
+   "srcHi": "layers/endemism_reptiles_hi.png"
+  },
+  "threatened": {
+   "title": "Threatened species",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 7.77e-07,
+   "vmax": 5.94e-06,
+   "src": "layers/endemism_threatened.png",
+   "srcHi": "layers/endemism_threatened_hi.png"
+  }
+ },
+ "kba": {
+  "title": "Key Biodiversity Areas",
+  "w": 1405,
+  "h": 1152,
+  "classes": [
+   {
+    "value": 1,
+    "label": "Key Biodiversity Area",
+    "named": true,
+    "color": "#d9531e"
+   }
+  ],
+  "src": "layers/kba.png",
+  "srcHi": "layers/kba_hi.png"
+ },
+ "landcover": {
+  "title": "Land cover",
+  "w": 1405,
+  "h": 1152,
+  "classes": [
+   {
+    "value": 1,
+    "label": "Temperate or sub-polar needleleaf forest",
+    "named": true,
+    "color": "#003d00"
+   },
+   {
+    "value": 2,
+    "label": "Sub-polar taiga needleleaf forest",
+    "named": true,
+    "color": "#949c70"
+   },
+   {
+    "value": 5,
+    "label": "Temperate or sub-polar broadleaf deciduous forest",
+    "named": true,
+    "color": "#148c3d"
+   },
+   {
+    "value": 6,
+    "label": "Mixed forest",
+    "named": true,
+    "color": "#5c752b"
+   },
+   {
+    "value": 8,
+    "label": "Temperate or sub-polar shrubland",
+    "named": true,
+    "color": "#b38a33"
+   },
+   {
+    "value": 10,
+    "label": "Temperate or sub-polar grassland",
+    "named": true,
+    "color": "#e1cf8a"
+   },
+   {
+    "value": 11,
+    "label": "Sub-polar or polar shrubland-lichen-moss",
+    "named": true,
+    "color": "#9c7554"
+   },
+   {
+    "value": 12,
+    "label": "Sub-polar or polar grassland-lichen-moss",
+    "named": true,
+    "color": "#bad48f"
+   },
+   {
+    "value": 13,
+    "label": "Sub-polar or polar barren-lichen-moss",
+    "named": true,
+    "color": "#408a70"
+   },
+   {
+    "value": 14,
+    "label": "Wetland",
+    "named": true,
+    "color": "#6ba38a"
+   },
+   {
+    "value": 15,
+    "label": "Cropland",
+    "named": true,
+    "color": "#e6ae66"
+   },
+   {
+    "value": 16,
+    "label": "Barren land",
+    "named": true,
+    "color": "#a8abae"
+   },
+   {
+    "value": 17,
+    "label": "Urban",
+    "named": true,
+    "color": "#dc2126"
+   },
+   {
+    "value": 18,
+    "label": "Water",
+    "named": true,
+    "color": "#4c70a3"
+   },
+   {
+    "value": 19,
+    "label": "Snow and ice",
+    "named": true,
+    "color": "#fffaff"
+   }
+  ],
+  "src": "layers/landcover.png",
+  "srcHi": "layers/landcover_hi.png"
+ },
+ "footprint": {
+  "title": "Human footprint",
+  "w": 1405,
+  "h": 1152,
+  "vmin": 0.0,
+  "vmax": 13.5,
+  "src": "layers/footprint.png",
+  "srcHi": "layers/footprint_hi.png"
+ },
+ "tenure": {
+  "title": "Land tenure & protection",
+  "w": 1405,
+  "h": 1152,
+  "classes": [
+   {
+    "value": 1,
+    "label": "Class 1",
+    "named": false,
+    "color": "#4575b4"
+   },
+   {
+    "value": 2,
+    "label": "Class 2",
+    "named": false,
+    "color": "#2a9d5b"
+   },
+   {
+    "value": 3,
+    "label": "Class 3",
+    "named": false,
+    "color": "#d98c3f"
+   },
+   {
+    "value": 4,
+    "label": "Class 4",
+    "named": false,
+    "color": "#8c8c8c"
+   },
+   {
+    "value": 5,
+    "label": "Class 5",
+    "named": false,
+    "color": "#8e5a9e"
+   },
+   {
+    "value": 6,
+    "label": "Class 6",
+    "named": false,
+    "color": "#d8c58a"
+   }
+  ],
+  "src": "layers/tenure.png",
+  "srcHi": "layers/tenure_hi.png"
+ }
+}
