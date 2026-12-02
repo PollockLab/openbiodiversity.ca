@@ -180,7 +180,8 @@ export default function SdmExplorerView() {
           {NEW_RUN && <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />}
 
           {/* Technical model parameters */}
-          {selectedSpecies.habitatType && (
+          {/* The new run's panel lists the IUCN habitats instead */}
+          {!NEW_RUN && selectedSpecies.habitatType && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-sans">
             <div className="bg-gray-50/70 p-3 rounded-lg border border-gray-100 text-xs text-gray-500">
               <span className="block text-xs text-gray-500 uppercase tracking-wider font-sans">
