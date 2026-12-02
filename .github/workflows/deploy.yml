@@ -18,7 +18,10 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      # A push run can start minutes late, after a newer commit is already live; build the tip of main so it cannot roll the site back
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && 'main' || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -30,13 +33,14 @@ jobs:
 
       - name: Publish dist to gh-pages
         run: |
+          SHA=$(git rev-parse HEAD)
           cd dist
           git init -q
           git checkout -q -b gh-pages
           git add -A
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-              commit -qm "deploy ${GITHUB_SHA}"
+              commit -qm "deploy ${SHA}"
           git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
