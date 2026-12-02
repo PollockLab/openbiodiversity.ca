@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
-import { BASELINE, NEW_RUN } from '../data/sdmSource';
+import { BASELINE, NEW_RUN, sdmMetadataUrl } from '../data/sdmSource';
 import Timeline from './SdmTimeline';
 import type { View } from './SdmMap';
 
@@ -20,16 +20,30 @@ export const CAT_TIPS: Record<Category, L> = {
   'newly-suitable-recorded': ['Arrival zone with records: not suitable now, suitable in 2100, observed within 40 km. Likely first arrivals. Track here.', "Terre d'accueil avec mentions : non favorable aujourd'hui, favorable en 2100, observé à moins de 40 km. Arrivées probables. À suivre."],
 };
 
+// The clip settings the pipeline wrote for this species; every field is optional because the file is external
+type Clip = { method?: string; D_km?: number; half_km?: number; zero_km?: number };
+
 interface Props {
-  lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
+  slug?: string; lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
   showOcc: boolean; onToggleOcc: () => void; occBusy: boolean;
   showObs: boolean; onToggleObs: () => void; span: Span; onSpanChange: (s: Span) => void; extra?: React.ReactNode;
 }
 
-export default function SdmControls({ lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, showObs, onToggleObs, span, onSpanChange, extra }: Props) {
+export default function SdmControls({ slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, showObs, onToggleObs, span, onSpanChange, extra }: Props) {
   // Read once per mount: the explorer remounts when a new link is opened, and switching views must not hide the button
   const [PROTO] = useState(() => window.location.hash.includes('view=categories'));
   const i = lang === 'EN' ? 0 : 1, t = (a: string, b: string) => (i ? b : a);
+  const [clip, setClip] = useState<{ slug: string; clip: Clip } | null>(null);
+  useEffect(() => {
+    if (!NEW_RUN || !slug) return;
+    const ctl = new AbortController();
+    fetch(sdmMetadataUrl(slug), { signal: ctl.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((m) => setClip({ slug, clip: m.clip ?? {} })).catch(() => {}); // no metadata: the help text keeps its general sentence
+    return () => ctl.abort();
+  }, [slug]);
+  const c = clip?.slug === slug ? clip.clip : null;
+  const km = (v?: number) => (typeof v === 'number' ? `${v.toLocaleString(i ? 'fr' : 'en')} km` : null);
+  // Quoted from the metadata in the pipeline's own terms, so the text cannot disagree with how the map was made
+  const settings = c?.method ? [c.method, km(c.D_km) && `D ${km(c.D_km)}`, km(c.half_km) && t(`half ${km(c.half_km)}`, `demi ${km(c.half_km)}`), km(c.zero_km) && t(`zero ${km(c.zero_km)}`, `zéro ${km(c.zero_km)}`)].filter(Boolean).join(', ') : null;
   // Each control gets a title tooltip and a screen-reader description
   const tips: [string, string][] = [];
   const tip = (id: string, text: string) => { tips.push([id, text]); return { title: text, 'aria-describedby': `sdm-tip-${id}` }; };
@@ -38,8 +52,8 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
   const views = [
     { k: 'current', on: view === 'suitability', label: t(`Current (${BASELINE})`, `Actuel (${BASELINE})`), tip: t(`Where conditions are suitable today, from ${BASELINE} climate`, `Où les conditions sont favorables aujourd'hui, selon le climat ${BASELINE}`), go: () => onViewChange('suitability') },
     ...(NEW_RUN ? [
-      { k: 'future', on: view === 'future', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t('Predicted suitability for 2071-2100 under SSP3-7.0, clipped', 'Convenance prédite pour 2071-2100 selon le SSP3-7.0, découpée'), go: () => onViewChange('future') },
-      { k: 'connectivity', on: view === 'connectivity', label: t('Future, with connectivity', 'Futur, avec connectivité'), tip: t('Predicted suitability for 2071-2100 under SSP3-7.0, clipped with connectivity', 'Convenance prédite pour 2071-2100 selon le SSP3-7.0, découpée avec la connectivité'), go: () => onViewChange('connectivity') },
+      { k: 'future', on: view === 'future', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce"), go: () => onViewChange('future') },
+      { k: 'connectivity', on: view === 'connectivity', label: t('Future, with connectivity', 'Futur, avec connectivité'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range, then limited by connectivity", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce, puis par la connectivité"), go: () => onViewChange('connectivity') },
     ] : []),
   ];
   const fut = view === 'future' || view === 'connectivity';
@@ -58,11 +72,12 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
         {/* The zones depend on the baseline years, so the slider stays when the dots are hidden */}
         {(showObs || cats) && <Timeline from={span[0]} to={span[1]} onChange={onSpanChange} lang={lang} />}
         {/* A different set from the dated observations above: fixed, undated, and not moved by the slider */}
-        {checkbox(onToggleOcc, showOcc, NEW_RUN ? t('GBIF records for the model', 'Mentions GBIF pour le modèle') : t('Model training records', "Mentions d'entraînement du modèle"), tip('train', NEW_RUN ? t('The GBIF records gathered for the model, used or not; colour them by use, year or record type', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année ou leur type') : t('The GBIF records the model was trained on, mapped where they fall', "Les mentions GBIF utilisées pour entraîner le modèle, là où elles se trouvent")), occBusy)}
+        {checkbox(onToggleOcc, showOcc, NEW_RUN ? t('GBIF records for the model', 'Mentions GBIF pour le modèle') : t('Model training records', "Mentions d'entraînement du modèle"), tip('train', NEW_RUN ? t('The GBIF records gathered for the model, used or not; colour them by use, year, record type, source or precision', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année, leur type, leur source ou leur précision') : t('The GBIF records the model was trained on, mapped where they fall', "Les mentions GBIF utilisées pour entraîner le modèle, là où elles se trouvent")), occBusy)}
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
           <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
           <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : t(`The map is a model ensemble for ${BASELINE} at 1 km, clipped to the IUCN range plus areas with records.`, `La carte est un ensemble de modèles pour ${BASELINE} à 1 km, découpé selon l'aire UICN et les zones avec observations.`)}</p>
+          {settings && view !== 'categories' && <p className="mt-1">{t('Clip settings for this species, from the model run: ', "Paramètres de découpage pour cette espèce, tirés de l'exécution du modèle : ")}{settings}.</p>}
           <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>
             {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}
             <p className="mt-1">{t('Observations made after the baseline are new. They show as larger dots and test the map: did the species turn up where the model said it could?', 'Les observations faites après la référence sont nouvelles. Elles apparaissent en plus gros points et mettent la carte à l\'épreuve : l\'espèce est-elle apparue là où le modèle le prévoyait?')}</p>

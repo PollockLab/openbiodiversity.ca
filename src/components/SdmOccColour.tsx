@@ -10,7 +10,7 @@ const ROLES: Record<string, L> = { 'used in model': ['Used in the model', 'Utili
 const SCREENED: L = ['Screened out', 'Exclue au filtrage'];
 export const occRole = (description: string, fr: boolean) => (ROLES[description] ?? SCREENED)[fr ? 1 : 0];
 
-export type OccBy = 'range' | 'role' | 'year' | 'basis';
+export type OccBy = 'range' | 'role' | 'year' | 'basis' | 'source' | 'precision';
 // Ways to colour the new run's GBIF points, from the attributes in its points file.
 // 'range' is the test against the range polygon done in the worker; it has no legend here because its wording names the range's source
 export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; legend?: [colour: string, en: string, fr: string][] }> = {
@@ -29,6 +29,17 @@ export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; l
     label: ['Record type', 'Type de mention'],
     paint: ['match', ['get', 'basis_of_record'], 'HUMAN_OBSERVATION', '#ffffff', 'PRESERVED_SPECIMEN', '#7c3aed', OTHER],
     legend: [['#ffffff', 'Human observation', 'Observation humaine'], ['#7c3aed', 'Preserved specimen', 'Spécimen conservé'], [OTHER, 'Other', 'Autre']],
+  },
+  source: {
+    label: ['Source', 'Source'],
+    paint: ['match', ['get', 'inat'], 1, '#74ac00', '#ffffff'],
+    legend: [['#74ac00', 'iNaturalist', 'iNaturalist'], ['#ffffff', 'Other sources', 'Autres sources']],
+  },
+  // GBIF's coordinate uncertainty in metres; many records give none
+  precision: {
+    label: ['Precision', 'Précision'],
+    paint: ['case', ['!=', ['typeof', ['get', 'coord_uncertainty_m']], 'number'], OTHER, ['step', ['get', 'coord_uncertainty_m'], '#ffffff', 100, '#f59e0b', 1000, '#991b1b']],
+    legend: [['#ffffff', 'Within 100 m', 'À moins de 100 m'], ['#f59e0b', '100 m to 1 km', '100 m à 1 km'], ['#991b1b', 'Over 1 km', 'Plus de 1 km'], [OTHER, 'Not given', 'Non précisée']],
   },
 };
 export const occByOf = (v: string | null): OccBy => (v && Object.keys(OCC_BY).includes(v) ? (v as OccBy) : 'range');
