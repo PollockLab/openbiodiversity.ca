@@ -5,6 +5,7 @@ import { sdmMetadataUrl } from '../data/sdmSource';
 // The parts of the pipeline's metadata file shown here; every field is optional because the file is external
 type Meta = {
   gbif_taxa?: { name?: string; url?: string }[];
+  species?: string;
   taxonomy?: { summary?: string; notes?: string[] };
   photo?: { url?: string; attribution?: string; page?: string };
   inaturalist?: { url?: string };
@@ -63,7 +64,7 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
       <div className="flex flex-col sm:flex-row gap-5">
         {photo?.url && (
           <figure className="shrink-0 sm:w-56">
-            <img src={photo.url} alt="" loading="lazy" className="w-full aspect-square object-cover rounded-xl bg-gray-100" />
+            <img src={photo.url} alt={meta.species ?? ''} loading="lazy" className="w-full aspect-square object-cover rounded-xl bg-gray-100" />
             {photo.attribution && (
               <figcaption className="mt-1 text-xs text-gray-500">
                 {photo.page ? <a href={photo.page} target="_blank" rel="noreferrer" className="hover:underline">{photo.attribution}</a> : photo.attribution}
