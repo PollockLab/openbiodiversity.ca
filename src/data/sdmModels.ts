@@ -1,4 +1,5 @@
 import { SDMModel } from '../types';
+import { BIRDS, NEW_RUN, RUN_SUFFIX } from './sdmSource';
 
 type ManifestRow = { slug: string; sci: string; common?: string; fr?: string; class: string; status?: string };
 
@@ -21,9 +22,10 @@ const overrides: Record<string, Partial<Pick<SDMModel, 'commonName' | 'commonNam
 const TAXON: Record<string, SDMModel['taxonGroup']> = { Birds: 'Bird', Mammals: 'Mammal', Reptiles: 'Reptile', Amphibians: 'Amphibian' };
 
 export async function loadSdmSpecies(): Promise<SDMModel[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}sdm-species.json`);
+  const res = await fetch(`${import.meta.env.BASE_URL}sdm-species${RUN_SUFFIX}.json`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const rows: ManifestRow[] = await res.json();
+  if (NEW_RUN) for (const r of rows) if (r.class === 'Birds') BIRDS.add(r.slug);
   return rows.map(r => ({
     id: r.slug,
     ecccSlug: r.slug,

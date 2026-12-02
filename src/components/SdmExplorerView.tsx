@@ -4,6 +4,8 @@ import { loadSdmSpecies } from '../data/sdmModels';
 import { SDMModel } from '../types';
 import SdmMap, { parseAt, View } from './SdmMap';
 import SdmSidebar from './SdmSidebar';
+import SdmSpeciesInfo from './SdmSpeciesInfo';
+import { BASELINE, NEW_RUN } from '../data/sdmSource';
 import { Span, DEFAULT_SPAN, LAST_YEAR, TIMELINE_START } from '../data/sdmTemporal';
 import { useLanguage } from '../lib/LanguageContext';
 
@@ -63,7 +65,7 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = cats ? '&view=categories' : '';
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}${NEW_RUN ? '&run=fractional' : ''}`);
   }, [selectedSdmId, view, span, showOcc, showObs, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
@@ -86,8 +88,8 @@ export default function SdmExplorerView() {
   const intro = (
     <p className="text-sm text-gray-500 mt-1 leading-relaxed font-sans">
             {lang === 'EN' 
-              ? "Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (1980-2010) are clipped to each species' known range (see Methodology)."
-              : "Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (1980-2010) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie)."}
+              ? `Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (${BASELINE}) are clipped to each species' known range (see Methodology).`
+              : `Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (${BASELINE}) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie).`}
           </p>
   );
 
@@ -166,6 +168,8 @@ export default function SdmExplorerView() {
               </span>
             )}
           </div>
+
+          {NEW_RUN && <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />}
 
           {/* Technical model parameters */}
           {selectedSpecies.habitatType && (
