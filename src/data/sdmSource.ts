@@ -6,6 +6,8 @@ export const NEW_RUN = new URLSearchParams(window.location.hash.split('?')[1]).g
 export const RUN_SUFFIX = NEW_RUN ? '-fractional' : '';
 export const BASELINE = NEW_RUN ? '1981-2010' : '1980-2010';
 const SDM_BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
+// Lists the species folders in the bucket; the preview shows only those while the run uploads
+export const SDM_UPLOADED_URL = SDM_BASE.replace('/SDM_1km_fractional/viewer', '/?format=json&delimiter=/&prefix=SDM_1km_fractional/viewer/');
 const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${file}`;
 // Biodiversité Québec's titiler: reprojects the bucket's LAEA COGs on the fly, so no Web Mercator copies are needed
 export const TITILER_BASE = 'https://tiler2.biodiversite-quebec.ca/cog';
