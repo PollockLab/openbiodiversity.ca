@@ -131,7 +131,8 @@ export default function SdmExplorerView() {
         <div className={`absolute inset-y-0 left-0 z-20 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
-        <SdmMap
+        {/* The new run picks the range file by class, known only once the species list is in */}
+        {(!NEW_RUN || !loading) && <SdmMap
           slug={selectedSpecies?.ecccSlug ?? selectedSdmId}
           showOcc={showOcc}
           onToggleOcc={() => setShowOcc(v => !v)}
@@ -146,7 +147,7 @@ export default function SdmExplorerView() {
           isExpanded={isExpanded}
           onToggleExpand={() => setIsExpanded(v => !v)}
           isSidebarOpen={isSidebarOpen}
-        />
+        />}
       </section>
 
       {/* Selected Species attributes metadata and license below the map */}

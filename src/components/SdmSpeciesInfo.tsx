@@ -49,7 +49,7 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
   const en = lang === 'EN';
   const nf = new Intl.NumberFormat(en ? 'en-CA' : 'fr-CA');
   const { photo, taxonomy, records, validation, run } = meta;
-  const habitats = [...new Set((meta.area_of_habitat?.habitats ?? []).map(h => HABITATS[h.split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
+  const habitats = [...new Set((meta.area_of_habitat?.habitats ?? []).map(h => HABITATS[String(h).split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
   const links = [
     ...(meta.gbif_taxa ?? []).filter(t => t.url).map(t => ({ href: t.url!, label: `GBIF: ${t.name ?? ''}` })),
     ...(meta.inaturalist?.url ? [{ href: meta.inaturalist.url, label: 'iNaturalist' }] : []),
@@ -92,10 +92,10 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
             {records.occupied_cells != null && <span className="block font-normal text-gray-500">{en ? `in ${nf.format(records.occupied_cells)} cells of 1 km` : `dans ${nf.format(records.occupied_cells)} cellules de 1 km`}</span>}
           </Tile>
         )}
-        {validation?.auc_roc_spatial != null && (
+        {typeof validation?.auc_roc_spatial === 'number' && (
           <Tile label="Validation (AUC)"
             title={en ? 'Area under the ROC curve on held-out spatial blocks; 0.5 is chance, 1 is perfect' : "Aire sous la courbe ROC sur des blocs spatiaux mis de côté; 0,5 correspond au hasard, 1 à un modèle parfait"}>
-            {validation.auc_roc_spatial.toFixed(2)}
+            {validation.auc_roc_spatial.toLocaleString(en ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             {validation.spatial_block_km != null && <span className="block font-normal text-gray-500">{en ? `held-out ${validation.spatial_block_km} km blocks` : `blocs de ${validation.spatial_block_km} km mis de côté`}</span>}
           </Tile>
         )}
