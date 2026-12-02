@@ -27,9 +27,19 @@ export async function loadSdmSpecies(): Promise<SDMModel[]> {
   let rows: ManifestRow[] = await res.json();
   if (NEW_RUN) {
     for (const r of rows) if (r.class === 'Birds') BIRDS.add(r.slug);
+    // The bucket lists at most 1,000 entries per request, so read on from the last one until a page comes back empty
     // If the listing fails the full list stays, and species not uploaded yet show an empty map
-    const up = await fetch(SDM_UPLOADED_URL).then(r => (r.ok ? r.json() : Promise.reject())).then((l: { subdir?: string }[]) => new Set(l.map(e => e.subdir?.split('/')[2]))).catch(() => null);
-    if (up?.size) rows = rows.filter(r => up.has(r.slug));
+    const up = new Set<string>();
+    try {
+      for (let marker = '', page: { subdir?: string; name?: string }[] = []; ; marker = page[page.length - 1].subdir ?? page[page.length - 1].name ?? '') {
+        const r = await fetch(`${SDM_UPLOADED_URL}&marker=${encodeURIComponent(marker)}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        page = await r.json();
+        if (!page.length) break;
+        for (const e of page) if (e.subdir) up.add(e.subdir.split('/')[2]);
+      }
+    } catch { up.clear(); }
+    if (up.size) rows = rows.filter(r => up.has(r.slug));
   }
   return rows.map(r => ({
     id: r.slug,
