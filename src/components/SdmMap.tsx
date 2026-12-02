@@ -5,7 +5,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
 import { BIRDS, NEW_RUN, SUIT_RAMP, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
 import { useLanguage } from '../lib/LanguageContext';
-import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, zonesOf, zonesTileUrl } from '../data/sdmCategories';
+import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, valuesAt, zonesOf, zonesTileUrl } from '../data/sdmCategories';
 import SdmControls, { CAT_TIPS } from './SdmControls';
 import { OCC_BY, OCC_IN, OCC_OUT, OccBy, OccBySelect } from './SdmOccColour';
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
@@ -144,6 +144,15 @@ const sciName = (slug: string) => slug.replace(/-/g, ' ').replace(/^./, (c) => c
 export type View = 'suitability' | 'categories' | 'future' | 'connectivity';
 // The raster each view draws and queries; the zones compose their own tiles from two periods
 const PERIOD: Record<View, SdmPeriod> = { suitability: 'current', categories: 'current', future: '2100-clipped', connectivity: '2100-connectivity' };
+// Adds each record's present-day suitability as `map_value`, once per loaded set of records
+async function addMapValues(map: maplibregl.Map, slug: string) {
+  const src = map.getSource(OCC) as maplibregl.GeoJSONSource | undefined;
+  const fc = (await src?.getData()) as GeoJSON.FeatureCollection<GeoJSON.Point> | undefined;
+  if (!src || !fc?.features.length || fc.features.some((f) => f.properties?.map_value !== undefined)) return;
+  const vals = await valuesAt(sdmCogUrl(slug, 'current'), fc.features.map((f) => f.geometry.coordinates as [number, number]));
+  if (map.getSource(OCC) !== src) return;
+  src.setData({ ...fc, features: fc.features.map((f, k) => ({ ...f, properties: { ...f.properties, map_value: vals[k] ?? null } })) });
+}
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 type Box = [number, number, number, number];
 // A map position in the link, as zoom/lat/lng
@@ -210,6 +219,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [occBusy, setOccBusy] = useState(false);
+  const occByRef = useRef(occBy);
   const [showGap, setShowGap] = useState(true);
   const [showEbar, setShowEbar] = useState(true);
   const [showPa, setShowPa] = useState(false);
@@ -478,7 +488,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       worker.onmessage = ({ data }: MessageEvent<Blob | string>) => {
         setOccBusy(false);
         if (typeof data === 'string') return console.warn('GBIF occurrences unavailable', data);
-        if (mapRef.current === map) src.setData(blobUrl = URL.createObjectURL(data));
+        if (mapRef.current === map) { src.setData(blobUrl = URL.createObjectURL(data)); if (occByRef.current === 'value') addMapValues(map, slug); }
       };
       worker.onerror = (e) => { setOccBusy(false); console.warn('GBIF occurrences unavailable', e.message); };
       worker.postMessage({ occUrl: sdmOccurrenceUrl(slug), rangeUrl: sdmRangeUrl(slug), maskUrl: new URL(`${import.meta.env.BASE_URL}outside-ca-us.geojson`, location.href).href });
@@ -490,7 +500,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const apply = () => map.setPaintProperty(OCC, 'circle-color', OCC_BY[occBy].paint);
+    occByRef.current = occBy;
+    const apply = () => { map.setPaintProperty(OCC, 'circle-color', OCC_BY[occBy].paint); if (occBy === 'value' && slug) addMapValues(map, slug); };
     if (map.getLayer(OCC)) apply(); else map.once('load', apply);
     return () => { map.off('load', apply); };
   }, [occBy]);

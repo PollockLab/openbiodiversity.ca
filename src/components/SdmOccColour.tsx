@@ -10,7 +10,7 @@ const ROLES: Record<string, L> = { 'used in model': ['Used in the model', 'Utili
 const SCREENED: L = ['Screened out', 'Exclue au filtrage'];
 export const occRole = (description: string, fr: boolean) => (ROLES[description] ?? SCREENED)[fr ? 1 : 0];
 
-export type OccBy = 'range' | 'role' | 'year' | 'basis' | 'source' | 'precision';
+export type OccBy = 'range' | 'role' | 'year' | 'basis' | 'source' | 'precision' | 'value';
 // Ways to colour the new run's GBIF points, from the attributes in its points file.
 // 'range' is the test against the range polygon done in the worker; it has no legend here because its wording names the range's source
 export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; legend?: [colour: string, en: string, fr: string][] }> = {
@@ -40,6 +40,12 @@ export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; l
     label: ['Precision', 'Précision'],
     paint: ['case', ['!=', ['typeof', ['get', 'coord_uncertainty_m']], 'number'], OTHER, ['step', ['get', 'coord_uncertainty_m'], '#ffffff', 100, '#f59e0b', 1000, '#991b1b']],
     legend: [['#ffffff', 'Within 100 m', 'À moins de 100 m'], ['#f59e0b', '100 m to 1 km', '100 m à 1 km'], ['#991b1b', 'Over 1 km', 'Plus de 1 km'], [OTHER, 'Not given', 'Non précisée']],
+  },
+  // The present-day map's suitability under each record, filled in by SdmMap when chosen; records where the map is low are ones the model misses
+  value: {
+    label: ['Map value at record', 'Valeur de la carte'],
+    paint: ['case', ['!=', ['typeof', ['get', 'map_value']], 'number'], OTHER, ['step', ['get', 'map_value'], '#991b1b', 10, '#f59e0b', 50, '#ffffff']],
+    legend: [['#ffffff', 'Map 50% or more', 'Carte à 50 % ou plus'], ['#f59e0b', 'Map 10 to 50%', 'Carte de 10 à 50 %'], ['#991b1b', 'Map under 10%: model misses it', 'Carte sous 10 % : le modèle la manque'], [OTHER, 'No map value here', 'Pas de valeur ici']],
   },
 };
 export const occByOf = (v: string | null): OccBy => (v && Object.keys(OCC_BY).includes(v) ? (v as OccBy) : 'range');

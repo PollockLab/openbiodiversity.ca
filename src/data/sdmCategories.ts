@@ -63,6 +63,15 @@ function raw(cog: string, z: number, x: number, y: number): Promise<Raw> {
   }
   return rawCache.get(k)!;
 }
+// Suitability % at each point from z5 raw tiles (about 1-2 km pixels in Canada), so thousands of records need only the few tiles they fall in; undefined where the map has no value
+export async function valuesAt(cog: string, pts: [number, number][], z = 5): Promise<(number | undefined)[]> {
+  const n = 2 ** z;
+  return Promise.all(pts.map(async ([lon, lat]) => {
+    const fx = (lon + 180) / 360 * n, fy = (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2 * n;
+    const x = Math.floor(fx), y = Math.floor(fy), v = (await raw(cog, z, x, y))?.v[Math.floor((fy - y) * T) * T + Math.floor((fx - x) * T)];
+    return v === undefined || v === NODATA ? undefined : v;
+  }));
+}
 // Unclipped present-day and 2100 suitability: the categories compare the two
 const pair = (slug: string, z: number, x: number, y: number) =>
   Promise.all([raw(sdmCogUrl(slug, 'current-model'), z, x, y), raw(sdmCogUrl(slug, '2100'), z, x, y)]);
