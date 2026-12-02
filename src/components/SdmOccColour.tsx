@@ -3,9 +3,14 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 export const OCC_IN = '#ffffff';
 export const OCC_OUT = '#991b1b';
 const OTHER = '#6b7280';
+type L = [string, string]; // EN, FR
+
+// The points file's `description` values; any other value is a record screened out before modelling
+const ROLES: Record<string, L> = { 'used in model': ['Used in the model', 'Utilisée dans le modèle'], thinned: ['Thinned out', 'Écartée par éclaircissage'], 'temporal hold-out': ['Temporal hold-out', 'Réservée au test temporel'] };
+const SCREENED: L = ['Screened out', 'Exclue au filtrage'];
+export const occRole = (description: string, fr: boolean) => (ROLES[description] ?? SCREENED)[fr ? 1 : 0];
 
 export type OccBy = 'range' | 'role' | 'year' | 'basis';
-type L = [string, string]; // EN, FR
 // Ways to colour the new run's GBIF points, from the attributes in its points file.
 // 'range' is the test against the range polygon done in the worker; it has no legend here because its wording names the range's source
 export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; legend?: [colour: string, en: string, fr: string][] }> = {
@@ -13,7 +18,7 @@ export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; l
   role: {
     label: ['Use in model', 'Usage'],
     paint: ['match', ['get', 'description'], 'used in model', '#1d4ed8', 'thinned', '#ffffff', 'temporal hold-out', '#f59e0b', OTHER],
-    legend: [['#1d4ed8', 'Used in the model', 'Utilisée dans le modèle'], ['#ffffff', 'Thinned out', 'Écartée par éclaircissage'], ['#f59e0b', 'Temporal hold-out', 'Réservée au test temporel'], [OTHER, 'Screened out', 'Exclue au filtrage']],
+    legend: [['#1d4ed8', ...ROLES['used in model']], ['#ffffff', ...ROLES.thinned], ['#f59e0b', ...ROLES['temporal hold-out']], [OTHER, ...SCREENED]],
   },
   year: {
     label: ['Year', 'Année'],
