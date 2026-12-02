@@ -47,9 +47,10 @@ export const occByOf = (v: string | null): OccBy => (v && Object.keys(OCC_BY).in
 export function OccBySelect({ lang, value, onChange }: { lang: string; value: OccBy; onChange: (b: OccBy) => void }) {
   const i = lang === 'EN' ? 0 : 1;
   return (
-    <label className="flex min-h-6 items-center gap-1.5 pl-5">
+    // Stacked so the longest option (French "Type de mention") is never cut off in the narrow panel
+    <label className="flex flex-col gap-0.5 pl-5 text-gray-500">
       {i ? 'Couleur selon' : 'Colour by'}
-      <select className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-1 py-0.5" value={value} onChange={(e) => onChange(occByOf(e.target.value))}>
+      <select className="w-full rounded border border-gray-300 bg-white px-1 py-0.5 text-gray-700 focus-visible:outline-2 focus-visible:outline-sage-500" value={value} onChange={(e) => onChange(occByOf(e.target.value))}>
         {(Object.keys(OCC_BY) as OccBy[]).map((k) => <option key={k} value={k}>{OCC_BY[k].label[i]}</option>)}
       </select>
     </label>
