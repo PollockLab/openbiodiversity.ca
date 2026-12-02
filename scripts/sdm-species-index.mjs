@@ -23,18 +23,26 @@ function pick(names, lang) {
   return best && cap([...best.cases].sort((a, b) => b[1] - a[1])[0][0]);
 }
 
-async function vernacular(key) {
+async function gbif(path) {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(`https://api.gbif.org/v1/species/${key}/vernacularNames?limit=1000`);
+      const r = await fetch(`https://api.gbif.org/v1/species/${path}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return (await r.json()).results.map(({ vernacularName, language, source }) => ({ vernacularName, language, source }));
+      return await r.json();
     } catch (e) {
       if (i >= 3) throw e;
       await sleep(500 * 2 ** i);
     }
   }
 }
+const vernacular = async (key) => (await gbif(`${key}/vernacularNames?limit=1000`)).results.map(({ vernacularName, language, source }) => ({ vernacularName, language, source }));
+// The metadata now carries Catalogue of Life ids (7F2KB), which the v1 species API rejects, so those are matched by name to a backbone key
+const backboneKey = async ({ key, name }) => {
+  const k = clean(key);
+  if (!k || /^\d+$/.test(k)) return k;
+  const u = (await gbif(`match?name=${encodeURIComponent(name ?? '')}`)).usageKey;
+  return u == null ? undefined : String(u);
+};
 
 const BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
 const URL = `${BASE}/species_index.json`;
@@ -66,6 +74,8 @@ try {
   // GBIF keys live only in each species' metadata file, cached with the names
   const meta = cache.__keys ??= {};
   let nm = 0;
+  // Not cached, so the next run asks again; such species keep the index's name and get no French one
+  const missing = [];
   const need = entries.map(([slug]) => slug).filter((slug) => !(slug in meta));
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (nm < need.length) {
@@ -73,14 +83,15 @@ try {
       for (let i = 0; ; i++) {
         try {
           const r = await fetch(`${BASE}/${slug}/${slug}_metadata_NA_NA_v1.json`);
+          if (r.status === 404) { missing.push(slug); break; }
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          meta[slug] = ((await r.json()).gbif_taxa ?? []).map((t) => clean(t.key)).filter(Boolean);
+          meta[slug] = (await Promise.all(((await r.json()).gbif_taxa ?? []).map(backboneKey))).filter(Boolean);
           break;
-        } catch (e) { if (i >= 3) throw new Error(`metadata ${slug}: ${e.message}`); await sleep(1000 * 2 ** i); }
+        } catch (e) { if (i >= 3) { missing.push(slug); break; } await sleep(1000 * 2 ** i); }
       }
     }
   }));
-  const keys = new Map(entries.map(([slug]) => [slug, meta[slug]]));
+  const keys = new Map(entries.map(([slug]) => [slug, meta[slug] ?? []]));
   const todo = [...new Set([...keys.values()].flat())].filter((k) => !(k in cache));
   const failed = new Map();
   let next = 0;
@@ -102,8 +113,9 @@ try {
     const fr = firstPick('fra');
     if (fr) r.fr = fr[0].toUpperCase() + fr.slice(1);
   }
+  if (missing.length) console.error(`no metadata for ${missing.length} species: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', ...' : ''}`);
   if (failed.size) console.error(`GBIF fetch failed for ${failed.size} keys (${failSpecies} species): ${[...new Set(failed.values())].join('; ')}`);
-  if (failSpecies > rows.length * 0.05) throw new Error(`${failSpecies}/${rows.length} species failed GBIF fetch (>5%)`);
+  if (failSpecies + missing.length > rows.length * 0.05) throw new Error(`${failSpecies + missing.length}/${rows.length} species lack metadata or failed GBIF fetch (>5%)`);
   const nonCaUs = new Set(JSON.parse(await readFile(NON_CA_US, 'utf8')));
   const outOfScope = JSON.parse(await readFile(OUT_OF_SCOPE, 'utf8'));
   const listed = rows.filter((r) => !nonCaUs.has(r.slug) && !(r.slug in outOfScope));
