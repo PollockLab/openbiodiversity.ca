@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
-import { BASELINE } from '../data/sdmSource';
+import { BASELINE, NEW_RUN } from '../data/sdmSource';
 import Timeline from './SdmTimeline';
 import type { View } from './SdmMap';
 
@@ -37,7 +37,12 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
   const cats = view === 'categories';
   const views = [
     { k: 'current', on: view === 'suitability', label: t(`Current (${BASELINE})`, `Actuel (${BASELINE})`), tip: t(`Where conditions are suitable today, from ${BASELINE} climate`, `Où les conditions sont favorables aujourd'hui, selon le climat ${BASELINE}`), go: () => onViewChange('suitability') },
+    ...(NEW_RUN ? [
+      { k: 'future', on: view === 'future', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t('Predicted suitability for 2071-2100 under SSP3-7.0, clipped', 'Convenance prédite pour 2071-2100 selon le SSP3-7.0, découpée'), go: () => onViewChange('future') },
+      { k: 'connectivity', on: view === 'connectivity', label: t('Future, with connectivity', 'Futur, avec connectivité'), tip: t('Predicted suitability for 2071-2100 under SSP3-7.0, clipped with connectivity', 'Convenance prédite pour 2071-2100 selon le SSP3-7.0, découpée avec la connectivité'), go: () => onViewChange('connectivity') },
+    ] : []),
   ];
+  const fut = view === 'future' || view === 'connectivity';
   return (
     <div className={`absolute top-3 ${left} right-16 @[600px]:right-[18.5rem] flex flex-wrap items-start gap-2 text-xs font-sans z-10 transition-all duration-300 pointer-events-none [&>*]:pointer-events-auto`}>
       <div id="sdm-view-buttons" role="group" aria-label={t('Map view', 'Vue de la carte')} className="flex rounded-lg overflow-hidden shadow-sm border border-gray-200">
@@ -53,11 +58,11 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
         {/* The zones depend on the baseline years, so the slider stays when the dots are hidden */}
         {(showObs || cats) && <Timeline from={span[0]} to={span[1]} onChange={onSpanChange} lang={lang} />}
         {/* A different set from the dated observations above: fixed, undated, and not moved by the slider */}
-        {checkbox(onToggleOcc, showOcc, t('Model training records', "Mentions d'entraînement du modèle"), tip('train', t('The GBIF records the model was trained on, mapped where they fall', "Les mentions GBIF utilisées pour entraîner le modèle, là où elles se trouvent")), occBusy)}
+        {checkbox(onToggleOcc, showOcc, NEW_RUN ? t('GBIF records for the model', 'Mentions GBIF pour le modèle') : t('Model training records', "Mentions d'entraînement du modèle"), tip('train', NEW_RUN ? t('The GBIF records gathered for the model, used or not; colour them by use, year or record type', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année ou leur type') : t('The GBIF records the model was trained on, mapped where they fall', "Les mentions GBIF utilisées pour entraîner le modèle, là où elles se trouvent")), occBusy)}
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
           <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
-          <p className="mt-1">{t(`The map is a model ensemble for ${BASELINE} at 1 km, clipped to the IUCN range plus areas with records.`, `La carte est un ensemble de modèles pour ${BASELINE} à 1 km, découpé selon l'aire UICN et les zones avec observations.`)}</p>
+          <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : t(`The map is a model ensemble for ${BASELINE} at 1 km, clipped to the IUCN range plus areas with records.`, `La carte est un ensemble de modèles pour ${BASELINE} à 1 km, découpé selon l'aire UICN et les zones avec observations.`)}</p>
           <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>
             {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}
             <p className="mt-1">{t('Observations made after the baseline are new. They show as larger dots and test the map: did the species turn up where the model said it could?', 'Les observations faites après la référence sont nouvelles. Elles apparaissent en plus gros points et mettent la carte à l\'épreuve : l\'espèce est-elle apparue là où le modèle le prévoyait?')}</p>

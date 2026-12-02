@@ -12,17 +12,22 @@ const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${f
 // Biodiversité Québec's titiler: reprojects the bucket's LAEA COGs on the fly, so no Web Mercator copies are needed
 export const TITILER_BASE = 'https://tiler2.biodiversite-quebec.ca/cog';
 
-export type SdmPeriod = 'current' | 'current-model' | '2100';
+export type SdmPeriod = 'current' | 'current-model' | '2100' | '2100-clipped' | '2100-connectivity';
 
-// 'current-model' is the unclipped twin of 'current', the like-for-like match for the unclipped 2100 projection
+// 'current-model' is the unclipped twin of 'current', the like-for-like match for the unclipped 2100 projection.
+// The clipped 2100 maps exist in the new run only; the views that draw them are offered there only
 const SDM_FILES: Record<SdmPeriod, string> = NEW_RUN ? {
   current: 'sdm-ensemble-clipped_1km_1981-2010',
   'current-model': 'sdm-ensemble_1km_1981-2010',
   '2100': 'sdm-ensemble_1km_2071-2100-ssp370',
+  '2100-clipped': 'sdm-ensemble-clipped_1km_2071-2100-ssp370',
+  '2100-connectivity': 'sdm-ensemble-clipped-connectivity_1km_2071-2100-ssp370',
 } : {
   current: 'sdm-ensemble-clipped_1km_na_1980-2010',
   'current-model': 'sdm-ensemble_1km_na_1980-2010',
   '2100': 'sdm-ensemble_1km_na_2071-2100',
+  '2100-clipped': 'sdm-ensemble_1km_na_2071-2100',
+  '2100-connectivity': 'sdm-ensemble_1km_na_2071-2100',
 };
 
 export const sdmCogUrl = (slug: string, period: SdmPeriod = 'current') =>
@@ -65,7 +70,8 @@ export const sdmEbarUrl = (slug: string) => `${ARBUTUS_BASE}/expert-ranges/${slu
 // Protected area outlines for Canada and the US (CEC North American Protected Areas 2025), one LAEA file built by scripts/sdm-protected-areas.py
 export const protectedAreasUrl = `${ARBUTUS_BASE}/protected-areas/cec-protected-areas_CA-US_2025.fgb`;
 
-// GBIF records snapped to the 1 km grid, thinned to at most 50,000 per species; no date or other attributes
+// GBIF records snapped to the 1 km grid, thinned to at most 50,000 per species; no date or other attributes.
+// The new run's file is every record gathered for the model, capped at 50,000, with year, source and use-in-model attributes
 export const sdmOccurrenceUrl = (slug: string) => NEW_RUN
   ? sdmFile(slug, 'gbif-occurrence-points_NA_NA_2026-11.fgb')
   : `${ARBUTUS_BASE}/${slug}_gbif-occurrence-points-filtered_NA_na_NA_NA.fgb`;
