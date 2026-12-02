@@ -5,7 +5,6 @@ import { SDMModel } from '../types';
 import SdmMap, { parseAt, View } from './SdmMap';
 import SdmSidebar from './SdmSidebar';
 import SdmSpeciesInfo from './SdmSpeciesInfo';
-import { BASELINE, NEW_RUN } from '../data/sdmSource';
 import { Span, DEFAULT_SPAN, LAST_YEAR, TIMELINE_START } from '../data/sdmTemporal';
 import { useLanguage } from '../lib/LanguageContext';
 
@@ -170,7 +169,7 @@ export default function SdmExplorerView() {
             )}
           </div>
 
-          {NEW_RUN && <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />}
+          <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />
 
           {/* Technical model parameters */}
           {selectedSpecies.habitatType && (

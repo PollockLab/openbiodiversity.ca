@@ -57,3 +57,6 @@ export const sdmOccurrenceUrl = (slug: string) => sdmFile(slug, 'gbif-occurrence
 
 // Zones precomputed by scripts/sdm-zones.py for one evidence span ('2016-2025'): a uint8 COG of category codes and its stats
 export const sdmZonesUrl = (slug: string, span: string, ext: 'tif' | 'json') => `${ARBUTUS_BASE}/SDM_1km_fractional/${slug}_sdm-zones_1km_na_${span}.${ext}`;
+
+// Per-species facts written by the modelling pipeline: taxonomy, record counts, validation, photo, links
+export const sdmMetadataUrl = (slug: string) => sdmFile(slug, 'metadata_NA_NA_v1.json');
