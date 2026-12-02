@@ -53,7 +53,7 @@ export const sdmPointUrl = (cogUrl: string, lon: number, lat: number) =>
 export const sdmRangeUrl = (slug: string) => NEW_RUN
   ? sdmFile(slug, BIRDS.has(slug) ? 'birdlife-range_NA_NA_2025.fgb' : 'iucn-range_NA_NA_2026-2.fgb')
   : `${ARBUTUS_BASE}/${slug}_iucn-range_NA_na_NA_NA.fgb`;
-// In the new run birds ship a BirdLife range instead of the IUCN one; filled by loadSdmSpecies, which runs before any species is shown
+// In the new run birds ship a BirdLife range instead of the IUCN one; filled by loadSdmSpecies; the explorer mounts the map only after that
 export const BIRDS = new Set<string>();
 
 // Other expert ranges drawn beside it for comparison: USGS GAP 2018 (contiguous US) and NatureServe Canada EBAR; only slugs listed in public/sdm-expert-ranges.json have a file
