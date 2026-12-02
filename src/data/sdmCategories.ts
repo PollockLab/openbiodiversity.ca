@@ -1,5 +1,5 @@
 import maplibregl from 'maplibre-gl';
-import { RUN_SUFFIX, TITILER_BASE, sdmCogUrl, sdmRangeUrl, sdmZonesUrl } from './sdmSource';
+import { TITILER_BASE, sdmCogUrl, sdmRangeUrl, sdmZonesUrl } from './sdmSource';
 
 // Zone map after the lab's evidence framework: each cell gets one zone from
 // suitability now and in 2100 (binary, at the species' own threshold), the IUCN expert range and nearby records.
@@ -19,7 +19,7 @@ export const SUITABLE = 50;
 // A failed load is not kept: the next call asks again, so one network error does not put every species on the fallback
 let thresholds: Promise<Record<string, number>> | undefined;
 export const thresholdOf = (slug: string): Promise<number> =>
-  (thresholds ??= fetch(`${import.meta.env.BASE_URL}sdm-thresholds${RUN_SUFFIX}.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { thresholds = undefined; return {} as Record<string, number>; })).then((t) => t[slug] ?? SUITABLE);
+  (thresholds ??= fetch(`${import.meta.env.BASE_URL}sdm-thresholds.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { thresholds = undefined; return {} as Record<string, number>; })).then((t) => t[slug] ?? SUITABLE);
 // shortcut: fixed distance and a hard range edge, not yet the paper's per-species decay (tau); replace once that kernel is settled
 export const NEAR_KM = 40; // a record this close counts as "near"
 

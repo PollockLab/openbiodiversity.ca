@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
-import { BASELINE } from '../data/sdmSource';
 import Timeline from './SdmTimeline';
 import type { View } from './SdmMap';
 

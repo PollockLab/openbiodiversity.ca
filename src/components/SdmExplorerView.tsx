@@ -54,7 +54,7 @@ export default function SdmExplorerView() {
         setSpecies(list);
         // An unknown species in the link falls back to the default, and a linked map position goes with it
         if (!list.some(s => s.id === speciesFromHash())) setAt(null);
-        setSelectedSdmId(id => (list.find(s => s.id === id) ?? list.find(s => s.id === DEFAULT_SPECIES) ?? list[0])?.id ?? DEFAULT_SPECIES);
+        setSelectedSdmId(id => (list.some(s => s.id === id) ? id : DEFAULT_SPECIES));
       })
       .catch(e => setLoadError(String(e?.message ?? e)))
       .finally(() => setLoading(false));
@@ -64,7 +64,7 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = cats ? '&view=categories' : '';
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}${NEW_RUN ? '&run=fractional' : ''}`);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
   }, [selectedSdmId, view, span, showOcc, showObs, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
@@ -130,8 +130,8 @@ export default function SdmExplorerView() {
         <div className={`absolute inset-y-0 left-0 z-20 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
-        {/* The new run picks the range file by class, known only once the species list is in */}
-        {(!NEW_RUN || !loading) && <SdmMap
+        {/* The range file depends on the class, known only once the species list is in */}
+        {!loading && <SdmMap
           slug={selectedSpecies?.ecccSlug ?? selectedSdmId}
           showOcc={showOcc}
           onToggleOcc={() => setShowOcc(v => !v)}
