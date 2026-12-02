@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
-import { BASELINE } from '../data/sdmSource';
 import Timeline from './SdmTimeline';
 import type { View } from './SdmMap';
 
@@ -36,13 +35,13 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
   const seg = (on: boolean) => `px-3 py-1.5 cursor-pointer ${on ? 'bg-sage-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
   const cats = view === 'categories';
   const views = [
-    { k: 'current', on: view === 'suitability', label: t(`Current (${BASELINE})`, `Actuel (${BASELINE})`), tip: t(`Where conditions are suitable today, from ${BASELINE} climate`, `Où les conditions sont favorables aujourd'hui, selon le climat ${BASELINE}`), go: () => onViewChange('suitability') },
+    { k: 'current', on: view === 'suitability', label: t('Current (1981-2010)', 'Actuel (1981-2010)'), tip: t('Where conditions are suitable today, from 1981-2010 climate', "Où les conditions sont favorables aujourd'hui, selon le climat 1981-2010"), go: () => onViewChange('suitability') },
   ];
   return (
     <div className={`absolute top-3 ${left} right-16 @[600px]:right-[18.5rem] flex flex-wrap items-start gap-2 text-xs font-sans z-10 transition-all duration-300 pointer-events-none [&>*]:pointer-events-auto`}>
       <div id="sdm-view-buttons" role="group" aria-label={t('Map view', 'Vue de la carte')} className="flex rounded-lg overflow-hidden shadow-sm border border-gray-200">
         {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} {...tip(`v${v.k}`, v.tip)} className={seg(v.on)}>{v.label}</button>)}
-        {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 and sorts every place into zones', "Compare aujourd'hui et 2100 et classe chaque lieu en zones"))} className={seg(cats)}>
+        {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 (SSP3-7.0) and sorts every place into zones', "Compare aujourd'hui et 2100 (SSP3-7.0) et classe chaque lieu en zones"))} className={seg(cats)}>
           {t('Zones, current to future', 'Zones, actuel à futur')} <span className="ml-1 text-xs uppercase opacity-70">{t('prototype', 'prototype')}</span>
         </button>}
       </div>
@@ -57,7 +56,7 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
           <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
-          <p className="mt-1">{t(`The map is a model ensemble for ${BASELINE} at 1 km, clipped to the IUCN range plus areas with records.`, `La carte est un ensemble de modèles pour ${BASELINE} à 1 km, découpé selon l'aire UICN et les zones avec observations.`)}</p>
+          <p className="mt-1">{t('The map is a model ensemble for 1981-2010 at 1 km, clipped to the IUCN range plus areas with records.', "La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon l'aire UICN et les zones avec observations.")}</p>
           <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>
             {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}
             <p className="mt-1">{t('Observations made after the baseline are new. They show as larger dots and test the map: did the species turn up where the model said it could?', 'Les observations faites après la référence sont nouvelles. Elles apparaissent en plus gros points et mettent la carte à l\'épreuve : l\'espèce est-elle apparue là où le modèle le prévoyait?')}</p>
