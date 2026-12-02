@@ -10,7 +10,7 @@ type Meta = {
   inaturalist?: { url?: string };
   records?: { gbif_raw?: number; occupied_cells?: number; training_cells?: number };
   validation?: { auc_roc_spatial?: number; auc_pr_spatial?: number; spatial_block_km?: number };
-  area_of_habitat?: { habitats?: string[] };
+  area_of_habitat?: { habitats?: string[] | string };
   run?: { date?: string };
 };
 
@@ -49,7 +49,8 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
   const en = lang === 'EN';
   const nf = new Intl.NumberFormat(en ? 'en-CA' : 'fr-CA');
   const { photo, taxonomy, records, validation, run } = meta;
-  const habitats = [...new Set((meta.area_of_habitat?.habitats ?? []).map(h => HABITATS[String(h).split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
+  // A species with a single habitat lists it as a bare string
+  const habitats = [...new Set([meta.area_of_habitat?.habitats ?? []].flat().map(h => HABITATS[String(h).split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
   const links = [
     ...(meta.gbif_taxa ?? []).filter(t => t.url).map(t => ({ href: t.url!, label: `GBIF: ${t.name ?? ''}` })),
     ...(meta.inaturalist?.url ? [{ href: meta.inaturalist.url, label: 'iNaturalist' }] : []),
