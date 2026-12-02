@@ -54,7 +54,7 @@ export default function SdmExplorerView() {
         setSpecies(list);
         // An unknown species in the link falls back to the default, and a linked map position goes with it
         if (!list.some(s => s.id === speciesFromHash())) setAt(null);
-        setSelectedSdmId(id => (list.some(s => s.id === id) ? id : DEFAULT_SPECIES));
+        setSelectedSdmId(id => (list.find(s => s.id === id) ?? list.find(s => s.id === DEFAULT_SPECIES) ?? list[0])?.id ?? DEFAULT_SPECIES);
       })
       .catch(e => setLoadError(String(e?.message ?? e)))
       .finally(() => setLoading(false));
