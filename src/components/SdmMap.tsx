@@ -3,10 +3,11 @@ import maplibregl from 'maplibre-gl';
 import { Maximize2, Minimize2, Plus, Minus, House, Mountain } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
-import { BIRDS, SUIT_RAMP, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
+import { BIRDS, NEW_RUN, SUIT_RAMP, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
 import { useLanguage } from '../lib/LanguageContext';
 import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, zonesOf, zonesTileUrl } from '../data/sdmCategories';
 import SdmControls, { CAT_TIPS } from './SdmControls';
+import { OCC_BY, OCC_IN, OCC_OUT, OccBy, OccBySelect } from './SdmOccColour';
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
@@ -20,8 +21,6 @@ const RANGE = 'iucn-range';
 const OCC = 'gbif-occurrences';
 const OBS = 'gbif-by-year';
 const NEW = 'new-records';
-const OCC_IN = '#ffffff';
-const OCC_OUT = '#991b1b';
 const CAT_LABELS: Record<Category, [string, string]> = {
   confirmed: ['Stronghold', 'Bastion'], 'in-range': ['Blind spot', 'Angle mort'], 'range-gap': ['Horizon, recorded', 'Horizon, avec mentions'], frontier: ['Horizon', 'Horizon'], 'climate-risk': ['Losing ground', 'En recul'], 'newly-suitable': ['Arrival zone', "Terre d'accueil"], 'climate-risk-recorded': ['Losing ground, recorded', 'En recul, avec mentions'], 'newly-suitable-recorded': ['Arrival zone, recorded', "Terre d'accueil, avec mentions"],
 };
@@ -142,7 +141,9 @@ const Bar = ({ label, parts, whole, wholeLabel }: { label: string; parts: Parts;
   );
 };
 const sciName = (slug: string) => slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
-export type View = 'suitability' | 'categories';
+export type View = 'suitability' | 'categories' | 'future' | 'connectivity';
+// The raster each view draws and queries; the zones compose their own tiles from two periods
+const PERIOD: Record<View, SdmPeriod> = { suitability: 'current', categories: 'current', future: '2100-clipped', connectivity: '2100-connectivity' };
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 type Box = [number, number, number, number];
 // A map position in the link, as zoom/lat/lng
@@ -181,6 +182,8 @@ interface SdmMapProps {
   slug?: string;
   showOcc: boolean;
   onToggleOcc: () => void;
+  occBy: OccBy;
+  onOccBy: (b: OccBy) => void;
   // GBIF records by year: the dated GBIF cells in the timeline's span (and, in categories, the new records)
   showObs: boolean;
   onToggleObs: () => void;
@@ -197,7 +200,7 @@ interface SdmMapProps {
   isSidebarOpen: boolean;
 }
 
-export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen }: SdmMapProps) {
+export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, showObs, onToggleObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen }: SdmMapProps) {
   const { lang } = useLanguage();
   const [from, to] = span;
   const spanKey = spanSet(span);
@@ -228,6 +231,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
   slugRef.current = slug;
   const zoneRef = useRef<Span | null>(null);
   zoneRef.current = view === 'categories' ? span : null;
+  const viewRef = useRef(view);
+  viewRef.current = view;
   langRef.current = lang;
   const atRef = useRef(at);
   const rangeBox = useRef<ReturnType<typeof rangeBounds>>(null); // the species range extent, for the reset button
@@ -290,7 +295,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
         'circle-opacity': ['case', ['==', ['get', 'category'], 'unsuitable'], 0, 1],
         'circle-stroke-color': ['case', ['==', ['get', 'category'], 'unsuitable'], '#6b7280', ['get', 'discovery'], '#111827', '#ffffff'],
         'circle-stroke-width': ['case', ['==', ['get', 'category'], 'unsuitable'], 1, ['get', 'discovery'], 1.5, 0.8] } });
-      map.addLayer({ id: OCC, type: 'circle', source: OCC, paint: { 'circle-radius': ['case', ['has', 'evidence'], 2, 2.5], 'circle-color': ['case', ['==', ['get', 'inside'], false], OCC_OUT, OCC_IN], 'circle-stroke-color': '#374151', 'circle-stroke-width': 0.5, 'circle-stroke-opacity': ['case', ['has', 'evidence'], 0.35, 1] } });
+      map.addLayer({ id: OCC, type: 'circle', source: OCC, paint: { 'circle-radius': ['case', ['has', 'evidence'], 2, 2.5], 'circle-color': OCC_BY.range.paint, 'circle-stroke-color': '#374151', 'circle-stroke-width': 0.5, 'circle-stroke-opacity': ['case', ['has', 'evidence'], 0.35, 1] } });
       // Baseline records shrink at country scale so the zones under them stay readable
       map.addLayer({ id: OBS, type: 'circle', source: OBS, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 1.2, 7, 2.5], 'circle-color': ['case', ['has', 'test'], '#fde68a', ['has', 'category'], ZONE_COLOR, OCC_IN], 'circle-stroke-color': ['case', ['has', 'category'], '#ffffff', '#374151'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 3, 0.3, 7, ['case', ['has', 'category'], 0.8, 0.5]] } });
       map.moveLayer(OBS, NEW); // dated records under the new ones
@@ -327,7 +332,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
         text = c ? CAT_LABELS[c][fr ? 1 : 0] : c === undefined ? (fr ? 'Aucune prédiction ici' : 'No prediction here') : fr ? "Hors d'atteinte : non favorable aux deux périodes" : 'Out of reach: unsuitable in both periods';
         if (c) { tip = CAT_TIPS[c][fr ? 1 : 0]; colour = hex(c); }
       } else if (!map.queryRenderedFeatures(e.point, { layers: [MASK] }).length) try {
-        const res = await fetch(sdmPointUrl(sdmCogUrl(s), e.lngLat.lng, e.lngLat.lat));
+        const res = await fetch(sdmPointUrl(sdmCogUrl(s, PERIOD[viewRef.current]), e.lngLat.lng, e.lngLat.lat));
         if (res.ok) {
           const v = (await res.json()).values?.[0];
           if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
@@ -391,7 +396,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       if (cats && !pre) evidenceKey(slug, await fetchCells(sciName(slug)).catch(() => []), span);
       if (!live || map.getSource(SRC)) return;
       // Category tiles are composed client-side from two COGs, so cap their zoom (512 px z7 ≈ 600 m pixels at 45°N) and let MapLibre overzoom
-      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(sdmCogUrl(slug), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
+      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(sdmCogUrl(slug, PERIOD[view]), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
       // The suitability ramp carries its own alpha; past its 1 km cells it also fades so the basemap shows when zoomed in
       map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(RANGE) ? RANGE : undefined);
     };
@@ -482,6 +487,14 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
     return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); map.off('load', apply); };
   }, [slug, showOcc]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const apply = () => map.setPaintProperty(OCC, 'circle-color', OCC_BY[occBy].paint);
+    if (map.getLayer(OCC)) apply(); else map.once('load', apply);
+    return () => { map.off('load', apply); };
+  }, [occBy]);
+
   // Dated GBIF cells in the timeline's span (white); in the suitability views the later test-period cells too (amber), in categories those are the coloured new records
   useEffect(() => {
     const map = mapRef.current;
@@ -517,7 +530,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
   return (
     <div ref={(el) => { if (el && !open) setOpen({ layers: el.clientWidth >= 600 && el.clientHeight >= 520, legend: el.clientWidth >= 600 }); }} className="@container relative w-full h-full min-h-[480px] overflow-hidden bg-[#e8eae8]">
       <div ref={containerRef} className="w-full h-full" />
-      <SdmControls slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} extra={<><ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
+      <SdmControls slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} extra={<>{NEW_RUN && showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
       <div className="absolute top-3 right-3 @[600px]:right-[15.25rem] z-20 flex flex-col gap-2 items-center">
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
           title={isExpanded ? (lang === 'EN' ? 'Exit expanded view (Esc)' : 'Quitter le mode plein écran (Échap)') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}
@@ -639,7 +652,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
             <ProtectedAreasLegend lang={lang} show={showPa} />
             {([
               ...(showObs ? [[OCC_IN, lang === 'EN' ? `GBIF records ${from}–${to}` : `Observations GBIF ${from}–${to}`], ['#fde68a', lang === 'EN' ? `GBIF records since ${to + 1}` : `Observations GBIF depuis ${to + 1}`]] : []),
-              ...(showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations dans l'aire ${bl ? 'BirdLife' : 'UICN'}`], [OCC_OUT, lang === 'EN' ? `Records outside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations hors de l'aire ${bl ? 'BirdLife' : 'UICN'}`]] : []),
+              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [c, lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations dans l'aire ${bl ? 'BirdLife' : 'UICN'}`], [OCC_OUT, lang === 'EN' ? `Records outside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations hors de l'aire ${bl ? 'BirdLife' : 'UICN'}`]] : []),
             ] as [string, string][]).map(([c, label]) => (
               <div key={label} className="flex items-center gap-2 mt-1 text-xs">
                 <span className="inline-block w-5 text-center"><span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: c, border: '0.5px solid #374151' }} /></span>
