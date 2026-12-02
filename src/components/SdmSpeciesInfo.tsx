@@ -9,7 +9,7 @@ type Meta = {
   photo?: { url?: string; attribution?: string; page?: string };
   inaturalist?: { url?: string };
   records?: { gbif_raw?: number; occupied_cells?: number; training_cells?: number };
-  validation?: { auc_roc_spatial?: number; auc_pr_spatial?: number; spatial_block_km?: number };
+  validation?: { auc_roc_spatial?: number; auc_pr_spatial?: number; spatial_block_km?: number; temporal?: { model_max_year?: number; new?: { AUCROC?: number | null; n_presence?: number } } };
   area_of_habitat?: { habitats?: string[] | string };
   run?: { date?: string };
 };
@@ -49,6 +49,8 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
   const en = lang === 'EN';
   const nf = new Intl.NumberFormat(en ? 'en-CA' : 'fr-CA');
   const { photo, taxonomy, records, validation, run } = meta;
+  const auc = (v: number) => v.toLocaleString(en ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const recent = validation?.temporal?.new, year = validation?.temporal?.model_max_year;
   // A species with a single habitat lists it as a bare string
   const habitats = [...new Set([meta.area_of_habitat?.habitats ?? []].flat().map(h => HABITATS[String(h).split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
   const links = [
@@ -85,7 +87,7 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
           )}
         </div>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {records?.gbif_raw != null && (
           <Tile label={en ? 'GBIF records' : 'Mentions GBIF'}
             title={en ? 'Records matched to this species, before thinning to one per 1 km cell' : "Mentions associées à l'espèce, avant de n'en garder qu'une par cellule de 1 km"}>
@@ -96,8 +98,15 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
         {typeof validation?.auc_roc_spatial === 'number' && (
           <Tile label="Validation (AUC)"
             title={en ? 'Area under the ROC curve on held-out spatial blocks; 0.5 is chance, 1 is perfect' : "Aire sous la courbe ROC sur des blocs spatiaux mis de côté; 0,5 correspond au hasard, 1 à un modèle parfait"}>
-            {validation.auc_roc_spatial.toLocaleString(en ? 'en-CA' : 'fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {auc(validation.auc_roc_spatial)}
             {validation.spatial_block_km != null && <span className="block font-normal text-gray-500">{en ? `held-out ${validation.spatial_block_km} km blocks` : `blocs de ${validation.spatial_block_km} km mis de côté`}</span>}
+          </Tile>
+        )}
+        {typeof recent?.AUCROC === 'number' && (
+          <Tile label={en ? 'New records (AUC)' : 'Nouvelles mentions (AUC)'}
+            title={en ? `Area under the ROC curve on records dated after ${year ?? 'the training period'}; 0.5 is chance, 1 is perfect` : `Aire sous la courbe ROC pour les mentions datées après ${year ?? "la période d'entraînement"}; 0,5 correspond au hasard, 1 à un modèle parfait`}>
+            {auc(recent.AUCROC)}
+            {recent.n_presence != null && <span className="block font-normal text-gray-500">{en ? `${nf.format(recent.n_presence)} records${year ? ` after ${year}` : ''}` : `${nf.format(recent.n_presence)} mentions${year ? ` après ${year}` : ''}`}</span>}
           </Tile>
         )}
         {habitats.length > 0 && (
