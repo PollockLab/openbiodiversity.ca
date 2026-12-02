@@ -2,6 +2,7 @@ import maplibregl from 'maplibre-gl';
 import { cellAt, cellBox, evidenceKey, fetchCells, LAST_YEAR, Span, yearsOf } from '../data/sdmTemporal';
 import { distanceToTrainingKm } from '../data/sdmCategories';
 import { fetchRecords, RecordList } from '../data/sdmRecords';
+import { occRole } from './SdmOccColour';
 
 // Click a GBIF dot to see what is known about its cell at once, then the individual records behind it
 export type PopupCtx = { slug?: string; sci: string; fr: boolean; span: Span; label: (category: string) => string };
@@ -51,7 +52,7 @@ export function bindRecordPopups(map: maplibregl.Map, layers: Record<Kind, strin
       const box = el('div', '', 'font:12px/1.4 sans-serif;max-width:300px;max-height:260px;overflow:auto');
       const line = (text: string, style = '') => box.appendChild(el('div', text, style));
       if (r.kind === 'new' && r.props?.category) line(`${r.props.category === 'unsuitable' ? t('Below the suitability threshold', 'Sous le seuil de convenance') : c.label(r.props.category)}${r.props.discovery ? t(', discovery (over 10 km from evidence)', ', découverte (à plus de 10 km des preuves)') : ''}`, 'font-weight:600');
-      else line(r.kind === 'evidence' ? t('Evidence record cell', 'Cellule de preuve') : r.kind === 'test' ? t('Newer record cell', 'Cellule de mention récente') : t('Model training record', "Mention d'entraînement du modèle"), 'font-weight:600');
+      else line(r.kind === 'evidence' ? t('Evidence record cell', 'Cellule de preuve') : r.kind === 'test' ? t('Newer record cell', 'Cellule de mention récente') : r.props?.description ? `${t('GBIF record', 'Mention GBIF')}: ${occRole(r.props.description, fr).toLowerCase()}` : t('Model training record', "Mention d'entraînement du modèle"), 'font-weight:600');
       if (r.kind === 'new' || r.kind === 'test') {
         const km = distanceToTrainingKm(evidenceKey(c.slug, r.cells, c.span), r.lon, r.lat);
         if (Number.isFinite(km)) line(km >= 100 ? t('Nearest evidence: over 100 km', 'Preuve la plus proche : plus de 100 km') : t(`Nearest evidence: ${km.toFixed(km < 10 ? 1 : 0)} km`, `Preuve la plus proche : ${km.toFixed(km < 10 ? 1 : 0)} km`));
