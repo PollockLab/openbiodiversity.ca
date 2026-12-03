@@ -92,8 +92,7 @@ ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
      "path": "10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif",
      "kind": "categorical", "r": "mode", "names": TENURE_NAMES},
     # No total raster exists, so total = soil (1 m) + forest, kg/m2 (band 1; band 2 is uncertainty).
-    # Its COG overviews are almost all nodata (cubic over NaN), so read full resolution.
-    {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average", "ovr": "NONE",
+    {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average",
      "paths": ["09_carbon/soil_carbon_300m.tif", "09_carbon/forest_carbon_300m.tif"]},
     {"id": "connectivity", "key": None, "title": "Connectivity", "kind": "continuous", "r": "average",
      "path": "04_connectivity/connectivity_current_density_300m.tif"},
@@ -106,11 +105,11 @@ ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
 ]
 
 
-def warp(path, size, resampling, dtype, tmp, ovr="AUTO"):
+def warp(path, size, resampling, dtype, tmp):
     out = os.path.join(tmp, "w.bin")
     nodata = "nan" if dtype == np.float32 else "255"
     subprocess.run(["gdalwarp", "-q", "-overwrite", "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
-                    "-ts", *map(str, size), "-r", resampling, "-b", "1", "-ovr", ovr, "-dstnodata", nodata,
+                    "-ts", *map(str, size), "-r", resampling, "-b", "1", "-dstnodata", nodata,
                     "-ot", "Float32" if dtype == np.float32 else "Byte",
                     "--config", "GDAL_NUM_THREADS", "ALL_CPUS", path if path.startswith("/vsicurl") else BASE + path, out], check=True)
     return np.fromfile(out, dtype=dtype).reshape(size[1], size[0])
@@ -137,7 +136,7 @@ def render(item, out_dir):
         for tier, size in SIZES.items():
             fn = f"{name}{'_hi' if tier == 'srcHi' else ''}.png"
             if item["kind"] == "continuous":
-                layers = [warp(q, size, item["r"], np.float32, tmp, item.get("ovr", "AUTO")) for q in item.get("paths", [item.get("path")])]
+                layers = [warp(q, size, item["r"], np.float32, tmp) for q in item.get("paths", [item.get("path")])]
                 a = layers[0]
                 for b in layers[1:]:  # sum; nodata in either raster counts as 0 where the other is valid
                     a = np.where(np.isfinite(a) | np.isfinite(b), np.nan_to_num(a) + np.nan_to_num(b), np.nan)
