@@ -64,7 +64,7 @@ ECOZONE_NAMES = {1: "Arctic Cordillera", 2: "Northern Arctic", 3: "Southern Arct
 
 
 def cluster_classes(item):
-    """Names (cluster -> 'Cluster n, mostly <official unit>') and well-separated colours for an SDM cluster layer."""
+    """Names (cluster -> dominant official unit; the viewer groups clusters sharing one) and well-separated colours for an SDM cluster layer."""
     url = BASE.replace("/vsicurl/", "") + item["lookup"]
     rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url).read().decode())))
     lvl = item["level"]
@@ -72,7 +72,7 @@ def cluster_classes(item):
     for r in rows:
         oid = int(float(r[f"main_official_{lvl}_id"]))
         unit = r.get(f"main_official_{lvl}_name") or (ECOZONE_NAMES.get(oid) if lvl == "ecozone" else None)
-        names[int(r["cluster"])] = f"Cluster {r['cluster']}, mostly {unit or f'{lvl} {oid}'}"
+        names[int(r["cluster"])] = unit or f"{lvl.capitalize()} {oid}"
     # golden-angle hues, three lightness steps so neighbouring ids never share a colour
     colors = {c: tuple(int(v * 255 + .5) for v in colorsys.hls_to_rgb((c * 0.618034) % 1, (0.45, 0.6, 0.72)[c % 3], 0.55))
               for c in names}

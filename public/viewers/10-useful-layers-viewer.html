@@ -367,6 +367,7 @@
   .legend-bivar .ax{ grid-column:3 / 6; text-align:center; color:var(--text-dim); margin-top:2px; }
   .legend-bivar .ay{ grid-row:1 / 4; grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); color:var(--text-dim); text-align:center; padding-left:2px; }
   .legend-class{ display:flex; align-items:center; gap:8px; padding:2px 0; }
+  .legend-swatches{ display:flex; flex-wrap:wrap; gap:2px; width:44px; flex-shrink:0; }
   .legend-swatch{
     width:12px; height:12px;
     border-radius:2px;
@@ -482,7 +483,7 @@ const PROJECT_LAYERS = [
   { id: "ecoregions",   name: "Ecoregions",               available: true,  expandable: true,
     order: ["ecozones","ecoprovinces","ecoregions"],
     eyebrow: "Ecoregions", desc: "Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.",
-    label: "Cluster" },
+    label: "Cluster", legendTitle: "Clusters by main region" },
   { id: "landcover",    name: "Land cover",               available: true,  expandable: false,
     eyebrow: "Land cover", desc: "Land cover classes, mode of 300m cells.", label: "Land cover class" },
   { id: "footprint",    name: "Human footprint",          available: true,  expandable: false,
@@ -646,7 +647,7 @@ function selectLayer(layer, key, rowEl) {
   document.getElementById("topbarEyebrow").textContent = layer.eyebrow;
   document.getElementById("topbarTitle").textContent = data.title;
   document.getElementById("topbarDesc").textContent = layer.desc;
-  document.getElementById("legendLabel").textContent = layer.label;
+  document.getElementById("legendLabel").textContent = layer.legendTitle || layer.label;
 
   /* Categorical layers get a swatch list, continuous ones the gradient bar */
   const classesEl = document.getElementById("legendClasses");
@@ -666,8 +667,12 @@ function selectLayer(layer, key, rowEl) {
     html += `<span class="ax" style="grid-row:5">${layer.xLabel} →</span>`;
     bivarEl.innerHTML = html;
   } else if (categorical) {
-    classesEl.innerHTML = data.classes.map(c =>
-      `<div class="legend-class"><span class="legend-swatch" style="background:${c.color}"></span><span>${c.label}</span></div>`).join("");
+    /* classes sharing a label (several clusters in one ecoregion) share a row, one swatch each */
+    const groups = new Map();
+    data.classes.forEach(c => groups.set(c.label, [...(groups.get(c.label) || []), c]));
+    classesEl.innerHTML = [...groups].map(([label, cs]) =>
+      `<div class="legend-class"><span class="legend-swatches">${cs.map(c =>
+        `<span class="legend-swatch" style="background:${c.color}" title="${layer.label} ${c.value}"></span>`).join("")}</span><span>${label}</span></div>`).join("");
   } else {
     document.getElementById("legendMin").textContent = fmt(data.vmin);
     document.getElementById("legendMax").textContent = fmt(data.vmax);
