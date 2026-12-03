@@ -18,7 +18,6 @@ from matplotlib import colormaps
 from PIL import Image
 
 BASE = "/vsicurl/https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/"
-BON = "/vsicurl/https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/"  # public BON in a Box
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "viewers", "layers")
 SRS = "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
 TE = (-2145000, -218000, 3336000, 4276000)  # xmin ymin xmax ymax
@@ -92,10 +91,10 @@ ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
     {"id": "tenure", "key": None, "title": "Land tenure protection",
      "path": "10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif",
      "kind": "categorical", "r": "mode", "names": TENURE_NAMES},
-    # Interim BON in a Box sources. Carbon: no total raster exists, so total = soil (1 m) + forest, kg/m2.
-    {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average", "paths": [
-        BON + "sothe_2022_canadian_carbon_stocks/McMaster_WWFCanada_soil_carbon1m_250m_kg-m2_version3.0.tif",
-        BON + "sothe_2022_canadian_carbon_stocks/McMaster_WWFCanada_forest_carbon_250m_kg-m2_version1.0.tif"]},
+    # No total raster exists, so total = soil (1 m) + forest, kg/m2 (band 1; band 2 is uncertainty).
+    # Its COG overviews are almost all nodata (cubic over NaN), so read full resolution.
+    {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average", "ovr": "NONE",
+     "paths": ["09_carbon/soil_carbon_300m.tif", "09_carbon/forest_carbon_300m.tif"]},
     {"id": "connectivity", "key": None, "title": "Connectivity", "kind": "continuous", "r": "average",
      "path": "04_connectivity/connectivity_current_density_300m.tif"},
 ] + [{"id": "bki", "key": k, "title": t, "path": f"05_biodiversity_knowledge_index/{k}.tif",
@@ -107,11 +106,11 @@ ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
 ]
 
 
-def warp(path, size, resampling, dtype, tmp):
+def warp(path, size, resampling, dtype, tmp, ovr="AUTO"):
     out = os.path.join(tmp, "w.bin")
     nodata = "nan" if dtype == np.float32 else "255"
     subprocess.run(["gdalwarp", "-q", "-overwrite", "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
-                    "-ts", *map(str, size), "-r", resampling, "-dstnodata", nodata,
+                    "-ts", *map(str, size), "-r", resampling, "-b", "1", "-ovr", ovr, "-dstnodata", nodata,
                     "-ot", "Float32" if dtype == np.float32 else "Byte",
                     "--config", "GDAL_NUM_THREADS", "ALL_CPUS", path if path.startswith("/vsicurl") else BASE + path, out], check=True)
     return np.fromfile(out, dtype=dtype).reshape(size[1], size[0])
@@ -138,7 +137,7 @@ def render(item, out_dir):
         for tier, size in SIZES.items():
             fn = f"{name}{'_hi' if tier == 'srcHi' else ''}.png"
             if item["kind"] == "continuous":
-                layers = [warp(q, size, item["r"], np.float32, tmp) for q in item.get("paths", [item.get("path")])]
+                layers = [warp(q, size, item["r"], np.float32, tmp, item.get("ovr", "AUTO")) for q in item.get("paths", [item.get("path")])]
                 a = layers[0]
                 for b in layers[1:]:  # sum; nodata in either raster counts as 0 where the other is valid
                     a = np.where(np.isfinite(a) | np.isfinite(b), np.nan_to_num(a) + np.nan_to_num(b), np.nan)
