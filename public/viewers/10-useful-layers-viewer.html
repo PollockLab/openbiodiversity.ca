@@ -351,6 +351,21 @@
     font-size:10.5px;
     color:var(--text-muted);
   }
+  .legend-bivar{
+    display:grid;
+    grid-template-columns:auto 10px repeat(3, 22px);
+    justify-content:start;
+    grid-template-rows:repeat(3, 22px) auto auto;
+    gap:2px;
+    align-items:center;
+    font-size:10px;
+    color:var(--text-muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .legend-bivar .cell{ width:22px; height:22px; border-radius:2px; }
+  .legend-bivar .tick{ text-align:center; }
+  .legend-bivar .ax{ grid-column:3 / 6; text-align:center; color:var(--text-dim); margin-top:2px; }
+  .legend-bivar .ay{ grid-row:1 / 4; grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); color:var(--text-dim); text-align:center; padding-left:2px; }
   .legend-class{ display:flex; align-items:center; gap:8px; padding:2px 0; }
   .legend-swatch{
     width:12px; height:12px;
@@ -434,6 +449,7 @@
         <div class="legend-unit" id="legendUnit"></div>
       </div>
       <div class="legend-classes" id="legendClasses" style="display:none;"></div>
+      <div class="legend-bivar" id="legendBivar" style="display:none;"></div>
     </div>
   </main>
 </div>
@@ -457,10 +473,16 @@ const PROJECT_LAYERS = [
     eyebrow: "KBA", desc: "Key Biodiversity Areas, resampled to the display grid (a cell is shown if any KBA falls in it).",
     label: "Key Biodiversity Areas" },
   { id: "connectivity", name: "Connectivity",  available: true,  expandable: false,
-    eyebrow: "Connectivity", desc: "Linkage (connectivity) values, unitless. Coverage: Bas-Saint-Laurent / St Lawrence lowlands study area only (about 44.9-47.6°N, 75-69.6°W), not national. Interim source: BTSL connectivity linkages (BON in a Box).",
-    label: "Linkage value (unitless)", unit: "Low → high connectivity" },
-  { id: "bki",          name: "Biodiversity knowledge index", available: false, expandable: false },
-  { id: "ecoregions",   name: "Ecoregions",               available: false, expandable: false },
+    eyebrow: "Connectivity", desc: "Modelled current density, 300m grid cells. Higher values mean more of the modelled movement flows through the cell.",
+    label: "Current density", unit: "Low → high connectivity" },
+  { id: "bki",          name: "Biodiversity knowledge index", available: true, expandable: true,
+    order: ["all","animalia","chordata","aves","mammalia","amphibia","reptilia","arthropoda","plantae","fungi"],
+    eyebrow: "Biodiversity knowledge index", desc: "Two-part index per hexagonal cell (about 500m), by taxon group. Each cell is shown by its class on both parts, 1 (low) to 3 (high).",
+    label: "Index class", xLabel: "x", yLabel: "y" },
+  { id: "ecoregions",   name: "Ecoregions",               available: true,  expandable: true,
+    order: ["ecozones","ecoprovinces","ecoregions"],
+    eyebrow: "Ecoregions", desc: "Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.",
+    label: "Cluster" },
   { id: "landcover",    name: "Land cover",               available: true,  expandable: false,
     eyebrow: "Land cover", desc: "Land cover classes, mode of 300m cells.", label: "Land cover class" },
   { id: "footprint",    name: "Human footprint",          available: true,  expandable: false,
@@ -518,7 +540,7 @@ PROJECT_LAYERS.forEach(layer => {
     const sublist = document.createElement("ul");
     sublist.className = "sublist";
 
-    SUBLAYER_ORDER.forEach(key => {
+    (layer.order || SUBLAYER_ORDER).forEach(key => {
       const data = LAYER_DATA[layer.id][key];
       if (!data) return;
       const subRow = document.createElement("li");
@@ -628,10 +650,22 @@ function selectLayer(layer, key, rowEl) {
 
   /* Categorical layers get a swatch list, continuous ones the gradient bar */
   const classesEl = document.getElementById("legendClasses");
+  const bivarEl = document.getElementById("legendBivar");
   const categorical = !!data.classes;
-  classesEl.style.display = categorical ? "block" : "none";
+  classesEl.style.display = categorical && !data.bivariate ? "block" : "none";
+  bivarEl.style.display = data.bivariate ? "grid" : "none";
   document.getElementById("legendContinuous").style.display = categorical ? "none" : "block";
-  if (categorical) {
+  if (data.bivariate) {
+    /* 3 x 3 grid, y class up the side, x class along the bottom; value = 10 * x + y */
+    const col = Object.fromEntries(data.classes.map(c => [c.value, c.color]));
+    let html = `<span class="ay">${layer.yLabel} →</span>`;
+    for (const y of [3, 2, 1]) for (const x of [1, 2, 3])
+      html += `<span class="cell" style="grid-row:${4 - y};grid-column:${x + 2};background:${col[10 * x + y] || "transparent"}" title="${layer.xLabel} ${x}, ${layer.yLabel} ${y}"></span>`;
+    html += [1, 2, 3].map(x => `<span class="tick" style="grid-row:4;grid-column:${x + 2}">${x}</span>`).join("");
+    html += [3, 2, 1].map(y => `<span class="tick" style="grid-row:${4 - y};grid-column:2">${y}</span>`).join("");
+    html += `<span class="ax" style="grid-row:5">${layer.xLabel} →</span>`;
+    bivarEl.innerHTML = html;
+  } else if (categorical) {
     classesEl.innerHTML = data.classes.map(c =>
       `<div class="legend-class"><span class="legend-swatch" style="background:${c.color}"></span><span>${c.label}</span></div>`).join("");
   } else {

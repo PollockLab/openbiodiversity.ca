@@ -12,7 +12,7 @@ land cover / footprint COGs (UL -2145000,4276000, 18270 x 14980 px) resampled to
 overlays the richness images exactly. Continuous layers use viridis between the
 2nd and 98th percentile of valid pixels, nodata transparent.
 """
-import json, os, subprocess, sys, tempfile
+import colorsys, csv, io, json, os, subprocess, sys, tempfile, urllib.request
 import numpy as np
 from matplotlib import colormaps
 from PIL import Image
@@ -43,6 +43,42 @@ LC_NAMES = {
 # Tenure COG has a colour table but no names anywhere: fill in here (value -> label).
 TENURE_NAMES = {}
 
+# Biodiversity knowledge index: one raster per taxon group, value = 10 * x_class + y_class (3 x 3 bivariate,
+# class breaks from x_value / y_value in the matching .parquet). Axis meanings still to confirm with the authors.
+BKI = {"all": "All taxa", "animalia": "Animals", "chordata": "Chordates", "aves": "Birds", "mammalia": "Mammals",
+       "amphibia": "Amphibians", "reptilia": "Reptiles", "arthropoda": "Arthropods", "plantae": "Plants",
+       "fungi": "Fungi"}
+# Stevens 3 x 3 bivariate palette, (x_class, y_class) -> rgb
+_BIV = {(1, 1): "e8e8e8", (2, 1): "e4acac", (3, 1): "c85a5a", (1, 2): "b0d5df", (2, 2): "ad9ea5",
+        (3, 2): "985356", (1, 3): "64acbe", (2, 3): "627f8c", (3, 3): "574249"}
+BIV_COLORS = {10 * x + y: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for (x, y), h in _BIV.items()}
+BIV_NAMES = {10 * x + y: f"x {x}, y {y}" for x, y in _BIV}
+
+# Bioregions: SDM clusters at three levels; lookup CSVs give the dominant official unit per cluster.
+ECO = {"ecozones": "Ecozones", "ecoprovinces": "Ecoprovinces", "ecoregions": "Ecoregions"}
+# National Ecological Framework for Canada, terrestrial ecozone ids
+ECOZONE_NAMES = {1: "Arctic Cordillera", 2: "Northern Arctic", 3: "Southern Arctic", 4: "Taiga Plains",
+                 5: "Taiga Shield", 6: "Boreal Shield", 7: "Atlantic Maritime", 8: "Mixedwood Plains",
+                 9: "Boreal Plains", 10: "Prairies", 11: "Taiga Cordillera", 12: "Boreal Cordillera",
+                 13: "Pacific Maritime", 14: "Montane Cordillera", 15: "Hudson Plains"}
+
+
+def cluster_classes(item):
+    """Names (cluster -> 'Cluster n, mostly <official unit>') and well-separated colours for an SDM cluster layer."""
+    url = BASE.replace("/vsicurl/", "") + item["lookup"]
+    rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url).read().decode())))
+    lvl = item["level"]
+    names = {}
+    for r in rows:
+        oid = int(float(r[f"main_official_{lvl}_id"]))
+        unit = r.get(f"main_official_{lvl}_name") or (ECOZONE_NAMES.get(oid) if lvl == "ecozone" else None)
+        names[int(r["cluster"])] = f"Cluster {r['cluster']}, mostly {unit or f'{lvl} {oid}'}"
+    # golden-angle hues, three lightness steps so neighbouring ids never share a colour
+    colors = {c: tuple(int(v * 255 + .5) for v in colorsys.hls_to_rgb((c * 0.618034) % 1, (0.45, 0.6, 0.72)[c % 3], 0.55))
+              for c in names}
+    return names, colors
+
+
 # id, key, title, eyebrow, desc, src path, kind, resampling, class names
 ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
           "path": f"02_endemism/{n}_endemism_sett2_300m.COG.tif", "kind": "continuous", "r": "average"}
@@ -60,9 +96,14 @@ ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
     {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average", "paths": [
         BON + "sothe_2022_canadian_carbon_stocks/McMaster_WWFCanada_soil_carbon1m_250m_kg-m2_version3.0.tif",
         BON + "sothe_2022_canadian_carbon_stocks/McMaster_WWFCanada_forest_carbon_250m_kg-m2_version1.0.tif"]},
-    # Connectivity: regional only (St Lawrence / Bas-Saint-Laurent study area), unitless.
     {"id": "connectivity", "key": None, "title": "Connectivity", "kind": "continuous", "r": "average",
-     "paths": [BON + "btsl-connectivity/Linkages_with_buffer.tif"]},
+     "path": "04_connectivity/connectivity_current_density_300m.tif"},
+] + [{"id": "bki", "key": k, "title": t, "path": f"05_biodiversity_knowledge_index/{k}.tif",
+      "kind": "categorical", "r": "mode", "names": BIV_NAMES, "colors": BIV_COLORS, "bivariate": True}
+     for k, t in BKI.items()] + [
+    {"id": "ecoregions", "key": k, "title": t, "path": f"06_ecoregions/{k}_SDM_300m.tif",
+     "kind": "categorical", "r": "mode", "lookup": f"06_ecoregions/{k}_SDM_lookup.csv", "level": k[:-1]}
+    for k, t in ECO.items()
 ]
 
 
@@ -114,6 +155,8 @@ def render(item, out_dir):
                 idx = np.where(valid, np.round(t * 254), 255).astype(np.uint8)
                 palette_png(idx, lut, os.path.join(out_dir, fn))
             else:
+                if "lookup" in item and "colors" not in item:
+                    item["names"], item["colors"] = cluster_classes(item)
                 a = warp(item["path"], size, item["r"], np.uint8, tmp)
                 if item["kind"] == "categorical" and "colors" in item:
                     cols = {**{i: (0, 0, 0) for i in range(256)}, **item["colors"]}
@@ -130,6 +173,8 @@ def render(item, out_dir):
                     entry["classes"] = [{"value": v, "label": names.get(v, f"Class {v}"), "named": v in names,
                                          "color": "#%02x%02x%02x" % cols[v]} for v in present]
             entry[tier] = "layers/" + fn
+    if item.get("bivariate"):
+        entry["bivariate"] = True
     return entry
 
 
