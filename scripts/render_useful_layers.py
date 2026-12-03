@@ -40,18 +40,19 @@ LC_NAMES = {
     17: "Urban", 18: "Water", 19: "Snow and ice",
 }
 # Tenure COG has a colour table but no names anywhere: fill in here (value -> label).
-TENURE_NAMES = {}
+TENURE_NAMES = {1: "Water", 2: "Protected", 3: "Indigenous", 4: "Private", 5: "Other", 6: "Public"}
 
 # Biodiversity knowledge index: one raster per taxon group, value = 10 * x_class + y_class (3 x 3 bivariate,
-# class breaks from x_value / y_value in the matching .parquet). Axis meanings still to confirm with the authors.
+# class breaks from x_value / y_value in the matching .parquet). x = biodiversity coverage, y = climate coverage.
 BKI = {"all": "All taxa", "animalia": "Animals", "chordata": "Chordates", "aves": "Birds", "mammalia": "Mammals",
        "amphibia": "Amphibians", "reptilia": "Reptiles", "arthropoda": "Arthropods", "plantae": "Plants",
        "fungi": "Fungi"}
 # Stevens 3 x 3 bivariate palette, (x_class, y_class) -> rgb
-_BIV = {(1, 1): "e8e8e8", (2, 1): "e4acac", (3, 1): "c85a5a", (1, 2): "b0d5df", (2, 2): "ad9ea5",
-        (3, 2): "985356", (1, 3): "64acbe", (2, 3): "627f8c", (3, 3): "574249"}
+# Palette from the authors' figure (all taxa, biodiversity and climate coverage).
+_BIV = {(1, 1): "ffffff", (2, 1): "d8a386", (3, 1): "dd6a29", (1, 2): "7ebbd2", (2, 2): "819185",
+        (3, 2): "845e29", (1, 3): "169dd0", (2, 3): "167984", (3, 3): "174f28"}
 BIV_COLORS = {10 * x + y: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for (x, y), h in _BIV.items()}
-BIV_NAMES = {10 * x + y: f"x {x}, y {y}" for x, y in _BIV}
+BIV_NAMES = {10 * x + y: f"biodiversity {x}, climate {y}" for x, y in _BIV}
 
 # Bioregions: SDM clusters at three levels; lookup CSVs give the dominant official unit per cluster.
 ECO = {"ecozones": "Ecozones", "ecoprovinces": "Ecoprovinces", "ecoregions": "Ecoregions"}

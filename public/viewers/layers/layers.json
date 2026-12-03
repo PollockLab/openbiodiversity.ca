@@ -185,38 +185,38 @@
   "classes": [
    {
     "value": 1,
-    "label": "Class 1",
-    "named": false,
+    "label": "Water",
+    "named": true,
     "color": "#4575b4"
    },
    {
     "value": 2,
-    "label": "Class 2",
-    "named": false,
+    "label": "Protected",
+    "named": true,
     "color": "#2a9d5b"
    },
    {
     "value": 3,
-    "label": "Class 3",
-    "named": false,
+    "label": "Indigenous",
+    "named": true,
     "color": "#d98c3f"
    },
    {
     "value": 4,
-    "label": "Class 4",
-    "named": false,
+    "label": "Private",
+    "named": true,
     "color": "#8c8c8c"
    },
    {
     "value": 5,
-    "label": "Class 5",
-    "named": false,
+    "label": "Other",
+    "named": true,
     "color": "#8e5a9e"
    },
    {
     "value": 6,
-    "label": "Class 6",
-    "named": false,
+    "label": "Public",
+    "named": true,
     "color": "#d8c58a"
    }
   ],
@@ -249,57 +249,57 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 21,
-     "label": "x 2, y 1",
+     "label": "biodiversity 2, climate 1",
      "named": true,
-     "color": "#e4acac"
+     "color": "#d8a386"
     },
     {
      "value": 22,
-     "label": "x 2, y 2",
+     "label": "biodiversity 2, climate 2",
      "named": true,
-     "color": "#ad9ea5"
+     "color": "#819185"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_all.png",
@@ -313,57 +313,57 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 21,
-     "label": "x 2, y 1",
+     "label": "biodiversity 2, climate 1",
      "named": true,
-     "color": "#e4acac"
+     "color": "#d8a386"
     },
     {
      "value": 22,
-     "label": "x 2, y 2",
+     "label": "biodiversity 2, climate 2",
      "named": true,
-     "color": "#ad9ea5"
+     "color": "#819185"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_animalia.png",
@@ -377,57 +377,57 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 21,
-     "label": "x 2, y 1",
+     "label": "biodiversity 2, climate 1",
      "named": true,
-     "color": "#e4acac"
+     "color": "#d8a386"
     },
     {
      "value": 22,
-     "label": "x 2, y 2",
+     "label": "biodiversity 2, climate 2",
      "named": true,
-     "color": "#ad9ea5"
+     "color": "#819185"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_chordata.png",
@@ -441,57 +441,57 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 21,
-     "label": "x 2, y 1",
+     "label": "biodiversity 2, climate 1",
      "named": true,
-     "color": "#e4acac"
+     "color": "#d8a386"
     },
     {
      "value": 22,
-     "label": "x 2, y 2",
+     "label": "biodiversity 2, climate 2",
      "named": true,
-     "color": "#ad9ea5"
+     "color": "#819185"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_aves.png",
@@ -505,45 +505,45 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_mammalia.png",
@@ -557,33 +557,33 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_amphibia.png",
@@ -597,33 +597,33 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_reptilia.png",
@@ -637,45 +637,45 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_arthropoda.png",
@@ -689,57 +689,57 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 21,
-     "label": "x 2, y 1",
+     "label": "biodiversity 2, climate 1",
      "named": true,
-     "color": "#e4acac"
+     "color": "#d8a386"
     },
     {
      "value": 22,
-     "label": "x 2, y 2",
+     "label": "biodiversity 2, climate 2",
      "named": true,
-     "color": "#ad9ea5"
+     "color": "#819185"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 31,
-     "label": "x 3, y 1",
+     "label": "biodiversity 3, climate 1",
      "named": true,
-     "color": "#c85a5a"
+     "color": "#dd6a29"
     },
     {
      "value": 32,
-     "label": "x 3, y 2",
+     "label": "biodiversity 3, climate 2",
      "named": true,
-     "color": "#985356"
+     "color": "#845e29"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_plantae.png",
@@ -753,33 +753,33 @@
    "classes": [
     {
      "value": 11,
-     "label": "x 1, y 1",
+     "label": "biodiversity 1, climate 1",
      "named": true,
-     "color": "#e8e8e8"
+     "color": "#ffffff"
     },
     {
      "value": 12,
-     "label": "x 1, y 2",
+     "label": "biodiversity 1, climate 2",
      "named": true,
-     "color": "#b0d5df"
+     "color": "#7ebbd2"
     },
     {
      "value": 13,
-     "label": "x 1, y 3",
+     "label": "biodiversity 1, climate 3",
      "named": true,
-     "color": "#64acbe"
+     "color": "#169dd0"
     },
     {
      "value": 23,
-     "label": "x 2, y 3",
+     "label": "biodiversity 2, climate 3",
      "named": true,
-     "color": "#627f8c"
+     "color": "#167984"
     },
     {
      "value": 33,
-     "label": "x 3, y 3",
+     "label": "biodiversity 3, climate 3",
      "named": true,
-     "color": "#574249"
+     "color": "#174f28"
     }
    ],
    "src": "layers/bki_fungi.png",

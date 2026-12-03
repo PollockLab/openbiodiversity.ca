@@ -362,12 +362,13 @@
     color:var(--text-muted);
     font-variant-numeric:tabular-nums;
   }
-  .legend-bivar .cell{ width:22px; height:22px; border-radius:2px; }
+  .legend-bivar .cell{ width:22px; height:22px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
   .legend-bivar .tick{ text-align:center; }
   .legend-bivar .ax{ grid-column:3 / 6; text-align:center; color:var(--text-dim); margin-top:2px; }
   .legend-bivar .ay{ grid-row:1 / 4; grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); color:var(--text-dim); text-align:center; padding-left:2px; }
   .legend-class{ display:flex; align-items:center; gap:8px; padding:2px 0; }
-  .legend-swatches{ display:flex; flex-wrap:wrap; gap:2px; width:44px; flex-shrink:0; }
+  .legend-swatches{ display:flex; flex-wrap:wrap; gap:2px; flex-shrink:0; }
+  .legend-classes.grouped .legend-swatches{ width:44px; }
   .legend-swatch{
     width:12px; height:12px;
     border-radius:2px;
@@ -478,11 +479,11 @@ const PROJECT_LAYERS = [
     label: "Current density", unit: "Low → high connectivity" },
   { id: "bki",          name: "Biodiversity knowledge index", available: true, expandable: true,
     order: ["all","animalia","chordata","aves","mammalia","amphibia","reptilia","arthropoda","plantae","fungi"],
-    eyebrow: "Biodiversity knowledge index", desc: "Two-part index per hexagonal cell (about 500m), by taxon group. Each cell is shown by its class on both parts, 1 (low) to 3 (high).",
-    label: "Index class", xLabel: "x", yLabel: "y" },
-  { id: "ecoregions",   name: "Ecoregions",               available: true,  expandable: true,
+    eyebrow: "Biodiversity knowledge index", desc: "How well iNaturalist records cover each hexagonal cell's species (biodiversity coverage) and its climate (climate coverage), by taxon group. Each axis has three classes, low to high.",
+    label: "Coverage", xLabel: "Biodiversity coverage", yLabel: "Climate coverage" },
+  { id: "ecoregions",   name: "Bioregions",               available: true,  expandable: true,
     order: ["ecozones","ecoprovinces","ecoregions"],
-    eyebrow: "Ecoregions", desc: "Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.",
+    eyebrow: "Bioregions", desc: "Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.",
     label: "Cluster", legendTitle: "Clusters by main region" },
   { id: "landcover",    name: "Land cover",               available: true,  expandable: false,
     eyebrow: "Land cover", desc: "Land cover classes, mode of 300m cells.", label: "Land cover class" },
@@ -670,6 +671,7 @@ function selectLayer(layer, key, rowEl) {
     /* classes sharing a label (several clusters in one ecoregion) share a row, one swatch each */
     const groups = new Map();
     data.classes.forEach(c => groups.set(c.label, [...(groups.get(c.label) || []), c]));
+    classesEl.classList.toggle("grouped", groups.size < data.classes.length);
     classesEl.innerHTML = [...groups].map(([label, cs]) =>
       `<div class="legend-class"><span class="legend-swatches">${cs.map(c =>
         `<span class="legend-swatch" style="background:${c.color}" title="${layer.label} ${c.value}"></span>`).join("")}</span><span>${label}</span></div>`).join("");
