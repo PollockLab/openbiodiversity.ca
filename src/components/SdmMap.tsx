@@ -603,6 +603,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
               <span className="inline-block w-3 h-3 rounded-sm border border-gray-400" />
               <span>{lang === 'EN' ? 'Out of reach (no colour)' : "Hors d'atteinte (sans couleur)"}</span>
             </div>
+            {zoneStats && <div className="ml-5 text-xs text-gray-600">{lang === 'EN' ? `Suitable means ${zoneStats.thr}% or higher: 9 in 10 of the records used to train this model score that high.` : `Favorable : ${zoneStats.thr} % ou plus. 9 mentions sur 10 ayant servi à entraîner ce modèle atteignent ce score.`}</div>}
             <div className="flex items-center gap-2 mt-0.5 text-xs">
               {swatch(RANGE_LINE)}
               <span>{lang === 'EN' ? `${rangeName} range` : `Aire ${rangeName}`}</span>
@@ -633,7 +634,6 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
                     : <div className="mt-1 text-xs text-gray-600">{en ? 'No zoned area in this view' : 'Aucune superficie classée dans cette vue'}</div>}
                   {!!totals[0] && <Bar label={en ? `New cells since ${to + 1} (${n(0)})` : `Nouvelles cellules depuis ${to + 1} (${n(0)})`} parts={split(sets[0])} {...ref(split(everything[0]))} />}
                   {!!totals[1] && <Bar label={en ? `Discoveries, over 10 km from records (${n(1)})` : `Découvertes, à plus de 10 km des mentions (${n(1)})`} parts={split(sets[1])} {...ref(split(everything[1]))} />}
-                  <div className="mt-1 text-xs text-gray-600">{en ? `Suitable: at least ${zoneStats.thr}%, the level 90% of training records reach` : `Favorable : au moins ${zoneStats.thr} %, le niveau atteint par 90 % des mentions d'entraînement`}</div>
                 </details>
               );
             })()}
