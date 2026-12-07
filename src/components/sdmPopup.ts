@@ -53,7 +53,7 @@ export function bindRecordPopups(map: maplibregl.Map, layers: Record<Kind, strin
       const line = (text: string, style = '') => box.appendChild(el('div', text, style));
       if (r.kind === 'new' && r.props?.category) line(`${r.props.category === 'unsuitable' ? t('Below the suitability threshold', 'Sous le seuil de convenance') : c.label(r.props.category)}${r.props.discovery ? t(', discovery (over 10 km from evidence)', ', découverte (à plus de 10 km des preuves)') : ''}`, 'font-weight:600');
       else line(r.kind === 'evidence' ? t('Evidence record cell', 'Cellule de preuve') : r.kind === 'test' ? t('Newer record cell', 'Cellule de mention récente') : r.props?.description ? `${t('GBIF record', 'Mention GBIF')}: ${occRole(r.props.description, fr).toLowerCase()}` : t('Model training record', "Mention d'entraînement du modèle"), 'font-weight:600');
-      // The new run's points carry attributes the colour menu does not offer; they are listed here instead
+      // The points carry attributes the colour menu does not offer; they are listed here instead
       if (r.kind === 'training' && r.props?.description) {
         const u = r.props.coord_uncertainty_m;
         line([typeof u === 'number' ? t(`Coordinate uncertainty: ${Math.round(u).toLocaleString('en')} m`, `Incertitude des coordonnées : ${Math.round(u).toLocaleString('fr')} m`) : t('Coordinate uncertainty not given', 'Incertitude des coordonnées non précisée'), r.props.dataset].filter(Boolean).join(' · '), 'color:#4b5563');

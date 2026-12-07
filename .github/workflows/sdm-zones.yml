@@ -42,7 +42,7 @@ jobs:
           SLUGS: ${{ inputs.slugs }}
 
       - name: Upload to Arbutus
-        run: aws s3 cp sdm-zones-out "s3://def-pollock-eckert/vertebrates_NA/ECCC_2026/" --recursive --endpoint-url https://object-arbutus.alliancecan.ca
+        run: aws s3 cp sdm-zones-out "s3://def-pollock-eckert/vertebrates_NA/ECCC_2026/SDM_1km_fractional/" --recursive --endpoint-url https://object-arbutus.alliancecan.ca
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.ARBUTUS_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.ARBUTUS_SECRET_KEY }}

@@ -6,7 +6,6 @@ import SdmMap, { parseAt, View } from './SdmMap';
 import SdmSidebar from './SdmSidebar';
 import { occByOf } from './SdmOccColour';
 import SdmSpeciesInfo from './SdmSpeciesInfo';
-import { BASELINE, NEW_RUN } from '../data/sdmSource';
 import { Span, DEFAULT_SPAN, LAST_YEAR, TIMELINE_START } from '../data/sdmTemporal';
 import { useLanguage } from '../lib/LanguageContext';
 
@@ -17,7 +16,7 @@ const speciesFromHash = () => hashParam('sp') || DEFAULT_SPECIES;
 // No view, or an unknown one, is the default clipped current map, so links from before the view existed still work
 const viewFromHash = (): View => {
   const v = hashParam('view');
-  return v === 'categories' || (NEW_RUN && (v === 'future' || v === 'connectivity')) ? v : 'suitability';
+  return v === 'categories' || v === 'future' || v === 'connectivity' ? v : 'suitability';
 };
 // Years are clamped to the timeline; a reversed or unreadable span (including the retired span=model) is the default
 const spanFromHash = (): Span => {
@@ -46,7 +45,7 @@ export default function SdmExplorerView() {
   const [view, setView] = useState<View>(viewFromHash);
   const [span, setSpan] = useState<Span>(spanFromHash);
   const [showOcc, setShowOcc] = useState(() => hashParam('train') === '1');
-  const [occBy, setOccBy] = useState(() => occByOf(NEW_RUN ? hashParam('pts') : null));
+  const [occBy, setOccBy] = useState(() => occByOf(hashParam('pts')));
   // By year is on in the categories view unless the link says obs=0, and off elsewhere unless it says obs=1
   const [obsChoice, setObsChoice] = useState<boolean | null>(() => { const o = hashParam('obs'); return o === '1' ? true : o === '0' ? false : null; });
   const showObs = obsChoice ?? view === 'categories';
@@ -70,7 +69,7 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = view === 'suitability' ? '' : `&view=${view}`;
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== 'range' ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}${NEW_RUN ? '&run=fractional' : ''}`);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== 'range' ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
   }, [selectedSdmId, view, span, showOcc, occBy, showObs, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
@@ -93,8 +92,8 @@ export default function SdmExplorerView() {
   const intro = (
     <p className="text-sm text-gray-500 mt-1 leading-relaxed font-sans">
             {lang === 'EN' 
-              ? `Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (${BASELINE}) are clipped to each species' known range (see Methodology).`
-              : `Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (${BASELINE}) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie).`}
+              ? `Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (1981-2010) are clipped to each species' known range (see Methodology).`
+              : `Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (1981-2010) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie).`}
           </p>
   );
 
@@ -136,8 +135,8 @@ export default function SdmExplorerView() {
         <div className={`absolute inset-y-0 left-0 z-20 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
-        {/* The new run picks the range file by class, known only once the species list is in */}
-        {(!NEW_RUN || !loading) && <SdmMap
+        {/* The range file depends on the class, known only once the species list is in */}
+        {!loading && <SdmMap
           slug={selectedSpecies?.ecccSlug ?? selectedSdmId}
           showOcc={showOcc}
           onToggleOcc={() => setShowOcc(v => !v)}
@@ -177,22 +176,8 @@ export default function SdmExplorerView() {
             )}
           </div>
 
-          {NEW_RUN && <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />}
+          <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />
 
-          {/* Technical model parameters */}
-          {/* The new run's panel lists the IUCN habitats instead */}
-          {!NEW_RUN && selectedSpecies.habitatType && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-sans">
-            <div className="bg-gray-50/70 p-3 rounded-lg border border-gray-100 text-xs text-gray-500">
-              <span className="block text-xs text-gray-500 uppercase tracking-wider font-sans">
-                {lang === 'EN' ? "Preferential Habitat" : "Habitat préférentiel"}
-              </span>
-              <strong className="text-wood-900 mt-0.5 block truncate font-sans" title={lang === 'FR' && selectedSpecies.habitatTypeFr ? selectedSpecies.habitatTypeFr : selectedSpecies.habitatType}>
-                {lang === 'FR' && selectedSpecies.habitatTypeFr ? selectedSpecies.habitatTypeFr : selectedSpecies.habitatType}
-              </strong>
-            </div>
-          </div>
-          )}
         </section>
       )}
 

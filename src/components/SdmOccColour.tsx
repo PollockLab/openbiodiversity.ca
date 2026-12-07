@@ -11,7 +11,7 @@ const SCREENED: L = ['Screened out', 'Exclue au filtrage'];
 export const occRole = (description: string, fr: boolean) => (ROLES[description] ?? SCREENED)[fr ? 1 : 0];
 
 export type OccBy = 'range' | 'role' | 'year' | 'basis' | 'source' | 'precision' | 'value';
-// Ways to colour the new run's GBIF points, from the attributes in its points file.
+// Ways to colour the run's GBIF points, from the attributes in its points file.
 // 'range' is the test against the range polygon done in the worker; it has no legend here because its wording names the range's source
 export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; legend?: [colour: string, en: string, fr: string][] }> = {
   range: { label: ['Range', 'Aire'], paint: ['case', ['==', ['get', 'inside'], false], OCC_OUT, OCC_IN] },

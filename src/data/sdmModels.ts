@@ -1,5 +1,5 @@
 import { SDMModel } from '../types';
-import { BIRDS, NEW_RUN, RUN_SUFFIX, SDM_UPLOADED_URL } from './sdmSource';
+import { BIRDS } from './sdmSource';
 
 type ManifestRow = { slug: string; sci: string; common?: string; fr?: string; class: string; status?: string };
 
@@ -22,25 +22,10 @@ const overrides: Record<string, Partial<Pick<SDMModel, 'commonName' | 'commonNam
 const TAXON: Record<string, SDMModel['taxonGroup']> = { Birds: 'Bird', Mammals: 'Mammal', Reptiles: 'Reptile', Amphibians: 'Amphibian' };
 
 export async function loadSdmSpecies(): Promise<SDMModel[]> {
-  const res = await fetch(`${import.meta.env.BASE_URL}sdm-species${RUN_SUFFIX}.json`);
+  const res = await fetch(`${import.meta.env.BASE_URL}sdm-species.json`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  let rows: ManifestRow[] = await res.json();
-  if (NEW_RUN) {
-    for (const r of rows) if (r.class === 'Birds') BIRDS.add(r.slug);
-    // The bucket lists at most 1,000 entries per request, so read on from the last one until a page comes back empty
-    // If the listing fails the full list stays, and species not uploaded yet show an empty map
-    const up = new Set<string>();
-    try {
-      for (let marker = '', page: { subdir?: string; name?: string }[] = []; ; marker = page[page.length - 1].subdir ?? page[page.length - 1].name ?? '') {
-        const r = await fetch(`${SDM_UPLOADED_URL}&marker=${encodeURIComponent(marker)}`);
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        page = await r.json();
-        if (!page.length) break;
-        for (const e of page) if (e.subdir) up.add(e.subdir.split('/')[2]);
-      }
-    } catch { up.clear(); }
-    if (up.size) rows = rows.filter(r => up.has(r.slug));
-  }
+  const rows: ManifestRow[] = await res.json();
+  for (const r of rows) if (r.class === 'Birds') BIRDS.add(r.slug);
   return rows.map(r => ({
     id: r.slug,
     ecccSlug: r.slug,

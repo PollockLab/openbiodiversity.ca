@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
-import { BASELINE, NEW_RUN, sdmMetadataUrl } from '../data/sdmSource';
+import { sdmMetadataUrl } from '../data/sdmSource';
 import Timeline from './SdmTimeline';
 import type { View } from './SdmMap';
 
@@ -35,7 +35,7 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
   const i = lang === 'EN' ? 0 : 1, t = (a: string, b: string) => (i ? b : a);
   const [clip, setClip] = useState<{ slug: string; clip: Clip } | null>(null);
   useEffect(() => {
-    if (!NEW_RUN || !slug) return;
+    if (!slug) return;
     const ctl = new AbortController();
     fetch(sdmMetadataUrl(slug), { signal: ctl.signal }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((m) => setClip({ slug, clip: m.clip ?? {} })).catch(() => {}); // no metadata: the help text keeps its general sentence
     return () => ctl.abort();
@@ -51,18 +51,16 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
   const seg = (on: boolean) => `px-3 py-1.5 cursor-pointer ${on ? 'bg-sage-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
   const cats = view === 'categories';
   const views = [
-    { k: 'current', on: view === 'suitability', label: t(`Current (${BASELINE})`, `Actuel (${BASELINE})`), tip: t(`Where conditions are suitable today, from ${BASELINE} climate`, `Où les conditions sont favorables aujourd'hui, selon le climat ${BASELINE}`), go: () => onViewChange('suitability') },
-    ...(NEW_RUN ? [
-      { k: 'future', on: view === 'future', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce"), go: () => onViewChange('future') },
-      { k: 'connectivity', on: view === 'connectivity', label: t('Future, with connectivity', 'Futur, avec connectivité'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range, then limited by connectivity", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce, puis par la connectivité"), go: () => onViewChange('connectivity') },
-    ] : []),
+    { k: 'current', on: view === 'suitability', label: t('Current (1981-2010)', 'Actuel (1981-2010)'), tip: t('Where conditions are suitable today, from 1981-2010 climate', "Où les conditions sont favorables aujourd'hui, selon le climat 1981-2010"), go: () => onViewChange('suitability') },
+    { k: 'future', on: view === 'future', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce"), go: () => onViewChange('future') },
+    { k: 'connectivity', on: view === 'connectivity', label: t('Future, with connectivity', 'Futur, avec connectivité'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range, then limited by connectivity", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce, puis par la connectivité"), go: () => onViewChange('connectivity') },
   ];
   const fut = view === 'future' || view === 'connectivity';
   return (
     <div className={`absolute top-3 ${left} right-16 @[600px]:right-[18.5rem] flex flex-wrap items-start gap-2 text-xs font-sans z-10 transition-all duration-300 pointer-events-none [&>*]:pointer-events-auto`}>
       <div id="sdm-view-buttons" role="group" aria-label={t('Map view', 'Vue de la carte')} className="flex rounded-lg overflow-hidden shadow-sm border border-gray-200">
         {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} {...tip(`v${v.k}`, v.tip)} className={seg(v.on)}>{v.label.replace(/(\d)-(\d)/g, '$1\u2011$2') /* non-breaking hyphen: on a phone the years wrap as one unit */}</button>)}
-        {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 and sorts every place into zones', "Compare aujourd'hui et 2100 et classe chaque lieu en zones"))} className={seg(cats)}>
+        {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 (SSP3-7.0) and sorts every place into zones', "Compare aujourd'hui et 2100 (SSP3-7.0) et classe chaque lieu en zones"))} className={seg(cats)}>
           {t('Zones, current to future', 'Zones, actuel à futur')} <span className="ml-1 text-xs uppercase opacity-70">{t('prototype', 'prototype')}</span>
         </button>}
       </div>
@@ -73,16 +71,16 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
         {/* The zones depend on the baseline years, so the slider stays when the dots are hidden */}
         {(showObs || cats) && <Timeline from={span[0]} to={span[1]} onChange={onSpanChange} lang={lang} />}
         {/* A different set from the dated observations above: fixed, undated, and not moved by the slider */}
-        {checkbox(onToggleOcc, showOcc, NEW_RUN ? t('GBIF records for the model', 'Mentions GBIF pour le modèle') : t('Model training records', "Mentions d'entraînement du modèle"), tip('train', NEW_RUN ? t('The GBIF records gathered for the model, used or not; colour them by use, year, record type, source or precision', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année, leur type, leur source ou leur précision') : t('The GBIF records the model was trained on, mapped where they fall', "Les mentions GBIF utilisées pour entraîner le modèle, là où elles se trouvent")), occBusy)}
+        {checkbox(onToggleOcc, showOcc, t('GBIF records for the model', 'Mentions GBIF pour le modèle'), tip('train', t('The GBIF records gathered for the model, used or not; colour them by use, year, record type, source or precision', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année, leur type, leur source ou leur précision')), occBusy)}
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
           <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
-          <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : t(`The map is a model ensemble for ${BASELINE} at 1 km, clipped to the IUCN range plus areas with records.`, `La carte est un ensemble de modèles pour ${BASELINE} à 1 km, découpé selon l'aire UICN et les zones avec observations.`)}</p>
+          <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : t('The map is a model ensemble for 1981-2010 at 1 km, clipped to the IUCN range plus areas with records.', "La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon l'aire UICN et les zones avec observations.")}</p>
           {settings && view !== 'categories' && <p className="mt-1">{settings}</p>}
           {(showObs || cats) && <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>}
             {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}
             {(showObs || cats) && <p className="mt-1">{t('Observations made after the baseline are new. They show as larger dots and test the map: did the species turn up where the model said it could?', 'Les observations faites après la référence sont nouvelles. Elles apparaissent en plus gros points et mettent la carte à l\'épreuve : l\'espèce est-elle apparue là où le modèle le prévoyait?')}</p>}
-          {NEW_RUN ? <p className="mt-1">{t('The GBIF records for the model are a fixed set; the slider does not change them. The legend says what their colours mean.', 'Les mentions GBIF pour le modèle sont un ensemble fixe; le curseur ne les change pas. La légende explique leurs couleurs.')}</p> : <p className="mt-1"><span className="inline-block w-2 h-2 rounded-full bg-white border border-gray-700 align-middle" /> {t('Training records are the fixed set the model learned from; the slider does not change them.', "Les mentions d'entraînement sont l'ensemble fixe dont le modèle a appris; le curseur ne les change pas.")} <span className="inline-block w-2 h-2 rounded-full border border-gray-700 align-middle" style={{ background: '#991b1b' }} /> {t('Outside the IUCN range.', "Hors de l'aire UICN.")}</p>}
+          <p className="mt-1">{t('The GBIF records for the model are a fixed set; the slider does not change them. The legend says what their colours mean.', 'Les mentions GBIF pour le modèle sont un ensemble fixe; le curseur ne les change pas. La légende explique leurs couleurs.')}</p>
         </details>
       </fieldset>, slot)}
       {tips.map(([id, text]) => <span key={id} id={`sdm-tip-${id}`} className="sr-only">{text}</span>)}
