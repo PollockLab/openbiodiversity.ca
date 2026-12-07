@@ -18,8 +18,9 @@ export const SUITABLE = 50;
 // is used for today and 2100, so a cell changes status only when its suitability crosses it.
 // A failed load is not kept: the next call asks again, so one network error does not put every species on the fallback
 let thresholds: Promise<Record<string, number>> | undefined;
-export const thresholdOf = (slug: string): Promise<number> =>
-  (thresholds ??= fetch(`${import.meta.env.BASE_URL}sdm-thresholds.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { thresholds = undefined; return {} as Record<string, number>; })).then((t) => t[slug] ?? SUITABLE);
+export const ownThreshold = (slug: string): Promise<number | undefined> =>
+  (thresholds ??= fetch(`${import.meta.env.BASE_URL}sdm-thresholds.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { thresholds = undefined; return {} as Record<string, number>; })).then((t) => t[slug]);
+export const thresholdOf = (slug: string): Promise<number> => ownThreshold(slug).then((v) => v ?? SUITABLE);
 // shortcut: fixed distance and a hard range edge, not yet the paper's per-species decay (tau); replace once that kernel is settled
 export const NEAR_KM = 40; // a record this close counts as "near"
 
