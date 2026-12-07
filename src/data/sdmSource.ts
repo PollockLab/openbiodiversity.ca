@@ -5,7 +5,7 @@ const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${f
 // Biodiversité Québec's titiler: reprojects the bucket's LAEA COGs on the fly, so no Web Mercator copies are needed
 export const TITILER_BASE = 'https://tiler2.biodiversite-quebec.ca/cog';
 
-export type SdmPeriod = 'current' | 'current-model' | '2100' | '2100-clipped' | '2100-connectivity';
+export type SdmPeriod = 'current' | 'current-model' | '2100' | '2100-clipped' | '2100-connectivity' | 'uncertainty';
 
 // 'current-model' is the unclipped twin of 'current', the like-for-like match for the unclipped 2100 projection
 const SDM_FILES: Record<SdmPeriod, string> = {
@@ -14,6 +14,8 @@ const SDM_FILES: Record<SdmPeriod, string> = {
   '2100': 'sdm-ensemble_1km_2071-2100-ssp370',
   '2100-clipped': 'sdm-ensemble-clipped_1km_2071-2100-ssp370',
   '2100-connectivity': 'sdm-ensemble-clipped-connectivity_1km_2071-2100-ssp370',
+  // Spread (SD x 100) of the ensemble's models around the current suitability; 0.5 is the most two 0-1 predictions can spread
+  uncertainty: 'sdm-ensemble-uncertainty-clipped_1km_1981-2010',
 };
 
 export const sdmCogUrl = (slug: string, period: SdmPeriod = 'current') => sdmFile(slug, `${SDM_FILES[period]}_v1.tif`);
@@ -34,9 +36,19 @@ const RAMP = RAMPS[new URLSearchParams(window.location.hash.split('?')[1]).get('
 const ALPHA = [90, 120, 140, 160, 175, 190, 200, 210, 220];
 export const SUIT_RAMP: [number, number, number, number, number][] = RAMP.map(([r, g, b], i) => [10 + 10 * i, r, g, b, ALPHA[i]]);
 const SUIT_COLORMAP = JSON.stringify(SUIT_RAMP.map(([lo, ...rgba], i) => [[lo, SUIT_RAMP[i + 1]?.[0] ?? 100], rgba]));
-// Byte 0..99 suitability %, nodata 255
-export const sdmTileUrl = (cogUrl: string, classic = false) =>
-  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(cogUrl)}&${classic ? 'colormap_name=viridis&rescale=0,99' : `colormap=${encodeURIComponent(SUIT_COLORMAP)}`}&nodata=255`;
+// Model disagreement, orange to oxblood, on one fixed 0..50 scale so species compare
+// Most cells sit below 0.10, so a lead-in from clear orange fades low disagreement into the relief instead of flooding the range orange; 0 (the models agree) is clear
+const UNC_STOPS = ['#FF510000', '#FF5100', '#D33D03', '#A72906', '#7B1509', '#4F000B'].map((h) => [1, 3, 5, 7].map((k) => parseInt(h.slice(k, k + 2) || 'ff', 16)));
+export const UNC_MAX = 50;
+// [SD x 100, r, g, b, alpha] for each byte value 1..50; above 50 clamps to the darkest
+export const UNC_RAMP = Array.from({ length: UNC_MAX }, (_, i) => {
+  const t = (i + 1) / UNC_MAX * (UNC_STOPS.length - 1), k = Math.min(Math.floor(t), UNC_STOPS.length - 2), f = t - k;
+  return [i + 1, ...UNC_STOPS[k].map((c, j) => Math.round(c + (UNC_STOPS[k + 1][j] - c) * f))];
+});
+const UNC_COLORMAP = JSON.stringify(UNC_RAMP.map(([v, ...rgba]) => [[v, v === UNC_MAX ? 255 : v + 1], rgba]));
+// Byte 0..99 suitability % (or 0..50 SD x 100 for the uncertainty), nodata 255
+export const sdmTileUrl = (slug: string, period: SdmPeriod, classic = false) =>
+  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(sdmCogUrl(slug, period))}&${period === 'uncertainty' ? `colormap=${encodeURIComponent(UNC_COLORMAP)}` : classic ? 'colormap_name=viridis&rescale=0,99' : `colormap=${encodeURIComponent(SUIT_COLORMAP)}`}&nodata=255`;
 
 export const sdmPointUrl = (cogUrl: string, lon: number, lat: number) =>
   `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(cogUrl)}`;

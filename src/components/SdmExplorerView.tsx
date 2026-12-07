@@ -10,13 +10,13 @@ import { Span, DEFAULT_SPAN, LAST_YEAR, TIMELINE_START } from '../data/sdmTempor
 import { useLanguage } from '../lib/LanguageContext';
 
 const DEFAULT_SPECIES = 'rangifer-tarandus';
-// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|connectivity>&ev=<none|high>&span=<2016-2020>&train=1&pts=<role|year|basis>&obs=1&at=<zoom/lat/lng>&lang=fr; App.tsx routes on the part before "?"
+// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|connectivity|uncertainty>&ev=<none|high>&span=<2016-2020>&train=1&pts=<role|year|basis>&obs=1&at=<zoom/lat/lng>&lang=fr; App.tsx routes on the part before "?"
 const hashParam = (key: string) => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(key);
 const speciesFromHash = () => hashParam('sp') || DEFAULT_SPECIES;
 // No view, or an unknown one, is the default clipped current map, so links from before the view existed still work
 const viewFromHash = (): View => {
   const v = hashParam('view');
-  return v === 'categories' || v === 'future' || v === 'connectivity' ? v : 'suitability';
+  return v === 'categories' || v === 'future' || v === 'connectivity' || v === 'uncertainty' ? v : 'suitability';
 };
 // Years are clamped to the timeline; a reversed or unreadable span (including the retired span=model) is the default
 const spanFromHash = (): Span => {
@@ -82,6 +82,12 @@ export default function SdmExplorerView() {
 
   // Collapsible accordion state
   const [isMethodologyOpen, setIsMethodologyOpen] = useState<boolean>(false);
+  // The uncertainty view's "more" link: leave expanded mode, open the methodology and move focus to its uncertainty notes
+  const showMethod = () => {
+    setIsExpanded(false);
+    setIsMethodologyOpen(true);
+    requestAnimationFrame(() => { const h = document.getElementById('sdm-method-uncertainty'); h?.scrollIntoView({ block: 'center' }); h?.focus({ preventScroll: true }); });
+  };
 
   const nameOf = (s: SDMModel) => (lang === 'FR' && s.commonNameFr ? s.commonNameFr : s.commonName);
 
@@ -153,6 +159,7 @@ export default function SdmExplorerView() {
           isExpanded={isExpanded}
           onToggleExpand={() => setIsExpanded(v => !v)}
           isSidebarOpen={isSidebarOpen}
+          onMethod={showMethod}
         />}
       </section>
 
@@ -185,6 +192,7 @@ export default function SdmExplorerView() {
       <section className="bg-white rounded-2xl overflow-hidden shadow-md shadow-gray-300">
         <button
           onClick={() => setIsMethodologyOpen(!isMethodologyOpen)}
+          aria-expanded={isMethodologyOpen}
           className="w-full flex justify-between items-center px-6 py-4.5 text-left font-display font-semibold text-wood-950 transition-colors hover:bg-gray-50 focus:outline-none cursor-pointer"
         >
           <div className="flex items-center gap-2 text-sm sm:text-base">
@@ -245,7 +253,7 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                  <h5 id="sdm-method-uncertainty" tabIndex={-1} className="focus:outline-none font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Uncertainty' : 'Incertitude'}
                   </h5>
                   <p>
