@@ -194,7 +194,7 @@ export default function SdmExplorerView() {
         <button
           onClick={() => setIsMethodologyOpen(!isMethodologyOpen)}
           aria-expanded={isMethodologyOpen}
-          className="w-full flex justify-between items-center px-6 py-4.5 text-left font-display font-semibold text-wood-950 transition-colors hover:bg-gray-50 focus:outline-none cursor-pointer"
+          className="w-full flex justify-between items-center px-6 py-4.5 text-left font-display font-semibold text-wood-950 transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-500 rounded cursor-pointer"
         >
           <div className="flex items-center gap-2 text-sm sm:text-base">
             <Compass className="w-4.5 h-4.5 text-sage-600" />
