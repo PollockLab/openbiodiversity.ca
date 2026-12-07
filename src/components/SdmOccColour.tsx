@@ -2,6 +2,8 @@ import type { ExpressionSpecification } from 'maplibre-gl';
 
 export const OCC_IN = '#ffffff';
 export const OCC_OUT = '#991b1b';
+// The uncertainty ramp runs orange to oxblood, so there the dark-red dots turn blue to stay apart from the darkest cells
+const OCC_OUT_UNC = '#2563eb';
 const OTHER = '#6b7280';
 type L = [string, string]; // EN, FR
 
@@ -38,16 +40,19 @@ export const OCC_BY: Record<OccBy, { label: L; paint: ExpressionSpecification; l
   // GBIF's coordinate uncertainty in metres; many records give none
   precision: {
     label: ['Precision', 'Précision'],
-    paint: ['case', ['!=', ['typeof', ['get', 'coord_uncertainty_m']], 'number'], OTHER, ['step', ['get', 'coord_uncertainty_m'], '#ffffff', 100, '#f59e0b', 1000, '#991b1b']],
-    legend: [['#ffffff', 'Within 100 m', 'À moins de 100 m'], ['#f59e0b', '100 m to 1 km', '100 m à 1 km'], ['#991b1b', 'Over 1 km', 'Plus de 1 km'], [OTHER, 'Not given', 'Non précisée']],
+    paint: ['case', ['!=', ['typeof', ['get', 'coord_uncertainty_m']], 'number'], OTHER, ['step', ['get', 'coord_uncertainty_m'], '#ffffff', 100, '#f59e0b', 1000, OCC_OUT]],
+    legend: [['#ffffff', 'Within 100 m', 'À moins de 100 m'], ['#f59e0b', '100 m to 1 km', '100 m à 1 km'], [OCC_OUT, 'Over 1 km', 'Plus de 1 km'], [OTHER, 'Not given', 'Non précisée']],
   },
   // The present-day map's suitability under each record, filled in by SdmMap when chosen; records where the map is low are ones the model misses
   value: {
     label: ['Map value at record', 'Valeur de la carte'],
-    paint: ['case', ['!=', ['typeof', ['get', 'map_value']], 'number'], OTHER, ['step', ['get', 'map_value'], '#991b1b', 10, '#f59e0b', 50, '#ffffff']],
-    legend: [['#ffffff', 'Map 50% or more', 'Carte à 50 % ou plus'], ['#f59e0b', 'Map 10 to 50%', 'Carte de 10 à 50 %'], ['#991b1b', 'Map under 10%: model misses it', 'Carte sous 10 % : le modèle la manque'], [OTHER, 'No map value here', 'Pas de valeur ici']],
+    paint: ['case', ['!=', ['typeof', ['get', 'map_value']], 'number'], OTHER, ['step', ['get', 'map_value'], OCC_OUT, 10, '#f59e0b', 50, '#ffffff']],
+    legend: [['#ffffff', 'Map 50% or more', 'Carte à 50 % ou plus'], ['#f59e0b', 'Map 10 to 50%', 'Carte de 10 à 50 %'], [OCC_OUT, 'Map under 10%: model misses it', 'Carte sous 10 % : le modèle la manque'], [OTHER, 'No map value here', 'Pas de valeur ici']],
   },
 };
+export const occColour = (c: string, unc: boolean) => (unc && c === OCC_OUT ? OCC_OUT_UNC : c);
+const swapOut = (e: unknown): unknown => (Array.isArray(e) ? e.map(swapOut) : typeof e === 'string' ? occColour(e, true) : e);
+export const occPaint = (b: OccBy, unc: boolean) => (unc ? swapOut(OCC_BY[b].paint) : OCC_BY[b].paint) as ExpressionSpecification;
 export const occByOf = (v: string | null): OccBy => (v && Object.keys(OCC_BY).includes(v) ? (v as OccBy) : 'range');
 
 export function OccBySelect({ lang, value, onChange }: { lang: string; value: OccBy; onChange: (b: OccBy) => void }) {

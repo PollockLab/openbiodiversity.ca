@@ -7,7 +7,7 @@ import { SUIT_RAMP, UNC_MAX, UNC_RAMP, rangeOf, SdmPeriod, sdmCogUrl, sdmTileUrl
 import { useLanguage } from '../lib/LanguageContext';
 import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, valuesAt, zonesOf, zonesTileUrl } from '../data/sdmCategories';
 import SdmControls, { CAT_TIPS } from './SdmControls';
-import { OCC_BY, OCC_IN, OCC_OUT, OccBy, OccBySelect } from './SdmOccColour';
+import { OCC_BY, OCC_IN, OCC_OUT, OccBy, OccBySelect, occColour, occPaint } from './SdmOccColour';
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
@@ -504,10 +504,10 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     const map = mapRef.current;
     if (!map) return;
     occByRef.current = occBy;
-    const apply = () => { map.setPaintProperty(OCC, 'circle-color', OCC_BY[occBy].paint); if (occBy === 'value' && slug) addMapValues(map, slug); };
+    const apply = () => { map.setPaintProperty(OCC, 'circle-color', occPaint(occBy, view === 'uncertainty')); if (occBy === 'value' && slug) addMapValues(map, slug); };
     if (map.getLayer(OCC)) apply(); else map.once('load', apply);
     return () => { map.off('load', apply); };
-  }, [occBy]);
+  }, [occBy, view]);
 
   // Dated GBIF cells in the timeline's span (white); in the suitability views the later test-period cells too (amber), in categories those are the coloured new records
   useEffect(() => {
@@ -677,7 +677,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
             <ProtectedAreasLegend lang={lang} show={showPa} />
             {([
               ...(showObs ? [[OCC_IN, lang === 'EN' ? `GBIF records ${from}–${to}` : `Observations GBIF ${from}–${to}`], ['#fde68a', lang === 'EN' ? `GBIF records since ${to + 1}` : `Observations GBIF depuis ${to + 1}`]] : []),
-              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [c, lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${rangeName} range` : `Observations dans l'aire ${rangeName}`], [OCC_OUT, lang === 'EN' ? `Records outside ${rangeName} range` : `Observations hors de l'aire ${rangeName}`]] : []),
+              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [occColour(c, view === 'uncertainty'), lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${rangeName} range` : `Observations dans l'aire ${rangeName}`], [occColour(OCC_OUT, view === 'uncertainty'), lang === 'EN' ? `Records outside ${rangeName} range` : `Observations hors de l'aire ${rangeName}`]] : []),
             ] as [string, string][]).map(([c, label]) => (
               <div key={label} className="flex items-center gap-2 mt-1 text-xs">
                 <span className="inline-block w-5 text-center"><span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: c, border: '0.5px solid #374151' }} /></span>
