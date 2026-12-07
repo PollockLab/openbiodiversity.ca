@@ -83,7 +83,9 @@ const zonesCache = new Map<string, Promise<Zones | null>>();
 export const zonesOf = (slug: string, set: string): Promise<Zones | null> => {
   const k = `${slug}|${set}`;
   // A network error is not kept, so the next call asks again; a 404 is
-  if (!zonesCache.has(k)) zonesCache.set(k, fetch(sdmZonesUrl(slug, set, 'json')).then((r) => (r.ok ? r.json() : null), () => { zonesCache.delete(k); return null; }));
+  if (!zonesCache.has(k)) zonesCache.set(k, fetch(sdmZonesUrl(slug, set, 'json')).then((r) => (r.ok ? r.json() : null), () => { zonesCache.delete(k); return null; })
+    // Zones built at an older threshold count as missing, so the map follows sdm-thresholds.json until sdm-zones.py rebuilds them
+    .then(async (z: Zones | null) => (z && z.threshold === await thresholdOf(slug) ? z : null)));
   return zonesCache.get(k)!;
 };
 // Titiler paints the codes directly; a hidden zone has no colormap entry, so it is clear like 0 and nodata
