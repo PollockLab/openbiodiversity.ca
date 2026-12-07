@@ -659,7 +659,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
                 <span className="text-center">{lang === 'EN' ? '0.10' : '0,10'}</span>
                 <span className="text-right">{lang === 'EN' ? '0.20+' : '0,20+'}</span>
               </div>
-              <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Model disagreement (SD)' : 'Désaccord entre modèles (ÉT)'}</div>
+              <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Model disagreement (standard deviation)' : 'Désaccord entre modèles (écart type)'}</div>
               <div className="mt-1 text-xs text-gray-600">{lang === 'EN' ? 'Darker: the modelling methods disagree more, so read the map there with more caution. Current period only.' : 'Plus foncé : les méthodes de modélisation divergent davantage; la carte doit donc y être interprétée avec plus de prudence. Période actuelle seulement.'}</div>
             </> : <>
             <div className="h-2 w-40 rounded-sm" style={{ background: CLASSIC ? 'linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)' : `linear-gradient(to right, transparent 10%, ${SUIT_RAMP.map(([lo, r, g, b, a]) => `rgba(${r},${g},${b},${a / 255}) ${lo + 5}%`).join(', ')})` }} />
