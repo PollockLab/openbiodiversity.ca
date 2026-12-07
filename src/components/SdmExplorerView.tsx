@@ -138,7 +138,8 @@ export default function SdmExplorerView() {
         <button type="button" onClick={() => document.querySelector<HTMLElement>('#sdm-view-buttons button')?.focus()} className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-14 focus:z-40 focus:px-3 focus:py-1 focus:rounded-lg focus:bg-white focus:shadow-md focus:text-xs">
           {lang === 'EN' ? 'Skip to map controls' : 'Aller aux commandes de la carte'}
         </button>
-        <div className={`absolute inset-y-0 left-0 z-20 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        {/* z-30: on a phone the open list sits over the map's bottom sheet */}
+        <div className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
         {/* The range file depends on the class, known only once the species list is in */}
@@ -210,9 +211,9 @@ export default function SdmExplorerView() {
 
         {isMethodologyOpen && (
           <div className="p-6 border-t border-gray-100 bg-white space-y-5 animate-fadeIn font-sans text-xs">
-            <div className="grid grid-cols-1 gap-6 text-xs text-gray-500 leading-relaxed font-sans">
+            <div className="grid grid-cols-1 gap-6 text-sm text-gray-600 leading-relaxed font-sans max-w-prose">
               <div className="space-y-2">
-                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Occurrence data' : "Mentions d'occurrence"}
                 </h5>
                 <p>
@@ -222,7 +223,7 @@ export default function SdmExplorerView() {
                 </p>
               </div>
               <div className="space-y-2">
-                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? "Clipping to the known range" : "Découpage selon l'aire connue"}
                 </h5>
                 <p>
@@ -233,7 +234,7 @@ export default function SdmExplorerView() {
               </div>
               <>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? "Future distribution & clip" : "Répartition future et découpage"}
                   </h5>
                   <p>
@@ -243,7 +244,7 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Connectivity' : 'Connectivité'}
                   </h5>
                   <p>
@@ -253,7 +254,7 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 id="sdm-method-uncertainty" tabIndex={-1} className="focus:outline-none font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                  <h5 id="sdm-method-uncertainty" tabIndex={-1} className="focus:outline-none font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Uncertainty' : 'Incertitude'}
                   </h5>
                   <p>
@@ -263,7 +264,7 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Limitations' : 'Limites'}
                   </h5>
                   <p>
