@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Search, ChevronDown, ChevronUp, ChevronLeft, Check } from 'lucide-react';
 import { SDMModel } from '../types';
 
@@ -12,16 +13,25 @@ const TAXON_EN: Record<string, string> = { All: 'All', Mammal: 'Mammals', Bird: 
 
 // Plants alone lists about 19k species, so a class list renders only the rows in view plus a margin, padding stands in for the rest
 const OVERSCAN = 10;
-function WindowedList({ list, selectedId, row, children }: { list: SDMModel[]; selectedId: string; row: (s: SDMModel, i: number) => React.ReactNode; children?: React.ReactNode }) {
+function WindowedList({ list, selectedId, row, children }: { list: SDMModel[]; selectedId: string; row: (s: SDMModel, i: number, style?: React.CSSProperties) => React.ReactNode; children?: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ top: 0, height: 288 });
   const [pitch, setPitch] = useState(49); // px per row, measured from the rendered rows since the font size can change it
   const sel = list.findIndex(s => s.id === selectedId);
   const sync = () => { const u = ref.current; if (u) setView({ top: u.scrollTop, height: u.clientHeight }); };
+  const [focusedId, setFocusedId] = useState<string>();
+  const focused = focusedId ? list.findIndex(s => s.id === focusedId) : -1;
   // The scroll event waits for the next frame and a fast Tab outruns it, so bring the focused row into the window at once
   const onFocus = (e: React.FocusEvent) => {
     const i = Number(e.target.closest('li')?.getAttribute('aria-posinset')) - 1;
+    setFocusedId(list[i]?.id);
     if (i >= 0) setView(v => ({ ...v, top: Math.min(Math.max(v.top, (i + 1) * pitch - v.height), i * pitch) }));
+  };
+  const onBlur = (e: React.FocusEvent) => { if (!ref.current?.contains(e.relatedTarget as Node)) setFocusedId(undefined); };
+  // Tab from a row scrolled away: bring it back into the window before the browser moves on, so focus goes to its neighbour
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const u = ref.current;
+    if (e.key === 'Tab' && u && focused >= 0 && (focused < start || focused >= end)) flushSync(() => { u.scrollTop = focused * pitch - u.clientHeight / 3; sync(); });
   };
   useLayoutEffect(() => {
     const r = ref.current?.querySelectorAll<HTMLElement>('li[aria-posinset]');
@@ -35,10 +45,12 @@ function WindowedList({ list, selectedId, row, children }: { list: SDMModel[]; s
   const start = Math.max(0, Math.floor(view.top / pitch) - OVERSCAN);
   const end = Math.min(list.length, Math.ceil((view.top + view.height) / pitch) + OVERSCAN);
   return (
-    <div ref={ref} onScroll={sync} onFocus={onFocus} className="bg-white/80 max-h-72 overflow-y-auto">
-      <ul style={{ paddingTop: start * pitch, paddingBottom: (list.length - end) * pitch }} className="divide-y divide-gray-100/60">
+    <div ref={ref} onScroll={sync} onFocus={onFocus} onBlur={onBlur} onKeyDown={onKeyDown} className="bg-white/80 max-h-72 overflow-y-auto">
+      <ul style={{ paddingTop: start * pitch, paddingBottom: (list.length - end) * pitch }} className="relative divide-y divide-gray-100/60">
         {children}
-        {list.slice(start, end).map((s, i) => row(s, start + i))}
+        {/* A focused row scrolled out of the window stays mounted, out of flow at its own place, so focus is not dropped to the page. It goes last so the pitch is measured on in-flow rows */}
+        {[...Array.from({ length: end - start }, (_, k) => start + k), ...(focused >= 0 && (focused < start || focused >= end) ? [focused] : [])]
+          .map(i => row(list[i], i, i < start || i >= end ? { position: 'absolute', top: i * pitch, insetInline: 0 } : undefined))}
       </ul>
     </div>
   );
@@ -221,10 +233,10 @@ export default function SdmSidebar({ lang, species, loading, selectedId, onSelec
                 {isOpen ? <ChevronUp className="w-4 h-4 text-gray-700" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
               </button>
               {isOpen && (
-                <WindowedList list={list} selectedId={selectedId} row={(s, i) => {
+                <WindowedList list={list} selectedId={selectedId} row={(s, i, style) => {
                     const sel = s.id === selectedId;
                     return (
-                      <li key={s.id} aria-setsize={list.length} aria-posinset={i + 1}>
+                      <li key={s.id} style={style} aria-setsize={list.length} aria-posinset={i + 1}>
                         <button type="button" onClick={() => onSelect(s.id)} aria-current={sel}
                           className={`w-full text-left px-3 py-2 cursor-pointer text-xs flex items-center justify-between gap-2 ${sel ? 'bg-sage-100/90 text-sage-900 font-semibold border-l-4 border-sage-600 pl-2.5' : 'hover:bg-white/70 text-gray-700'}`}>
                           <span className="min-w-0">
