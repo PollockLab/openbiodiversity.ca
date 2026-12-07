@@ -114,6 +114,8 @@ try {
     const en = firstPick('eng');
     if (!en && r.common) kept++;
     r.common = en ?? r.common;
+    // Sentence case like the animal names; a leading backtick is a Hawaiian ʻokina typed as ASCII
+    if (r.common) r.common = r.common.replace(/^`/, 'ʻ').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
     const fr = firstPick('fra');
     if (fr) r.fr = fr[0].toUpperCase() + fr.slice(1);
   }
