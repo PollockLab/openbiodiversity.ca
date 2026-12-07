@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
@@ -57,10 +57,19 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
     { k: 'connectivity', on: view === 'connectivity', label: t('Future, with connectivity', 'Futur, avec connectivité'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range, then limited by connectivity", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce, puis par la connectivité"), go: () => onViewChange('connectivity') },
   ];
   const fut = view === 'future' || view === 'connectivity';
+  // A phone cannot fit every view, so the group scrolls sideways; fade its right edge while more views lie past it
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const fits = () => { const r = row.current; if (r) setMore(r.scrollLeft + r.clientWidth < r.scrollWidth - 1); };
+  useEffect(() => {
+    fits();
+    const ro = new ResizeObserver(fits);
+    if (row.current) ro.observe(row.current);
+    return () => ro.disconnect();
+  }, [lang]);
   return (
     <div className={`absolute top-3 ${left} right-16 @[600px]:right-[18.5rem] flex flex-wrap items-start gap-2 text-xs font-sans z-10 transition-all duration-300 pointer-events-none [&>*]:pointer-events-auto`}>
-      <div id="sdm-view-buttons" role="group" aria-label={t('Map view', 'Vue de la carte')} className="flex max-w-full rounded-lg overflow-x-auto shadow-sm border border-gray-200">
-        {/* A phone cannot fit every view, so the group scrolls sideways */}
+      <div id="sdm-view-buttons" ref={row} onScroll={fits} role="group" aria-label={t('Map view', 'Vue de la carte')} className={`flex max-w-full rounded-lg overflow-x-auto shadow-sm border border-gray-200 ${more ? 'mask-r-from-[calc(100%-2.5rem)]' : ''}`}>
         {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} {...tip(`v${v.k}`, v.tip)} className={seg(v.on)}>{v.label.replace(/(\d)-(\d)/g, '$1\u2011$2') /* non-breaking hyphen: on a phone the years wrap as one unit */}</button>)}
         {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 (SSP3-7.0) and sorts every place into zones', "Compare aujourd'hui et 2100 (SSP3-7.0) et classe chaque lieu en zones"))} className={seg(cats)}>
           {t('Zones, current to future', 'Zones, actuel à futur')} <span className="ml-1 text-xs uppercase opacity-70">{t('prototype', 'prototype')}</span>
