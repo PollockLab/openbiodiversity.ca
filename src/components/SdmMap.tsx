@@ -3,11 +3,11 @@ import maplibregl from 'maplibre-gl';
 import { Maximize2, Minimize2, Plus, Minus, House, Mountain } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
-import { BIRDS, NEW_RUN, SUIT_RAMP, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
+import { SUIT_RAMP, UNC_MAX, UNC_RAMP, rangeOf, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
 import { useLanguage } from '../lib/LanguageContext';
 import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, valuesAt, zonesOf, zonesTileUrl } from '../data/sdmCategories';
 import SdmControls, { CAT_TIPS } from './SdmControls';
-import { OCC_BY, OCC_IN, OCC_OUT, OccBy, OccBySelect } from './SdmOccColour';
+import { OCC_BY, OCC_IN, OCC_OUT, OccBy, OccBySelect, occColour, occPaint } from './SdmOccColour';
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
@@ -141,9 +141,9 @@ const Bar = ({ label, parts, whole, wholeLabel }: { label: string; parts: Parts;
   );
 };
 const sciName = (slug: string) => slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
-export type View = 'suitability' | 'categories' | 'future' | 'connectivity';
+export type View = 'suitability' | 'categories' | 'future' | 'connectivity' | 'uncertainty';
 // The raster each view draws and queries; the zones compose their own tiles from two periods
-const PERIOD: Record<View, SdmPeriod> = { suitability: 'current', categories: 'current', future: '2100-clipped', connectivity: '2100-connectivity' };
+const PERIOD: Record<View, SdmPeriod> = { suitability: 'current', categories: 'current', future: '2100-clipped', connectivity: '2100-connectivity', uncertainty: 'uncertainty' };
 // Adds each record's present-day suitability as `map_value`, once per loaded set of records
 async function addMapValues(map: maplibregl.Map, slug: string) {
   const src = map.getSource(OCC) as maplibregl.GeoJSONSource | undefined;
@@ -207,9 +207,11 @@ interface SdmMapProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   isSidebarOpen: boolean;
+  // Opens the methodology section below the map at the uncertainty notes
+  onMethod: () => void;
 }
 
-export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, showObs, onToggleObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen }: SdmMapProps) {
+export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, showObs, onToggleObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen, onMethod }: SdmMapProps) {
   const { lang } = useLanguage();
   const [from, to] = span;
   const spanKey = spanSet(span);
@@ -236,7 +238,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const shown = shownKey(use.zones);
   const [inView, setInView] = useState<{ area: number[]; whole: number[]; share: number } | null>(null);
   const slugRef = useRef(slug);
-  const bl = BIRDS.has(slug);
+  const rangeName = rangeOf(slug)[lang === 'EN' ? 1 : 2];
   const langRef = useRef(lang);
   slugRef.current = slug;
   const zoneRef = useRef<Span | null>(null);
@@ -292,9 +294,9 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       map.addLayer({ id: RANGE, type: 'line', source: RANGE, paint: rangeLinePaint(RANGE_LINE) });
       addExpertLayers(map);
       addProtectedAreasLayer(map);
-      // Mask over the range outline so it stops at the border like the raster; records sit on top and are filtered instead, since the mask would cut circles in half
+      // Sea-coloured band off the Mexican coast that hides raster pixels leaking past the coastline; records sit on top and are filtered instead, since the band would cut circles in half
       map.addSource(MASK, { type: 'geojson', data: `${import.meta.env.BASE_URL}outside-ca-us.geojson` });
-      map.addLayer({ id: MASK, type: 'fill', source: MASK, paint: { 'fill-color': ['match', ['get', 'id'], 'sea', '#d2d7d9', '#fbfaf8'] } });
+      map.addLayer({ id: MASK, type: 'fill', source: MASK, paint: { 'fill-color': '#d2d7d9' } });
       map.addSource(OCC, { type: 'geojson', data: EMPTY });
       map.addSource(NEW, { type: 'geojson', data: EMPTY });
       map.addSource(OBS, { type: 'geojson', data: EMPTY });
@@ -345,7 +347,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         const res = await fetch(sdmPointUrl(sdmCogUrl(s, PERIOD[viewRef.current]), e.lngLat.lng, e.lngLat.lat));
         if (res.ok) {
           const v = (await res.json()).values?.[0];
-          if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
+          if (viewRef.current === 'uncertainty') { if (typeof v === 'number' && v >= 0 && v <= 100) text = `${fr ? 'Désaccord (ÉT)' : 'Disagreement (SD)'}: ${(v / 100).toLocaleString(fr ? 'fr' : 'en', { minimumFractionDigits: 2 })}`; }
+          else if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
         } // non-ok (e.g. outside dataset bounds) falls through to "No prediction"
       } catch { /* network failure: keep "No prediction" */ }
       if (mapRef.current !== map) return;
@@ -406,7 +409,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       if (cats && !pre) evidenceKey(slug, await fetchCells(sciName(slug)).catch(() => []), span);
       if (!live || map.getSource(SRC)) return;
       // Category tiles are composed client-side from two COGs, so cap their zoom (512 px z7 ≈ 600 m pixels at 45°N) and let MapLibre overzoom
-      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(sdmCogUrl(slug, PERIOD[view]), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
+      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(slug, PERIOD[view], CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
       // The suitability ramp carries its own alpha; past its 1 km cells it also fades so the basemap shows when zoomed in
       map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(RANGE) ? RANGE : undefined);
     };
@@ -501,10 +504,10 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     const map = mapRef.current;
     if (!map) return;
     occByRef.current = occBy;
-    const apply = () => { map.setPaintProperty(OCC, 'circle-color', OCC_BY[occBy].paint); if (occBy === 'value' && slug) addMapValues(map, slug); };
+    const apply = () => { map.setPaintProperty(OCC, 'circle-color', occPaint(occBy, view === 'uncertainty')); if (occBy === 'value' && slug) addMapValues(map, slug); };
     if (map.getLayer(OCC)) apply(); else map.once('load', apply);
     return () => { map.off('load', apply); };
-  }, [occBy]);
+  }, [occBy, view]);
 
   // Dated GBIF cells in the timeline's span (white); in the suitability views the later test-period cells too (amber), in categories those are the coloured new records
   useEffect(() => {
@@ -541,7 +544,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   return (
     <div ref={(el) => { if (el && !open) setOpen({ layers: el.clientWidth >= 600 && el.clientHeight >= 520, legend: el.clientWidth >= 600 }); }} className="@container relative w-full h-full min-h-[480px] overflow-hidden bg-[#e8eae8]">
       <div ref={containerRef} className="w-full h-full" />
-      <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} extra={<>{NEW_RUN && showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
+      <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} onMethod={onMethod} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
       <div className="absolute top-3 right-3 @[600px]:right-[15.25rem] z-20 flex flex-col gap-2 items-center">
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
           title={isExpanded ? (lang === 'EN' ? 'Exit expanded view (Esc)' : 'Quitter le mode plein écran (Échap)') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}
@@ -601,7 +604,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
             </div>
             <div className="flex items-center gap-2 mt-0.5 text-xs">
               {swatch(RANGE_LINE)}
-              <span>{lang === 'EN' ? `${bl ? 'BirdLife' : 'IUCN'} range` : `Aire ${bl ? 'BirdLife' : 'UICN'}`}</span>
+              <span>{lang === 'EN' ? `${rangeName} range` : `Aire ${rangeName}`}</span>
             </div>
             <ExpertLegend lang={lang} entry={entry} showGap={showGap} showEbar={showEbar} />
             <ProtectedAreasLegend lang={lang} show={showPa} />
@@ -649,21 +652,32 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         ) : (<>
         {slug && (
           <>
+            {view === 'uncertainty' ? <>
+              <div className="h-2 w-40 rounded-sm" style={{ background: `linear-gradient(to right, transparent, ${UNC_RAMP.map(([v, r, g, b, a]) => `rgba(${r},${g},${b},${a / 255}) ${100 * v / UNC_MAX}%`).join(', ')})` }} />
+              <div className="grid grid-cols-3 w-40 mt-0.5 text-gray-500 text-xs">
+                <span>0</span>
+                <span className="text-center">{lang === 'EN' ? '0.10' : '0,10'}</span>
+                <span className="text-right">{lang === 'EN' ? '0.20+' : '0,20+'}</span>
+              </div>
+              <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Model disagreement (SD)' : 'Désaccord entre modèles (ÉT)'}</div>
+              <div className="mt-1 text-xs text-gray-600">{lang === 'EN' ? 'Darker: the modelling methods disagree more, so read the map there with more caution. Current period only.' : 'Plus foncé : les méthodes de modélisation divergent davantage; la carte doit donc y être interprétée avec plus de prudence. Période actuelle seulement.'}</div>
+            </> : <>
             <div className="h-2 w-40 rounded-sm" style={{ background: CLASSIC ? 'linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)' : `linear-gradient(to right, transparent 10%, ${SUIT_RAMP.map(([lo, r, g, b, a]) => `rgba(${r},${g},${b},${a / 255}) ${lo + 5}%`).join(', ')})` }} />
             <div className="flex justify-between w-40 mt-0.5 text-gray-500 text-xs">
               <span>0</span>
               <span>{lang === 'EN' ? 'Suitability (%)' : 'Convenance (%)'}</span>
               <span>100</span>
             </div>
+            </>}
             <div className="flex items-center gap-2 mt-1.5 pt-1 border-t border-gray-100 text-xs">
               {swatch(RANGE_LINE)}
-              <span>{lang === 'EN' ? `${bl ? 'BirdLife' : 'IUCN'} range` : `Aire de répartition ${bl ? 'BirdLife' : 'UICN'}`}</span>
+              <span>{lang === 'EN' ? `${rangeName} range` : `Aire de répartition ${rangeName}`}</span>
             </div>
             <ExpertLegend lang={lang} entry={entry} showGap={showGap} showEbar={showEbar} />
             <ProtectedAreasLegend lang={lang} show={showPa} />
             {([
               ...(showObs ? [[OCC_IN, lang === 'EN' ? `GBIF records ${from}–${to}` : `Observations GBIF ${from}–${to}`], ['#fde68a', lang === 'EN' ? `GBIF records since ${to + 1}` : `Observations GBIF depuis ${to + 1}`]] : []),
-              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [c, lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations dans l'aire ${bl ? 'BirdLife' : 'UICN'}`], [OCC_OUT, lang === 'EN' ? `Records outside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations hors de l'aire ${bl ? 'BirdLife' : 'UICN'}`]] : []),
+              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [occColour(c, view === 'uncertainty'), lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${rangeName} range` : `Observations dans l'aire ${rangeName}`], [occColour(OCC_OUT, view === 'uncertainty'), lang === 'EN' ? `Records outside ${rangeName} range` : `Observations hors de l'aire ${rangeName}`]] : []),
             ] as [string, string][]).map(([c, label]) => (
               <div key={label} className="flex items-center gap-2 mt-1 text-xs">
                 <span className="inline-block w-5 text-center"><span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: c, border: '0.5px solid #374151' }} /></span>

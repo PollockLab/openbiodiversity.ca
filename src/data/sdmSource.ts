@@ -1,37 +1,24 @@
 const ARBUTUS_BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026';
 // Model outputs (SDM_1km_fractional run), one folder per species; the expert ranges, protected areas and zones we build stay in ARBUTUS_BASE
-// The run is still uploading, so it shows only on links with #sdm-explorer?run=fractional; without it the site reads the ECCC_2026 run
-export const NEW_RUN = new URLSearchParams(window.location.hash.split('?')[1]).get('run') === 'fractional';
-// Each run has its own species list and thresholds in public/
-export const RUN_SUFFIX = NEW_RUN ? '-fractional' : '';
-export const BASELINE = NEW_RUN ? '1981-2010' : '1980-2010';
 const SDM_BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
-// Lists the species folders in the bucket; the preview shows only those while the run uploads
-export const SDM_UPLOADED_URL = SDM_BASE.replace('/SDM_1km_fractional/viewer', '/?format=json&delimiter=/&prefix=SDM_1km_fractional/viewer/');
 const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${file}`;
 // Biodiversité Québec's titiler: reprojects the bucket's LAEA COGs on the fly, so no Web Mercator copies are needed
 export const TITILER_BASE = 'https://tiler2.biodiversite-quebec.ca/cog';
 
-export type SdmPeriod = 'current' | 'current-model' | '2100' | '2100-clipped' | '2100-connectivity';
+export type SdmPeriod = 'current' | 'current-model' | '2100' | '2100-clipped' | '2100-connectivity' | 'uncertainty';
 
-// 'current-model' is the unclipped twin of 'current', the like-for-like match for the unclipped 2100 projection.
-// The clipped 2100 maps exist in the new run only; the views that draw them are offered there only
-const SDM_FILES: Record<SdmPeriod, string> = NEW_RUN ? {
+// 'current-model' is the unclipped twin of 'current', the like-for-like match for the unclipped 2100 projection
+const SDM_FILES: Record<SdmPeriod, string> = {
   current: 'sdm-ensemble-clipped_1km_1981-2010',
   'current-model': 'sdm-ensemble_1km_1981-2010',
   '2100': 'sdm-ensemble_1km_2071-2100-ssp370',
   '2100-clipped': 'sdm-ensemble-clipped_1km_2071-2100-ssp370',
   '2100-connectivity': 'sdm-ensemble-clipped-connectivity_1km_2071-2100-ssp370',
-} : {
-  current: 'sdm-ensemble-clipped_1km_na_1980-2010',
-  'current-model': 'sdm-ensemble_1km_na_1980-2010',
-  '2100': 'sdm-ensemble_1km_na_2071-2100',
-  '2100-clipped': 'sdm-ensemble_1km_na_2071-2100',
-  '2100-connectivity': 'sdm-ensemble_1km_na_2071-2100',
+  // Spread (SD x 100) of the ensemble's models around the current suitability; 0.5 is the most two 0-1 predictions can spread
+  uncertainty: 'sdm-ensemble-uncertainty-clipped_1km_1981-2010',
 };
 
-export const sdmCogUrl = (slug: string, period: SdmPeriod = 'current') =>
-  NEW_RUN ? sdmFile(slug, `${SDM_FILES[period]}_v1.tif`) : `${ARBUTUS_BASE}/${slug}_${SDM_FILES[period]}_sett1.tif`;
+export const sdmCogUrl = (slug: string, period: SdmPeriod = 'current') => sdmFile(slug, `${SDM_FILES[period]}_v1.tif`);
 
 // Light-to-dark project ramp (cream to plum to charcoal), fading to clear below 10% so the relief shows through where the species is not; [from %, r, g, b, alpha]
 // Ramps to compare for the proposal, picked with #sdm-explorer?ramp=. Stops sampled from published perceptual maps (Crameri acton, cmocean dense, matplotlib magma), light to dark
@@ -49,19 +36,32 @@ const RAMP = RAMPS[new URLSearchParams(window.location.hash.split('?')[1]).get('
 const ALPHA = [90, 120, 140, 160, 175, 190, 200, 210, 220];
 export const SUIT_RAMP: [number, number, number, number, number][] = RAMP.map(([r, g, b], i) => [10 + 10 * i, r, g, b, ALPHA[i]]);
 const SUIT_COLORMAP = JSON.stringify(SUIT_RAMP.map(([lo, ...rgba], i) => [[lo, SUIT_RAMP[i + 1]?.[0] ?? 100], rgba]));
-// Byte 0..99 suitability %, nodata 255
-export const sdmTileUrl = (cogUrl: string, classic = false) =>
-  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(cogUrl)}&${classic ? 'colormap_name=viridis&rescale=0,99' : `colormap=${encodeURIComponent(SUIT_COLORMAP)}`}&nodata=255`;
+// Model disagreement, orange to oxblood, on one fixed scale so species compare. The data runs 0..50, but across a 12-species sample the
+// 98th percentile is 0.08-0.18 and the max 0.19-0.34, so the ramp spans 0..0.20 and clamps above; on 0..0.50 nearly every cell was the same orange
+// 0 (the models agree) is clear, with a short lead-in so low disagreement fades into the relief
+const UNC_STOPS = ['#FF510000', '#FF5100', '#D33D03', '#A72906', '#7B1509', '#4F000B'].map((h) => [1, 3, 5, 7].map((k) => parseInt(h.slice(k, k + 2) || 'ff', 16)));
+export const UNC_MAX = 20;
+// [SD x 100, r, g, b, alpha] for each byte value 1..20; above 20 clamps to the darkest
+export const UNC_RAMP = Array.from({ length: UNC_MAX }, (_, i) => {
+  const t = (i + 1) / UNC_MAX * (UNC_STOPS.length - 1), k = Math.min(Math.floor(t), UNC_STOPS.length - 2), f = t - k;
+  return [i + 1, ...UNC_STOPS[k].map((c, j) => Math.round(c + (UNC_STOPS[k + 1][j] - c) * f))];
+});
+const UNC_COLORMAP = JSON.stringify(UNC_RAMP.map(([v, ...rgba]) => [[v, v === UNC_MAX ? 255 : v + 1], rgba]));
+// Byte 0..99 suitability % (or 0..50 SD x 100 for the uncertainty), nodata 255
+export const sdmTileUrl = (slug: string, period: SdmPeriod, classic = false) =>
+  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(sdmCogUrl(slug, period))}&${period === 'uncertainty' ? `colormap=${encodeURIComponent(UNC_COLORMAP)}` : classic ? 'colormap_name=viridis&rescale=0,99' : `colormap=${encodeURIComponent(SUIT_COLORMAP)}`}&nodata=255`;
 
 export const sdmPointUrl = (cogUrl: string, lon: number, lat: number) =>
   `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(cogUrl)}`;
 
 // Expert range, one file per species; the bucket rejects Range preflights, so fetch it whole
-export const sdmRangeUrl = (slug: string) => NEW_RUN
-  ? sdmFile(slug, BIRDS.has(slug) ? 'birdlife-range_NA_NA_2025.fgb' : 'iucn-range_NA_NA_2026-2.fgb')
-  : `${ARBUTUS_BASE}/${slug}_iucn-range_NA_na_NA_NA.fgb`;
-// In the new run birds ship a BirdLife range instead of the IUCN one; filled by loadSdmSpecies; the explorer mounts the map only after that
-export const BIRDS = new Set<string>();
+// Birds ship a BirdLife range and plants a WCVP native range instead of the IUCN one; [file, EN name, FR name]
+const RANGES: Record<string, [string, string, string]> = { Birds: ['birdlife-range_NA_NA_2025.fgb', 'BirdLife', 'BirdLife'], Plants: ['wcvp-native-range_NA_NA_2026-06.fgb', 'WCVP', 'WCVP'] };
+const IUCN_RANGE: [string, string, string] = ['iucn-range_NA_NA_2026-2.fgb', 'IUCN', 'UICN'];
+// Class of each species, filled by loadSdmSpecies; the explorer mounts the map only after that
+export const CLASS = new Map<string, string>();
+export const rangeOf = (slug: string) => RANGES[CLASS.get(slug) ?? ''] ?? IUCN_RANGE;
+export const sdmRangeUrl = (slug: string) => sdmFile(slug, rangeOf(slug)[0]);
 
 // Other expert ranges drawn beside it for comparison: USGS GAP 2018 (contiguous US) and NatureServe Canada EBAR; only slugs listed in public/sdm-expert-ranges.json have a file
 export const sdmGapUrl = (slug: string) => `${ARBUTUS_BASE}/expert-ranges/${slug}_usgs-gap-range_NA_NA_2018-08.fgb`;
@@ -70,14 +70,11 @@ export const sdmEbarUrl = (slug: string) => `${ARBUTUS_BASE}/expert-ranges/${slu
 // Protected area outlines for Canada and the US (CEC North American Protected Areas 2025), one LAEA file built by scripts/sdm-protected-areas.py
 export const protectedAreasUrl = `${ARBUTUS_BASE}/protected-areas/cec-protected-areas_CA-US_2025.fgb`;
 
-// GBIF records snapped to the 1 km grid, thinned to at most 50,000 per species; no date or other attributes.
-// The new run's file is every record gathered for the model, capped at 50,000, with year, source and use-in-model attributes
-export const sdmOccurrenceUrl = (slug: string) => NEW_RUN
-  ? sdmFile(slug, 'gbif-occurrence-points_NA_NA_2026-11.fgb')
-  : `${ARBUTUS_BASE}/${slug}_gbif-occurrence-points-filtered_NA_na_NA_NA.fgb`;
+// Every GBIF record gathered for the model, capped at 50,000, with year, source and use-in-model attributes
+export const sdmOccurrenceUrl = (slug: string) => sdmFile(slug, 'gbif-occurrence-points_NA_NA_2026-11.fgb');
 
 // Zones precomputed by scripts/sdm-zones.py for one evidence span ('2016-2025'): a uint8 COG of category codes and its stats
-export const sdmZonesUrl = (slug: string, span: string, ext: 'tif' | 'json') => `${ARBUTUS_BASE}/${NEW_RUN ? 'SDM_1km_fractional/' : ''}${slug}_sdm-zones_1km_na_${span}.${ext}`;
+export const sdmZonesUrl = (slug: string, span: string, ext: 'tif' | 'json') => `${ARBUTUS_BASE}/SDM_1km_fractional/${slug}_sdm-zones_1km_na_${span}.${ext}`;
 
 // Per-species facts written by the modelling pipeline: taxonomy, record counts, validation, photo, links
 export const sdmMetadataUrl = (slug: string) => sdmFile(slug, 'metadata_NA_NA_v1.json');

@@ -6,18 +6,17 @@ import SdmMap, { parseAt, View } from './SdmMap';
 import SdmSidebar from './SdmSidebar';
 import { occByOf } from './SdmOccColour';
 import SdmSpeciesInfo from './SdmSpeciesInfo';
-import { BASELINE, NEW_RUN } from '../data/sdmSource';
 import { Span, DEFAULT_SPAN, LAST_YEAR, TIMELINE_START } from '../data/sdmTemporal';
 import { useLanguage } from '../lib/LanguageContext';
 
 const DEFAULT_SPECIES = 'rangifer-tarandus';
-// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|connectivity>&ev=<none|high>&span=<2016-2020>&train=1&pts=<role|year|basis>&obs=1&at=<zoom/lat/lng>&lang=fr; App.tsx routes on the part before "?"
+// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|connectivity|uncertainty>&ev=<none|high>&span=<2016-2020>&train=1&pts=<role|year|basis>&obs=1&at=<zoom/lat/lng>&lang=fr; App.tsx routes on the part before "?"
 const hashParam = (key: string) => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(key);
 const speciesFromHash = () => hashParam('sp') || DEFAULT_SPECIES;
 // No view, or an unknown one, is the default clipped current map, so links from before the view existed still work
 const viewFromHash = (): View => {
   const v = hashParam('view');
-  return v === 'categories' || (NEW_RUN && (v === 'future' || v === 'connectivity')) ? v : 'suitability';
+  return v === 'categories' || v === 'future' || v === 'connectivity' || v === 'uncertainty' ? v : 'suitability';
 };
 // Years are clamped to the timeline; a reversed or unreadable span (including the retired span=model) is the default
 const spanFromHash = (): Span => {
@@ -46,7 +45,7 @@ export default function SdmExplorerView() {
   const [view, setView] = useState<View>(viewFromHash);
   const [span, setSpan] = useState<Span>(spanFromHash);
   const [showOcc, setShowOcc] = useState(() => hashParam('train') === '1');
-  const [occBy, setOccBy] = useState(() => occByOf(NEW_RUN ? hashParam('pts') : null));
+  const [occBy, setOccBy] = useState(() => occByOf(hashParam('pts')));
   // By year is on in the categories view unless the link says obs=0, and off elsewhere unless it says obs=1
   const [obsChoice, setObsChoice] = useState<boolean | null>(() => { const o = hashParam('obs'); return o === '1' ? true : o === '0' ? false : null; });
   const showObs = obsChoice ?? view === 'categories';
@@ -70,7 +69,7 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = view === 'suitability' ? '' : `&view=${view}`;
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== 'range' ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}${NEW_RUN ? '&run=fractional' : ''}`);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== 'range' ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
   }, [selectedSdmId, view, span, showOcc, occBy, showObs, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
@@ -83,6 +82,12 @@ export default function SdmExplorerView() {
 
   // Collapsible accordion state
   const [isMethodologyOpen, setIsMethodologyOpen] = useState<boolean>(false);
+  // The uncertainty view's "more" link: leave expanded mode, open the methodology and move focus to its uncertainty notes
+  const showMethod = () => {
+    setIsExpanded(false);
+    setIsMethodologyOpen(true);
+    requestAnimationFrame(() => { const h = document.getElementById('sdm-method-uncertainty'); h?.scrollIntoView({ block: 'center' }); h?.focus({ preventScroll: true }); });
+  };
 
   const nameOf = (s: SDMModel) => (lang === 'FR' && s.commonNameFr ? s.commonNameFr : s.commonName);
 
@@ -93,8 +98,8 @@ export default function SdmExplorerView() {
   const intro = (
     <p className="text-sm text-gray-500 mt-1 leading-relaxed font-sans">
             {lang === 'EN' 
-              ? `Explore species distribution models at 1 km resolution across Canada and the United States. Each map is the mean of three models (boosted regression trees, MaxEnt and random forest). Maps (${BASELINE}) are clipped to each species' known range (see Methodology).`
-              : `Explorez des modèles de distribution d'espèces à une résolution de 1 km pour le Canada et les États-Unis. Chaque carte est la moyenne de trois modèles (arbres de régression boostés, MaxEnt et forêt aléatoire). Les cartes (${BASELINE}) sont découpées selon l'aire connue de chaque espèce (voir Méthodologie).`}
+            ? `These maps show where conditions are suitable for each species across Canada and the United States, at a resolution of 1 km. They come from species distribution models, which learn the conditions a species favours by relating the places it has been recorded to the climate, land cover, terrain and, for plants, soils found there. They then rate every square from unsuitable to highly suitable. Several modelling methods are combined into one map, and the uncertainty layer shows where they disagree. Maps are shown for the recent climate (1981–2010) and for the end of the century (2071–2100) under a high-emissions scenario (SSP3-7.0).`
+              : `Ces cartes montrent, à une résolution de 1 km, où les conditions sont favorables à chaque espèce au Canada et aux États-Unis. Elles proviennent de modèles de distribution d'espèces, qui apprennent les conditions privilégiées par une espèce en reliant les endroits où elle a été observée au climat, à la couverture terrestre, au relief et, pour les plantes, aux sols qui s'y trouvent. Les modèles attribuent ensuite à chaque carré une valeur allant de défavorable à très favorable. Plusieurs méthodes de modélisation sont combinées en une seule carte, et la couche d'incertitude montre où elles divergent. Les cartes présentent le climat récent (1981–2010) et le climat de la fin du siècle (2071–2100) selon un scénario de fortes émissions (SSP3-7.0).`}
           </p>
   );
 
@@ -133,11 +138,12 @@ export default function SdmExplorerView() {
         <button type="button" onClick={() => document.querySelector<HTMLElement>('#sdm-view-buttons button')?.focus()} className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-14 focus:z-40 focus:px-3 focus:py-1 focus:rounded-lg focus:bg-white focus:shadow-md focus:text-xs">
           {lang === 'EN' ? 'Skip to map controls' : 'Aller aux commandes de la carte'}
         </button>
-        <div className={`absolute inset-y-0 left-0 z-20 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        {/* z-30: on a phone the open list sits over the map's bottom sheet */}
+        <div className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
           <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
-        {/* The new run picks the range file by class, known only once the species list is in */}
-        {(!NEW_RUN || !loading) && <SdmMap
+        {/* The range file depends on the class, known only once the species list is in */}
+        {!loading && <SdmMap
           slug={selectedSpecies?.ecccSlug ?? selectedSdmId}
           showOcc={showOcc}
           onToggleOcc={() => setShowOcc(v => !v)}
@@ -154,6 +160,7 @@ export default function SdmExplorerView() {
           isExpanded={isExpanded}
           onToggleExpand={() => setIsExpanded(v => !v)}
           isSidebarOpen={isSidebarOpen}
+          onMethod={showMethod}
         />}
       </section>
 
@@ -177,22 +184,8 @@ export default function SdmExplorerView() {
             )}
           </div>
 
-          {NEW_RUN && <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />}
+          <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />
 
-          {/* Technical model parameters */}
-          {/* The new run's panel lists the IUCN habitats instead */}
-          {!NEW_RUN && selectedSpecies.habitatType && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-sans">
-            <div className="bg-gray-50/70 p-3 rounded-lg border border-gray-100 text-xs text-gray-500">
-              <span className="block text-xs text-gray-500 uppercase tracking-wider font-sans">
-                {lang === 'EN' ? "Preferential Habitat" : "Habitat préférentiel"}
-              </span>
-              <strong className="text-wood-900 mt-0.5 block truncate font-sans" title={lang === 'FR' && selectedSpecies.habitatTypeFr ? selectedSpecies.habitatTypeFr : selectedSpecies.habitatType}>
-                {lang === 'FR' && selectedSpecies.habitatTypeFr ? selectedSpecies.habitatTypeFr : selectedSpecies.habitatType}
-              </strong>
-            </div>
-          </div>
-          )}
         </section>
       )}
 
@@ -200,6 +193,7 @@ export default function SdmExplorerView() {
       <section className="bg-white rounded-2xl overflow-hidden shadow-md shadow-gray-300">
         <button
           onClick={() => setIsMethodologyOpen(!isMethodologyOpen)}
+          aria-expanded={isMethodologyOpen}
           className="w-full flex justify-between items-center px-6 py-4.5 text-left font-display font-semibold text-wood-950 transition-colors hover:bg-gray-50 focus:outline-none cursor-pointer"
         >
           <div className="flex items-center gap-2 text-sm sm:text-base">
@@ -217,17 +211,74 @@ export default function SdmExplorerView() {
 
         {isMethodologyOpen && (
           <div className="p-6 border-t border-gray-100 bg-white space-y-5 animate-fadeIn font-sans text-xs">
-            <div className="grid grid-cols-1 gap-6 text-xs text-gray-500 leading-relaxed font-sans">
+            <div className="grid grid-cols-1 gap-6 text-sm text-gray-600 leading-relaxed font-sans max-w-prose">
               <div className="space-y-2">
-                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-xs">
+                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Occurrence data' : "Mentions d'occurrence"}
+                </h5>
+                <p>
+                  {lang === 'EN'
+                    ? "Records come from GBIF, which brings together museum and herbarium collections and observation platforms such as iNaturalist and eBird. We worked to remove records that could mislead the models, such as old records, imprecise locations, captive or cultivated individuals, introduced populations, likely misidentifications and location errors. Records that were left out still appear in the viewer, labelled with the reason. Species names were carefully matched across the different taxonomies used by GBIF and the expert range maps, so each species is modelled from its own records."
+                    : "Les mentions proviennent de GBIF, qui rassemble des collections de musées et d'herbiers ainsi que des plateformes d'observation comme iNaturalist et eBird. Nous avons tenté de retirer les mentions susceptibles d'induire les modèles en erreur, notamment les mentions anciennes, les localisations imprécises, celles d'individus captifs ou cultivés, de populations introduites, les erreurs d'identification probables et les erreurs de localisation. Les mentions écartées restent visibles dans le visualiseur, accompagnées de la raison de leur exclusion. Les noms d'espèces ont été soigneusement harmonisés entre les différentes taxonomies utilisées par GBIF et les cartes d'aires d'experts, afin que chaque espèce soit modélisée à partir de ses propres mentions."}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? "Clipping to the known range" : "Découpage selon l'aire connue"}
                 </h5>
                 <p>
                   {lang === 'EN' 
-                    ? "Models predict suitable habitat wherever the climate and landscape fit, including places the species has never been recorded. For the current period, predictions are turned down with distance from the species' known range, built from expert range maps (IUCN) and occurrence records. How fast predictions fade is fitted for each species from how far its records fall outside the expert range, and predictions far beyond that are set to zero."
-                    : "Les modèles prédisent un habitat favorable partout où le climat et le paysage conviennent, y compris là où l'espèce n'a jamais été observée. Pour la période actuelle, les prédictions sont atténuées en fonction de la distance à l'aire connue de l'espèce, établie à partir des cartes d'aires d'experts (UICN) et des mentions d'occurrence. La vitesse de cette atténuation est ajustée pour chaque espèce selon la distance de ses mentions à l'aire d'experts, et les prédictions bien au-delà sont mises à zéro."}
+                    ? "Models predict suitable habitat wherever conditions fit, including places the species has never reached. The clipped maps keep predictions near where the species is known to live, based on its occurrence records and, for animals, expert range maps. Predictions fade with distance from that area, and the fade is tailored to each species."
+                    : "Les modèles prédisent un habitat favorable partout où les conditions conviennent, y compris dans les endroits que l'espèce n'a jamais atteints. Les cartes découpées maintiennent les prédictions à proximité des endroits où l'espèce est connue pour vivre, d'après ses mentions d'occurrence et, pour les animaux, les cartes d'aires d'experts. Les prédictions diminuent à mesure qu'on s'éloigne de cette aire, et cette diminution est adaptée à chaque espèce."}
                 </p>
               </div>
+              <>
+                <div className="space-y-2">
+                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? "Future distribution & clip" : "Répartition future et découpage"}
+                  </h5>
+                  <p>
+                    {lang === 'EN'
+                      ? <>By the end of the century, many species are likely to shift beyond their current range. Our future maps project habitat suitability under a high-emissions climate scenario, showing where conditions may become more or less suitable as the climate changes. Suitable conditions alone don't mean a species can get there, so we limit the future predictions to areas a species could realistically reach. We extend its known range outward by the distance similar species have actually been observed to move in recent decades. Beyond that distance, predictions fade gradually, in the same way as the current clip. The future maps therefore highlight places that may become suitable <em>and</em> lie close enough to the current range for the species to plausibly reach them.</>
+                      : <>À la fin du siècle, de nombreuses espèces devraient probablement se déplacer au-delà de leur aire actuelle. Nos cartes futures projettent la convenance de l'habitat selon un scénario climatique à fortes émissions, en montrant où les conditions pourraient devenir plus ou moins favorables à mesure que le climat change. Des conditions favorables ne signifient pas qu'une espèce puisse s'y rendre; nous limitons donc les prédictions futures aux zones qu'une espèce pourrait atteindre de façon réaliste. Nous étendons son aire connue vers l'extérieur selon la distance à laquelle des espèces similaires ont réellement été observées se déplacer au cours des dernières décennies. Au-delà de cette distance, les prédictions s'atténuent progressivement, comme pour le découpage actuel. Les cartes futures mettent donc en évidence les endroits où les conditions pourraient devenir favorables <em>et</em> qui sont assez proches de l'aire actuelle pour que l'espèce puisse vraisemblablement les atteindre.</>}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Connectivity' : 'Connectivité'}
+                  </h5>
+                  <p>
+                    {lang === 'EN'
+                      ? "The future clip assumes a species can spread the same distance in every direction. In reality, movement across a landscape is rarely that even. Cities, major roads, large lakes and rivers, and stretches of unsuitable habitat can slow or block a species' spread. The connectivity version of the future map accounts for this: it measures how far a species would have to travel through the landscape to reach new areas, rather than the straight-line distance. Barriers and poor habitat make a route longer, so areas behind them become harder to reach. Birds can fly over most human barriers, so these count for less for them. Connectivity can only narrow the future range, never expand it. It shows where a species could reach if the landscape slows its spread, and is shown alongside the standard future map rather than replacing it."
+                      : "Le découpage futur suppose qu'une espèce peut se déplacer sur la même distance dans toutes les directions. En réalité, les déplacements dans un paysage sont rarement aussi uniformes. Les villes, les grandes routes, les grands lacs et les rivières, ainsi que les étendues d'habitat défavorable, peuvent ralentir ou bloquer la progression d'une espèce. La version avec connectivité de la carte future en tient compte : elle mesure la distance qu'une espèce devrait parcourir dans le paysage pour atteindre de nouvelles zones, plutôt que la distance en ligne droite. Les barrières et les habitats défavorables allongent le trajet; les zones situées derrière elles deviennent donc plus difficiles à atteindre. Les oiseaux peuvent survoler la plupart des barrières humaines, qui ont donc moins d'effet pour eux. La connectivité ne peut que réduire l'aire future, jamais l'étendre. Elle montre où une espèce pourrait se rendre si le paysage ralentit sa progression, et est présentée à côté de la carte future standard plutôt que de la remplacer."}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <h5 id="sdm-method-uncertainty" tabIndex={-1} className="focus:outline-none font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Uncertainty' : 'Incertitude'}
+                  </h5>
+                  <p>
+                    {lang === 'EN'
+                      ? "Each map combines several modelling methods, and they don't always agree. The uncertainty layer shows how much their predictions differ in each square. Where it is low, the methods give similar answers and the prediction is more reliable. Where it is high, they disagree, often in areas with few records or with conditions unlike those where the species has been recorded, so the map there should be read with more caution. This layer covers the current period only. Low uncertainty means the methods agree with each other, not that they are correct: they can all share the same blind spots, such as gaps in the records."
+                      : "Chaque carte combine plusieurs méthodes de modélisation, qui ne donnent pas toujours les mêmes résultats. La couche d'incertitude montre dans quelle mesure leurs prédictions diffèrent dans chaque carré. Lorsque l'incertitude est faible, les méthodes donnent des résultats similaires et la prédiction est plus fiable. Lorsqu'elle est élevée, elles divergent, souvent dans les zones où il y a peu de mentions ou dont les conditions diffèrent de celles des endroits où l'espèce a été observée; la carte doit donc y être interprétée avec plus de prudence. Cette couche ne couvre que la période actuelle. Une faible incertitude signifie que les méthodes s'accordent entre elles, et non qu'elles sont exactes : elles peuvent toutes avoir les mêmes angles morts, par exemple des lacunes dans les mentions."}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                    <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Limitations' : 'Limites'}
+                  </h5>
+                  <p>
+                    {lang === 'EN'
+                      ? "These maps are estimates and should be read with some caution. The occurrence records they are built from are far more common near roads, cities and popular natural areas than in remote regions such as the North. The models account for some of this bias, but species may still be under-predicted where few people look. We filtered and screened the records carefully, yet some may still be misidentified, wrongly located, or come from captive or introduced individuals. Only records from North America were used, so species that also live farther south are modelled from part of their range."
+                      : "Ces cartes sont des estimations et doivent être interprétées avec prudence. Les mentions d'occurrence sur lesquelles elles reposent sont beaucoup plus nombreuses près des routes, des villes et des sites naturels fréquentés que dans les régions éloignées, comme le Nord. Les modèles tiennent compte d'une partie de ce biais, mais la convenance de l'habitat pour certaines espèces peut encore être sous-estimée dans les endroits où peu de personnes font des observations. Nous avons soigneusement filtré et examiné les mentions, mais certaines peuvent tout de même être mal identifiées, mal localisées ou provenir d'individus captifs ou introduits. Seules les mentions d'Amérique du Nord ont été utilisées; les espèces qui vivent aussi plus au sud sont donc modélisées à partir d'une partie de leur aire."}
+                  </p>
+                  <p>
+                    {lang === 'EN'
+                      ? "A suitable area is not necessarily an occupied one: a species may be absent because of competitors, disease, or habitat details too fine to show on a 1 km map. The future maps carry further uncertainty. They rely on a single climate scenario, keep land use at today's state, and assume species will move as similar species have in recent decades, while real species may adapt, move or decline in ways these maps cannot capture. Finally, birds are mapped for the breeding season only, and species with too few records were not modelled."
+                      : "Une zone favorable n'est pas nécessairement occupée : une espèce peut en être absente à cause de la compétition, de maladies ou de caractéristiques de l'habitat trop fines pour apparaître sur une carte à résolution de 1 km. Les cartes futures comportent une incertitude supplémentaire. Elles reposent sur un seul scénario climatique, conservent l'utilisation des terres dans son état actuel et supposent que les espèces se déplaceront comme l'ont fait des espèces similaires au cours des dernières décennies, alors qu'en réalité, elles pourraient s'adapter, se déplacer ou décliner d'une manière que ces cartes ne peuvent pas représenter. Enfin, les oiseaux sont cartographiés pour la saison de reproduction seulement, et les espèces pour lesquelles les mentions sont trop peu nombreuses n'ont pas été modélisées."}
+                  </p>
+                </div>
+              </>
             </div>
           </div>
         )}

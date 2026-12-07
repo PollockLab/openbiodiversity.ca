@@ -1,5 +1,5 @@
-// Builds public/sdm-species.json from the bucket manifest (2.9 MB uncompressed, so the browser never fetches it).
-// Usage: node scripts/sdm-species-index.mjs [local-manifest.json]
+// Builds public/sdm-species.json from the run's species_index.json (20 MB, so the browser never fetches it).
+// Usage: node scripts/sdm-species-index.mjs [local-species_index.json]
 import { readFile, writeFile } from 'node:fs/promises';
 
 const CACHE = new globalThis.URL('./.gbif-cache.json', import.meta.url);
@@ -23,47 +23,79 @@ function pick(names, lang) {
   return best && cap([...best.cases].sort((a, b) => b[1] - a[1])[0][0]);
 }
 
-async function vernacular(key) {
+async function gbif(path) {
   for (let i = 0; ; i++) {
     try {
-      const r = await fetch(`https://api.gbif.org/v1/species/${key}/vernacularNames?limit=1000`);
+      const r = await fetch(`https://api.gbif.org/v1/species/${path}`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return (await r.json()).results.map(({ vernacularName, language, source }) => ({ vernacularName, language, source }));
+      return await r.json();
     } catch (e) {
       if (i >= 3) throw e;
       await sleep(500 * 2 ** i);
     }
   }
 }
+const vernacular = async (key) => (await gbif(`${key}/vernacularNames?limit=1000`)).results.map(({ vernacularName, language, source }) => ({ vernacularName, language, source }));
+// The metadata now carries Catalogue of Life ids (7F2KB), which the v1 species API rejects, so those are matched by name to a backbone key
+const backboneKey = async ({ key, name }) => {
+  const k = clean(key);
+  if (!k || /^\d+$/.test(k)) return k;
+  const u = (await gbif(`match?name=${encodeURIComponent(name ?? '')}`)).usageKey;
+  return u == null ? undefined : String(u);
+};
 
-const URL = 'https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026/manifest.json';
+const BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
+const URL = `${BASE}/species_index.json`;
 const OUT = new globalThis.URL('../public/sdm-species.json', import.meta.url);
 // Species with no GBIF record in Canada or the US (from find-non-ca-us-species.py) are not listed
 const NON_CA_US = new globalThis.URL('./non-ca-us-species.json', import.meta.url);
-// Hand-checked: marine species, species whose range lies outside Canada and the US despite a few GBIF records there, and species with taxonomy or range issues held back until fixed
+// Hand-checked: marine species, and species whose range lies outside Canada and the US despite a few GBIF records there
 const OUT_OF_SCOPE = new globalThis.URL('./out-of-scope-species.json', import.meta.url);
+// native_countries in species_index.json (ISO codes) decides when present, else the GBIF list does; the hand-checked list always applies
+const inCaUs = (e) => (Array.isArray(e.native_countries) ? e.native_countries.some((c) => c === 'CA' || c === 'US') : undefined);
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clean = (v) => { const s = String(first(v) ?? '').trim(); return s === '' || s === 'NA' ? undefined : s; };
 
 try {
   const src = process.argv[2];
-  const manifest = JSON.parse(src ? await readFile(src, 'utf8') : await (async () => {
+  const index = JSON.parse(src ? await readFile(src, 'utf8') : await (async () => {
     const r = await fetch(URL);
-    if (!r.ok) throw new Error(`manifest fetch failed: HTTP ${r.status}`);
+    if (!r.ok) throw new Error(`species index fetch failed: HTTP ${r.status}`);
     return r.text();
   })());
-  const entries = Object.entries(manifest);
-  if (entries.length === 0) throw new Error('manifest has zero entries');
+  const entries = (index.species ?? []).map((e) => [e.id, e]);
+  if (entries.length === 0) throw new Error('species index has zero entries');
   const rows = entries.map(([slug, e]) => {
-    const sci = clean(e.Species), cls = clean(e.Class);
-    if (!sci || !cls) throw new Error(`entry "${slug}" lacks Species or Class`);
-    return { slug, sci, common: clean(e['IUCN.Common.Name']), class: cls, status: clean(e['IUCN.Status']) };
+    const sci = clean(e.species), cls = clean(e.class);
+    if (!slug || !sci || !cls) throw new Error(`entry "${slug}" lacks id, species or class`);
+    return { slug, sci, common: clean(e.common_name), class: cls, status: clean(e.redlist_category) };
   }).sort((a, b) => a.sci.localeCompare(b.sci));
 
   const cache = await readFile(CACHE, 'utf8').then(JSON.parse, () => ({}));
   // Some species list several GBIF keys and the first can lack names (gulo-gulo), so fall through them in order
-  const keysOf = (e) => String(first(e['GBIF.IDs']) ?? '').split('~').map(clean).filter(Boolean);
-  const keys = new Map(entries.map(([slug, e]) => [slug, keysOf(e)]));
+  // GBIF keys live only in each species' metadata file, cached with the names
+  const meta = cache.__keys ??= {};
+  let nm = 0;
+  // Not cached, so the next run asks again; such species keep the index's name and get no French one
+  const missing = [];
+  const need = entries.filter(([slug]) => !(slug in meta));
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (nm < need.length) {
+      const [slug, e] = need[nm++];
+      for (let i = 0; ; i++) {
+        try {
+          const r = await fetch(`${BASE}/${slug}/${slug}_metadata_NA_NA_v1.json`);
+          if (r.status === 404) { missing.push(slug); break; }
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          // shortcut: plants list 3.4 GBIF taxa on average (synonyms), so only their accepted name is looked up; look up all if plant French names prove thin
+          const taxa = ((await r.json()).gbif_taxa ?? []).slice(0, e.class === 'Plants' ? 1 : undefined);
+          meta[slug] = (await Promise.all(taxa.map(backboneKey))).filter(Boolean);
+          break;
+        } catch (e) { if (i >= 3) { missing.push(slug); break; } await sleep(1000 * 2 ** i); }
+      }
+    }
+  }));
+  const keys = new Map(entries.map(([slug]) => [slug, meta[slug] ?? []]));
   const todo = [...new Set([...keys.values()].flat())].filter((k) => !(k in cache));
   const failed = new Map();
   let next = 0;
@@ -82,15 +114,26 @@ try {
     const en = firstPick('eng');
     if (!en && r.common) kept++;
     r.common = en ?? r.common;
+    // Sentence case like the animal names; a leading backtick is a Hawaiian ʻokina typed as ASCII
+    if (r.common) r.common = r.common.replace(/^`/, 'ʻ').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
     const fr = firstPick('fra');
     if (fr) r.fr = fr[0].toUpperCase() + fr.slice(1);
   }
+  if (missing.length) console.error(`no metadata for ${missing.length} species: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', ...' : ''}`);
   if (failed.size) console.error(`GBIF fetch failed for ${failed.size} keys (${failSpecies} species): ${[...new Set(failed.values())].join('; ')}`);
-  if (failSpecies > rows.length * 0.05) throw new Error(`${failSpecies}/${rows.length} species failed GBIF fetch (>5%)`);
+  if (failSpecies + missing.length > rows.length * 0.05) throw new Error(`${failSpecies + missing.length}/${rows.length} species lack metadata or failed GBIF fetch (>5%)`);
   const nonCaUs = new Set(JSON.parse(await readFile(NON_CA_US, 'utf8')));
   const outOfScope = JSON.parse(await readFile(OUT_OF_SCOPE, 'utf8'));
-  const listed = rows.filter((r) => !nonCaUs.has(r.slug) && !(r.slug in outOfScope));
+  // Every species in the run is either listed or left out for one of these reasons
+  const flag = new Map(entries.map(([slug, e]) => [slug, inCaUs(e)]));
+  const reason = (slug) => outOfScope[slug] ?? (flag.get(slug) === false ? 'not native to Canada or the US (native_countries)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : undefined);
+  const listed = rows.filter((r) => !reason(r.slug));
   await writeFile(OUT, JSON.stringify(listed));
+  const tally = (xs) => Object.entries(Object.groupBy(xs, (x) => x)).map(([k, v]) => `${k} ${v.length}`).join(', ');
+  console.log(`listed by class: ${tally(listed.map((r) => r.class))}`);
+  console.log(`native_countries on ${[...flag.values()].filter((v) => v !== undefined).length}/${rows.length} species`);
+  console.log(`listed without native_countries: ${listed.filter((r) => flag.get(r.slug) === undefined).length}`);
+  console.log(`left out by reason: ${tally(rows.map((r) => reason(r.slug)).filter(Boolean))}`);
   console.log(`wrote ${listed.length} species to public/sdm-species.json (en ${rows.filter((r) => r.common).length}, fr ${rows.filter((r) => r.fr).length}, kept manifest name ${kept}, fetch failures ${failSpecies})`);
 } catch (err) {
   console.error(`sdm-species-index: ${err.message}`);

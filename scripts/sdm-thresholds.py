@@ -5,7 +5,7 @@
 """10th-percentile training-presence threshold per species: the suitability that 90% of the records used to fit the model reach.
 
 Usage: uv run scripts/sdm-thresholds.py [slug ...]
-Samples the unclipped 1980-2010 ensemble at each species' training records and writes public/sdm-thresholds.json
+Samples the unclipped 1981-2010 ensemble at each species' training records and writes public/sdm-thresholds.json
 ({slug: threshold}); with slugs, only those are recomputed. Prints failed slugs.
 """
 import json, sys
@@ -17,7 +17,7 @@ import pyogrio
 import rasterio
 
 ROOT = Path(__file__).resolve().parent.parent
-BASE = "https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026"
+BASE = "https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer"
 OUT = ROOT / "public/sdm-thresholds.json"
 MIN_RECORDS = 20  # below this a percentile is noise; the viewer falls back to its default
 
@@ -34,8 +34,8 @@ assert threshold(list(range(100))) == 9 and threshold([255] * 50 + [80] * 30) ==
 
 def run(slug):
     try:
-        pts = pyogrio.read_dataframe(f"/vsicurl/{BASE}/{slug}_gbif-occurrence-points-filtered_NA_na_NA_NA.fgb")
-        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(f"/vsicurl/{BASE}/{slug}_sdm-ensemble_1km_na_1980-2010_sett1.tif") as src:
+        pts = pyogrio.read_dataframe(f"/vsicurl/{BASE}/{slug}/{slug}_gbif-occurrence-points_NA_NA_2026-11.fgb")
+        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(f"/vsicurl/{BASE}/{slug}/{slug}_sdm-ensemble_1km_1981-2010_v1.tif") as src:
             pts = pts.to_crs(src.crs)
             return slug, threshold([s[0] for s in src.sample(zip(pts.geometry.x, pts.geometry.y))])
     except Exception as e:  # one unreachable file must not lose the batch
