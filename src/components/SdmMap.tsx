@@ -347,7 +347,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         const res = await fetch(sdmPointUrl(sdmCogUrl(s, PERIOD[viewRef.current]), e.lngLat.lng, e.lngLat.lat));
         if (res.ok) {
           const v = (await res.json()).values?.[0];
-          if (viewRef.current === 'uncertainty') { if (typeof v === 'number' && v >= 0 && v <= UNC_MAX) text = `${fr ? 'Désaccord (ÉT)' : 'Disagreement (SD)'}: ${(v / 100).toLocaleString(fr ? 'fr' : 'en', { minimumFractionDigits: 2 })}`; }
+          if (viewRef.current === 'uncertainty') { if (typeof v === 'number' && v >= 0 && v <= 100) text = `${fr ? 'Désaccord (ÉT)' : 'Disagreement (SD)'}: ${(v / 100).toLocaleString(fr ? 'fr' : 'en', { minimumFractionDigits: 2 })}`; }
           else if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
         } // non-ok (e.g. outside dataset bounds) falls through to "No prediction"
       } catch { /* network failure: keep "No prediction" */ }
@@ -656,8 +656,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
               <div className="h-2 w-40 rounded-sm" style={{ background: `linear-gradient(to right, transparent, ${UNC_RAMP.map(([v, r, g, b, a]) => `rgba(${r},${g},${b},${a / 255}) ${100 * v / UNC_MAX}%`).join(', ')})` }} />
               <div className="grid grid-cols-3 w-40 mt-0.5 text-gray-500 text-xs">
                 <span>0</span>
-                <span className="text-center">{lang === 'EN' ? '0.25' : '0,25'}</span>
-                <span className="text-right">{lang === 'EN' ? '0.50+' : '0,50+'}</span>
+                <span className="text-center">{lang === 'EN' ? '0.10' : '0,10'}</span>
+                <span className="text-right">{lang === 'EN' ? '0.20+' : '0,20+'}</span>
               </div>
               <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Model disagreement (SD)' : 'Désaccord entre modèles (ÉT)'}</div>
               <div className="mt-1 text-xs text-gray-600">{lang === 'EN' ? 'Darker: the modelling methods disagree more, so read the map there with more caution. Current period only.' : 'Plus foncé : les méthodes de modélisation divergent davantage; la carte doit donc y être interprétée avec plus de prudence. Période actuelle seulement.'}</div>

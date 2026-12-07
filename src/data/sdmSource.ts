@@ -36,11 +36,12 @@ const RAMP = RAMPS[new URLSearchParams(window.location.hash.split('?')[1]).get('
 const ALPHA = [90, 120, 140, 160, 175, 190, 200, 210, 220];
 export const SUIT_RAMP: [number, number, number, number, number][] = RAMP.map(([r, g, b], i) => [10 + 10 * i, r, g, b, ALPHA[i]]);
 const SUIT_COLORMAP = JSON.stringify(SUIT_RAMP.map(([lo, ...rgba], i) => [[lo, SUIT_RAMP[i + 1]?.[0] ?? 100], rgba]));
-// Model disagreement, orange to oxblood, on one fixed 0..50 scale so species compare
-// Most cells sit below 0.10, so a lead-in from clear orange fades low disagreement into the relief instead of flooding the range orange; 0 (the models agree) is clear
+// Model disagreement, orange to oxblood, on one fixed scale so species compare. The data runs 0..50, but across a 12-species sample the
+// 98th percentile is 0.08-0.18 and the max 0.19-0.34, so the ramp spans 0..0.20 and clamps above; on 0..0.50 nearly every cell was the same orange
+// 0 (the models agree) is clear, with a short lead-in so low disagreement fades into the relief
 const UNC_STOPS = ['#FF510000', '#FF5100', '#D33D03', '#A72906', '#7B1509', '#4F000B'].map((h) => [1, 3, 5, 7].map((k) => parseInt(h.slice(k, k + 2) || 'ff', 16)));
-export const UNC_MAX = 50;
-// [SD x 100, r, g, b, alpha] for each byte value 1..50; above 50 clamps to the darkest
+export const UNC_MAX = 20;
+// [SD x 100, r, g, b, alpha] for each byte value 1..20; above 20 clamps to the darkest
 export const UNC_RAMP = Array.from({ length: UNC_MAX }, (_, i) => {
   const t = (i + 1) / UNC_MAX * (UNC_STOPS.length - 1), k = Math.min(Math.floor(t), UNC_STOPS.length - 2), f = t - k;
   return [i + 1, ...UNC_STOPS[k].map((c, j) => Math.round(c + (UNC_STOPS[k + 1][j] - c) * f))];
