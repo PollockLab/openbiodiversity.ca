@@ -165,6 +165,7 @@ def main():
     ap.add_argument("--span", default=f"{y - 10}-{y - 1}")
     ap.add_argument("--jobs", type=int, default=4)  # each job holds ~0.5 GB of rasters
     ap.add_argument("--stale", action="store_true")
+    ap.add_argument("--max", type=int, help="build at most this many species, so a CI run finishes and uploads within its time limit")
     a = ap.parse_args()
     span = tuple(int(v) for v in a.span.split("-"))
     species = {s["slug"]: s["sci"] for s in json.loads((ROOT / "public/sdm-species.json").read_text())}
@@ -175,6 +176,7 @@ def main():
             flags = list(pool.map(stale, slugs, [thresholds.get(s, SUITABLE) for s in slugs], [span] * len(slugs)))
         slugs = [s for s, f in zip(slugs, flags) if f]
         print(f"{len(slugs)} stale species")
+    slugs = slugs[:a.max]
     a.out.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(a.jobs) as pool:
         futs = {s: pool.submit(run, s, species[s], thresholds.get(s, SUITABLE), span, a.out) for s in slugs}

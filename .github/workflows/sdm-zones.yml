@@ -4,7 +4,7 @@ name: SDM zones
 # zones are missing, built with other rules or threshold, or older than their suitability or range files.
 on:
   schedule:
-    - cron: '0 7 * * 1'  # weekly; also picks up the new evidence period each January
+    - cron: '0 7 * * *'  # daily; a no-op once nothing is stale, also picks up the new evidence period each January
   push:
     branches: [main]
     paths: [public/sdm-species.json, public/sdm-thresholds.json, scripts/sdm-zones.py]
@@ -37,7 +37,7 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.ARBUTUS_ACCESS_KEY }}
 
       - name: Build zones
-        run: uv run scripts/sdm-zones.py --jobs 4 ${SLUGS:---stale}
+        run: uv run scripts/sdm-zones.py --jobs 4 --max 2500 ${SLUGS:---stale}
         env:
           SLUGS: ${{ inputs.slugs }}
 
