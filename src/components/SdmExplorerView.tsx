@@ -169,9 +169,9 @@ export default function SdmExplorerView() {
         <section className="bg-white rounded-2xl p-6 space-y-5 shadow-md shadow-gray-300 animate-fadeIn">
           <div className="flex justify-between items-start gap-4 flex-wrap">
             <div>
-              <h3 className="font-display font-semibold text-xl text-wood-900">
+              <h2 className="font-display font-semibold text-xl text-wood-900">
                 {selectedName}
-              </h3>
+              </h2>
               <p className="font-sans text-sm italic text-sage-600 font-semibold mt-0.5">
                 {selectedSpecies.scientificName}
               </p>
@@ -213,9 +213,9 @@ export default function SdmExplorerView() {
           <div className="p-6 border-t border-gray-100 bg-white space-y-5 animate-fadeIn font-sans text-xs">
             <div className="grid grid-cols-1 gap-6 text-sm text-gray-600 leading-relaxed font-sans max-w-prose">
               <div className="space-y-2">
-                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                <h3 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Occurrence data' : "Mentions d'occurrence"}
-                </h5>
+                </h3>
                 <p>
                   {lang === 'EN'
                     ? "Records come from GBIF, which brings together museum and herbarium collections and observation platforms such as iNaturalist and eBird. We worked to remove records that could mislead the models, such as old records, imprecise locations, captive or cultivated individuals, introduced populations, likely misidentifications and location errors. Records that were left out still appear in the viewer, labelled with the reason. Species names were carefully matched across the different taxonomies used by GBIF and the expert range maps, so each species is modelled from its own records."
@@ -223,9 +223,9 @@ export default function SdmExplorerView() {
                 </p>
               </div>
               <div className="space-y-2">
-                <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                <h3 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? "Clipping to the known range" : "Découpage selon l'aire connue"}
-                </h5>
+                </h3>
                 <p>
                   {lang === 'EN' 
                     ? "Models predict suitable habitat wherever conditions fit, including places the species has never reached. The clipped maps keep predictions near where the species is known to live, based on its occurrence records and, for animals, expert range maps. Predictions fade with distance from that area, and the fade is tailored to each species."
@@ -234,9 +234,9 @@ export default function SdmExplorerView() {
               </div>
               <>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                  <h3 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? "Future distribution & clip" : "Répartition future et découpage"}
-                  </h5>
+                  </h3>
                   <p>
                     {lang === 'EN'
                       ? <>By the end of the century, many species are likely to shift beyond their current range. Our future maps project habitat suitability under a high-emissions climate scenario, showing where conditions may become more or less suitable as the climate changes. Suitable conditions alone don't mean a species can get there, so we limit the future predictions to areas a species could realistically reach. We extend its known range outward by the distance similar species have actually been observed to move in recent decades. Beyond that distance, predictions fade gradually, in the same way as the current clip. The future maps therefore highlight places that may become suitable <em>and</em> lie close enough to the current range for the species to plausibly reach them.</>
@@ -244,9 +244,9 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                  <h3 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Connectivity' : 'Connectivité'}
-                  </h5>
+                  </h3>
                   <p>
                     {lang === 'EN'
                       ? "The future clip assumes a species can spread the same distance in every direction. In reality, movement across a landscape is rarely that even. Cities, major roads, large lakes and rivers, and stretches of unsuitable habitat can slow or block a species' spread. The connectivity version of the future map accounts for this: it measures how far a species would have to travel through the landscape to reach new areas, rather than the straight-line distance. Barriers and poor habitat make a route longer, so areas behind them become harder to reach. Birds can fly over most human barriers, so these count for less for them. Connectivity can only narrow the future range, never expand it. It shows where a species could reach if the landscape slows its spread, and is shown alongside the standard future map rather than replacing it."
@@ -254,9 +254,9 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 id="sdm-method-uncertainty" tabIndex={-1} className="focus:outline-none font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                  <h3 id="sdm-method-uncertainty" tabIndex={-1} className="focus:outline-none font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Uncertainty' : 'Incertitude'}
-                  </h5>
+                  </h3>
                   <p>
                     {lang === 'EN'
                       ? "Each map combines several modelling methods, and they don't always agree. The uncertainty layer shows how much their predictions differ in each square. Where it is low, the methods give similar answers and the prediction is more reliable. Where it is high, they disagree, often in areas with few records or with conditions unlike those where the species has been recorded, so the map there should be read with more caution. This layer covers the current period only. Low uncertainty means the methods agree with each other, not that they are correct: they can all share the same blind spots, such as gaps in the records."
@@ -264,9 +264,9 @@ export default function SdmExplorerView() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <h5 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
+                  <h3 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                     <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Limitations' : 'Limites'}
-                  </h5>
+                  </h3>
                   <p>
                     {lang === 'EN'
                       ? "These maps are estimates and should be read with some caution. The occurrence records they are built from are far more common near roads, cities and popular natural areas than in remote regions such as the North. The models account for some of this bias, but species may still be under-predicted where few people look. We filtered and screened the records carefully, yet some may still be misidentified, wrongly located, or come from captive or introduced individuals. Only records from North America were used, so species that also live farther south are modelled from part of their range."
