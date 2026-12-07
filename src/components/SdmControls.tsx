@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
-import { sdmMetadataUrl } from '../data/sdmSource';
+import { CLASS, sdmMetadataUrl } from '../data/sdmSource';
 import Timeline from './SdmTimeline';
 import type { View } from './SdmMap';
 
@@ -75,7 +75,7 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
           <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
-          <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : t('The map is a model ensemble for 1981-2010 at 1 km, clipped to the IUCN range plus areas with records.', "La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon l'aire UICN et les zones avec observations.")}</p>
+          <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : CLASS.get(slug ?? '') === 'Plants' ? t('The map is a model ensemble for 1981-2010 at 1 km, clipped to areas with records.', 'La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon les zones avec observations.') : t('The map is a model ensemble for 1981-2010 at 1 km, clipped to the expert range plus areas with records.', "La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon l'aire d'experts et les zones avec observations.")}</p>
           {settings && view !== 'categories' && <p className="mt-1">{settings}</p>}
           {(showObs || cats) && <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>}
             {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}

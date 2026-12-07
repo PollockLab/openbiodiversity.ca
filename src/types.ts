@@ -26,7 +26,7 @@ export interface SDMModel {
   ecccSlug: string; // ECCC_2026 SDM COG slug
   commonName: string;
   commonNameFr?: string;
-  taxonGroup: 'Mammal' | 'Bird' | 'Reptile' | 'Amphibian';
+  taxonGroup: 'Mammal' | 'Bird' | 'Reptile' | 'Amphibian' | 'Plant';
   iucnStatus?: string; // IUCN code (LC, NT, VU, EN, CR, DD)
   habitatType?: string;
   habitatTypeFr?: string;

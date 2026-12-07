@@ -3,7 +3,7 @@ import maplibregl from 'maplibre-gl';
 import { Maximize2, Minimize2, Plus, Minus, House, Mountain } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
-import { BIRDS, SUIT_RAMP, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
+import { SUIT_RAMP, rangeOf, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
 import { useLanguage } from '../lib/LanguageContext';
 import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, valuesAt, zonesOf, zonesTileUrl } from '../data/sdmCategories';
 import SdmControls, { CAT_TIPS } from './SdmControls';
@@ -236,7 +236,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const shown = shownKey(use.zones);
   const [inView, setInView] = useState<{ area: number[]; whole: number[]; share: number } | null>(null);
   const slugRef = useRef(slug);
-  const bl = BIRDS.has(slug);
+  const rangeName = rangeOf(slug)[lang === 'EN' ? 1 : 2];
   const langRef = useRef(lang);
   slugRef.current = slug;
   const zoneRef = useRef<Span | null>(null);
@@ -601,7 +601,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
             </div>
             <div className="flex items-center gap-2 mt-0.5 text-xs">
               {swatch(RANGE_LINE)}
-              <span>{lang === 'EN' ? `${bl ? 'BirdLife' : 'IUCN'} range` : `Aire ${bl ? 'BirdLife' : 'UICN'}`}</span>
+              <span>{lang === 'EN' ? `${rangeName} range` : `Aire ${rangeName}`}</span>
             </div>
             <ExpertLegend lang={lang} entry={entry} showGap={showGap} showEbar={showEbar} />
             <ProtectedAreasLegend lang={lang} show={showPa} />
@@ -657,13 +657,13 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
             </div>
             <div className="flex items-center gap-2 mt-1.5 pt-1 border-t border-gray-100 text-xs">
               {swatch(RANGE_LINE)}
-              <span>{lang === 'EN' ? `${bl ? 'BirdLife' : 'IUCN'} range` : `Aire de répartition ${bl ? 'BirdLife' : 'UICN'}`}</span>
+              <span>{lang === 'EN' ? `${rangeName} range` : `Aire de répartition ${rangeName}`}</span>
             </div>
             <ExpertLegend lang={lang} entry={entry} showGap={showGap} showEbar={showEbar} />
             <ProtectedAreasLegend lang={lang} show={showPa} />
             {([
               ...(showObs ? [[OCC_IN, lang === 'EN' ? `GBIF records ${from}–${to}` : `Observations GBIF ${from}–${to}`], ['#fde68a', lang === 'EN' ? `GBIF records since ${to + 1}` : `Observations GBIF depuis ${to + 1}`]] : []),
-              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [c, lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations dans l'aire ${bl ? 'BirdLife' : 'UICN'}`], [OCC_OUT, lang === 'EN' ? `Records outside ${bl ? 'BirdLife' : 'IUCN'} range` : `Observations hors de l'aire ${bl ? 'BirdLife' : 'UICN'}`]] : []),
+              ...(showOcc && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [c, lang === 'EN' ? a : b]) : showOcc ? [[OCC_IN, lang === 'EN' ? `Records inside ${rangeName} range` : `Observations dans l'aire ${rangeName}`], [OCC_OUT, lang === 'EN' ? `Records outside ${rangeName} range` : `Observations hors de l'aire ${rangeName}`]] : []),
             ] as [string, string][]).map(([c, label]) => (
               <div key={label} className="flex items-center gap-2 mt-1 text-xs">
                 <span className="inline-block w-5 text-center"><span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: c, border: '0.5px solid #374151' }} /></span>

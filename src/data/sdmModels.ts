@@ -1,5 +1,5 @@
 import { SDMModel } from '../types';
-import { BIRDS } from './sdmSource';
+import { CLASS } from './sdmSource';
 
 type ManifestRow = { slug: string; sci: string; common?: string; fr?: string; class: string; status?: string };
 
@@ -19,13 +19,13 @@ const overrides: Record<string, Partial<Pick<SDMModel, 'commonName' | 'commonNam
   'pseudacris-maculata': { commonNameFr: 'Rainette faux-grillon boréale', habitatType: 'Shrubby Wetlands & Tallgrass Prairie', habitatTypeFr: 'Milieux humides arbustifs et prairie à chiendent' }
 };
 
-const TAXON: Record<string, SDMModel['taxonGroup']> = { Birds: 'Bird', Mammals: 'Mammal', Reptiles: 'Reptile', Amphibians: 'Amphibian' };
+const TAXON: Record<string, SDMModel['taxonGroup']> = { Birds: 'Bird', Mammals: 'Mammal', Reptiles: 'Reptile', Amphibians: 'Amphibian', Plants: 'Plant' };
 
 export async function loadSdmSpecies(): Promise<SDMModel[]> {
   const res = await fetch(`${import.meta.env.BASE_URL}sdm-species.json`);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const rows: ManifestRow[] = await res.json();
-  for (const r of rows) if (r.class === 'Birds') BIRDS.add(r.slug);
+  for (const r of rows) CLASS.set(r.slug, r.class);
   return rows.map(r => ({
     id: r.slug,
     ecccSlug: r.slug,

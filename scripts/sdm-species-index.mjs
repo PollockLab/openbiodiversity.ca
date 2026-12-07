@@ -1,5 +1,5 @@
-// Builds public/sdm-species.json from the bucket manifest (2.9 MB uncompressed, so the browser never fetches it).
-// Usage: node scripts/sdm-species-index.mjs [local-manifest.json]
+// Builds public/sdm-species.json from the run's species_index.json (20 MB, so the browser never fetches it).
+// Usage: node scripts/sdm-species-index.mjs [local-species_index.json]
 import { readFile, writeFile } from 'node:fs/promises';
 
 const CACHE = new globalThis.URL('./.gbif-cache.json', import.meta.url);
@@ -49,8 +49,11 @@ const URL = `${BASE}/species_index.json`;
 const OUT = new globalThis.URL('../public/sdm-species.json', import.meta.url);
 // Species with no GBIF record in Canada or the US (from find-non-ca-us-species.py) are not listed
 const NON_CA_US = new globalThis.URL('./non-ca-us-species.json', import.meta.url);
-// Hand-checked: marine species, species whose range lies outside Canada and the US despite a few GBIF records there, and species with taxonomy or range issues held back until fixed
+// Hand-checked: marine species, and species whose range lies outside Canada and the US despite a few GBIF records there
 const OUT_OF_SCOPE = new globalThis.URL('./out-of-scope-species.json', import.meta.url);
+// Isaac's per-species flag in species_index.json; when an entry carries one it decides, else the two lists above do
+const VIEWABLE = ['viewable', 'in_viewer', 'show_in_viewer', 'visible'];
+const viewableOf = (e) => { const k = VIEWABLE.find((k) => typeof e[k] === 'boolean'); return k && e[k]; };
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clean = (v) => { const s = String(first(v) ?? '').trim(); return s === '' || s === 'NA' ? undefined : s; };
 
@@ -76,16 +79,18 @@ try {
   let nm = 0;
   // Not cached, so the next run asks again; such species keep the index's name and get no French one
   const missing = [];
-  const need = entries.map(([slug]) => slug).filter((slug) => !(slug in meta));
+  const need = entries.filter(([slug]) => !(slug in meta));
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (nm < need.length) {
-      const slug = need[nm++];
+      const [slug, e] = need[nm++];
       for (let i = 0; ; i++) {
         try {
           const r = await fetch(`${BASE}/${slug}/${slug}_metadata_NA_NA_v1.json`);
           if (r.status === 404) { missing.push(slug); break; }
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
-          meta[slug] = (await Promise.all(((await r.json()).gbif_taxa ?? []).map(backboneKey))).filter(Boolean);
+          // shortcut: plants list 3.4 GBIF taxa on average (synonyms), so only their accepted name is looked up; look up all if plant French names prove thin
+          const taxa = ((await r.json()).gbif_taxa ?? []).slice(0, e.class === 'Plants' ? 1 : undefined);
+          meta[slug] = (await Promise.all(taxa.map(backboneKey))).filter(Boolean);
           break;
         } catch (e) { if (i >= 3) { missing.push(slug); break; } await sleep(1000 * 2 ** i); }
       }
@@ -118,8 +123,16 @@ try {
   if (failSpecies + missing.length > rows.length * 0.05) throw new Error(`${failSpecies + missing.length}/${rows.length} species lack metadata or failed GBIF fetch (>5%)`);
   const nonCaUs = new Set(JSON.parse(await readFile(NON_CA_US, 'utf8')));
   const outOfScope = JSON.parse(await readFile(OUT_OF_SCOPE, 'utf8'));
-  const listed = rows.filter((r) => !nonCaUs.has(r.slug) && !(r.slug in outOfScope));
+  // Every species in the run is either listed or left out for one of these reasons
+  const flag = new Map(entries.map(([slug, e]) => [slug, viewableOf(e)]));
+  const reason = (slug) => (flag.get(slug) === false ? 'not viewable (Isaac)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : outOfScope[slug]);
+  const listed = rows.filter((r) => !reason(r.slug));
   await writeFile(OUT, JSON.stringify(listed));
+  const tally = (xs) => Object.entries(Object.groupBy(xs, (x) => x)).map(([k, v]) => `${k} ${v.length}`).join(', ');
+  console.log(`listed by class: ${tally(listed.map((r) => r.class))}`);
+  console.log(`viewable flag on ${[...flag.values()].filter((v) => v !== undefined).length}/${rows.length} species (fields read: ${VIEWABLE.join(', ')})`);
+  console.log(`plants listed without a CA/US screen (no viewable flag): ${listed.filter((r) => r.class === 'Plants' && flag.get(r.slug) === undefined).length}`);
+  console.log(`left out by reason: ${tally(rows.map((r) => reason(r.slug)).filter(Boolean))}`);
   console.log(`wrote ${listed.length} species to public/sdm-species.json (en ${rows.filter((r) => r.common).length}, fr ${rows.filter((r) => r.fr).length}, kept manifest name ${kept}, fetch failures ${failSpecies})`);
 } catch (err) {
   console.error(`sdm-species-index: ${err.message}`);

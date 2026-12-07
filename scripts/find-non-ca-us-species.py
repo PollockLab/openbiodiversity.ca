@@ -41,8 +41,9 @@ def count(slug):
         return slug, None, f"{type(e).__name__}: {e}"
 
 
-# Every species in the run, not public/sdm-species.json, which already leaves out the last result
-slugs = [s["id"] for s in requests.get(f"{BASE}/species_index.json", timeout=120).json()["species"]]
+# Every animal in the run, not public/sdm-species.json, which already leaves out the last result
+# shortcut: plants are not screened (all shown, 0.4 h and 9.5 GB to scan); Isaac's viewable flag in species_index.json will decide for them
+slugs = [s["id"] for s in requests.get(f"{BASE}/species_index.json", timeout=120).json()["species"] if s["class"] != "Plants"]
 with ThreadPoolExecutor(16) as ex:
     res = list(ex.map(count, slugs))
 

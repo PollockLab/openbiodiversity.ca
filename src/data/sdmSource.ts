@@ -42,9 +42,13 @@ export const sdmPointUrl = (cogUrl: string, lon: number, lat: number) =>
   `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(cogUrl)}`;
 
 // Expert range, one file per species; the bucket rejects Range preflights, so fetch it whole
-export const sdmRangeUrl = (slug: string) => sdmFile(slug, BIRDS.has(slug) ? 'birdlife-range_NA_NA_2025.fgb' : 'iucn-range_NA_NA_2026-2.fgb');
-// Birds ship a BirdLife range instead of the IUCN one; filled by loadSdmSpecies; the explorer mounts the map only after that
-export const BIRDS = new Set<string>();
+// Birds ship a BirdLife range and plants a WCVP native range instead of the IUCN one; [file, EN name, FR name]
+const RANGES: Record<string, [string, string, string]> = { Birds: ['birdlife-range_NA_NA_2025.fgb', 'BirdLife', 'BirdLife'], Plants: ['wcvp-native-range_NA_NA_2026-06.fgb', 'WCVP', 'WCVP'] };
+const IUCN_RANGE: [string, string, string] = ['iucn-range_NA_NA_2026-2.fgb', 'IUCN', 'UICN'];
+// Class of each species, filled by loadSdmSpecies; the explorer mounts the map only after that
+export const CLASS = new Map<string, string>();
+export const rangeOf = (slug: string) => RANGES[CLASS.get(slug) ?? ''] ?? IUCN_RANGE;
+export const sdmRangeUrl = (slug: string) => sdmFile(slug, rangeOf(slug)[0]);
 
 // Other expert ranges drawn beside it for comparison: USGS GAP 2018 (contiguous US) and NatureServe Canada EBAR; only slugs listed in public/sdm-expert-ranges.json have a file
 export const sdmGapUrl = (slug: string) => `${ARBUTUS_BASE}/expert-ranges/${slug}_usgs-gap-range_NA_NA_2018-08.fgb`;

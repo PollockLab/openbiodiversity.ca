@@ -34,8 +34,9 @@ from scipy.spatial import cKDTree
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026/SDM_1km_fractional"  # zones we build
 SDM = "https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer"  # model outputs, one folder per species
-# Birds ship a BirdLife range instead of the IUCN one
-BIRDS = {s["slug"] for s in json.loads((ROOT / "public/sdm-species.json").read_text()) if s["class"] == "Birds"}
+# Birds ship a BirdLife range and plants a WCVP native range instead of the IUCN one
+RANGES = {"Birds": "birdlife-range_NA_NA_2025.fgb", "Plants": "wcvp-native-range_NA_NA_2026-06.fgb"}
+CLASS = {s["slug"]: s["class"] for s in json.loads((ROOT / "public/sdm-species.json").read_text())}
 
 
 def sdm(slug, file):
@@ -43,7 +44,7 @@ def sdm(slug, file):
 
 
 def range_file(slug):
-    return sdm(slug, "birdlife-range_NA_NA_2025.fgb" if slug in BIRDS else "iucn-range_NA_NA_2026-2.fgb")
+    return sdm(slug, RANGES.get(CLASS.get(slug), "iucn-range_NA_NA_2026-2.fgb"))
 
 CATEGORIES = ["confirmed", "in-range", "range-gap", "frontier", "climate-risk", "newly-suitable", "climate-risk-recorded", "newly-suitable-recorded"]
 SUITABLE, NEAR_KM, NODATA, R = 50, 40, 255, 6371.0088

@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ChevronDown, ChevronUp, ChevronLeft, Check } from 'lucide-react';
 import { SDMModel } from '../types';
 
-const GROUPS: SDMModel['taxonGroup'][] = ['Mammal', 'Bird', 'Reptile', 'Amphibian'];
+const GROUPS: SDMModel['taxonGroup'][] = ['Mammal', 'Bird', 'Reptile', 'Amphibian', 'Plant'];
 const MAX_MATCHES = 50;
 // Lowercase and strip diacritics so "epervier" matches "Épervier"
 const norm = (s?: string) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-const TAXON_FR: Record<string, string> = { All: 'Tous', Mammal: 'Mammifères', Bird: 'Oiseaux', Reptile: 'Reptiles', Amphibian: 'Amphibiens' };
-const TAXON_EN: Record<string, string> = { All: 'All', Mammal: 'Mammals', Bird: 'Birds', Reptile: 'Reptiles', Amphibian: 'Amphibians' };
+const TAXON_FR: Record<string, string> = { All: 'Tous', Mammal: 'Mammifères', Bird: 'Oiseaux', Reptile: 'Reptiles', Amphibian: 'Amphibiens', Plant: 'Plantes' };
+const TAXON_EN: Record<string, string> = { All: 'All', Mammal: 'Mammals', Bird: 'Birds', Reptile: 'Reptiles', Amphibian: 'Amphibians', Plant: 'Plants' };
 
 interface Props {
   lang: 'EN' | 'FR';
