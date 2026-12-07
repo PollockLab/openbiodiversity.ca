@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Search, ChevronDown, ChevronUp, ChevronLeft, Check } from 'lucide-react';
 import { SDMModel } from '../types';
 
@@ -9,6 +9,40 @@ const norm = (s?: string) => (s ?? '').normalize('NFD').replace(/\p{M}/gu, '').t
 
 const TAXON_FR: Record<string, string> = { All: 'Tous', Mammal: 'Mammifères', Bird: 'Oiseaux', Reptile: 'Reptiles', Amphibian: 'Amphibiens', Plant: 'Plantes' };
 const TAXON_EN: Record<string, string> = { All: 'All', Mammal: 'Mammals', Bird: 'Birds', Reptile: 'Reptiles', Amphibian: 'Amphibians', Plant: 'Plants' };
+
+// Plants alone lists about 19k species, so a class list renders only the rows in view plus a margin, padding stands in for the rest
+const OVERSCAN = 10;
+function WindowedList({ list, selectedId, row, children }: { list: SDMModel[]; selectedId: string; row: (s: SDMModel, i: number) => React.ReactNode; children?: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ top: 0, height: 288 });
+  const [pitch, setPitch] = useState(49); // px per row, measured from the rendered rows since the font size can change it
+  const sel = list.findIndex(s => s.id === selectedId);
+  const sync = () => { const u = ref.current; if (u) setView({ top: u.scrollTop, height: u.clientHeight }); };
+  // The scroll event waits for the next frame and a fast Tab outruns it, so bring the focused row into the window at once
+  const onFocus = (e: React.FocusEvent) => {
+    const i = Number(e.target.closest('li')?.getAttribute('aria-posinset')) - 1;
+    if (i >= 0) setView(v => ({ ...v, top: Math.min(Math.max(v.top, (i + 1) * pitch - v.height), i * pitch) }));
+  };
+  useLayoutEffect(() => {
+    const r = ref.current?.querySelectorAll<HTMLElement>('li[aria-posinset]');
+    if (r && r.length > 1 && r[1].offsetTop - r[0].offsetTop !== pitch) setPitch(r[1].offsetTop - r[0].offsetTop);
+  });
+  // Render the selected row so the sidebar can bring it into view
+  useLayoutEffect(() => {
+    if (sel >= 0 && ref.current) ref.current.scrollTop = sel * pitch - ref.current.clientHeight / 3;
+    sync();
+  }, [sel, pitch]);
+  const start = Math.max(0, Math.floor(view.top / pitch) - OVERSCAN);
+  const end = Math.min(list.length, Math.ceil((view.top + view.height) / pitch) + OVERSCAN);
+  return (
+    <div ref={ref} onScroll={sync} onFocus={onFocus} className="bg-white/80 max-h-72 overflow-y-auto">
+      <ul style={{ paddingTop: start * pitch, paddingBottom: (list.length - end) * pitch }} className="divide-y divide-gray-100/60">
+        {children}
+        {list.slice(start, end).map((s, i) => row(s, start + i))}
+      </ul>
+    </div>
+  );
+}
 
 interface Props {
   lang: 'EN' | 'FR';
@@ -187,13 +221,10 @@ export default function SdmSidebar({ lang, species, loading, selectedId, onSelec
                 {isOpen ? <ChevronUp className="w-4 h-4 text-gray-700" /> : <ChevronDown className="w-4 h-4 text-gray-500" />}
               </button>
               {isOpen && (
-                <ul className="bg-white/80 max-h-72 overflow-y-auto divide-y divide-gray-100/60">
-                  {loading && <li className="p-3 text-xs text-gray-600 text-center">{lang === 'EN' ? 'Loading species…' : 'Chargement…'}</li>}
-                  {!loading && !list.length && <li className="px-3.5 py-2.5 text-xs text-gray-600 italic">{lang === 'EN' ? 'No species in this class' : 'Aucune espèce dans cette classe'}</li>}
-                  {list.map(s => {
+                <WindowedList list={list} selectedId={selectedId} row={(s, i) => {
                     const sel = s.id === selectedId;
                     return (
-                      <li key={s.id}>
+                      <li key={s.id} aria-setsize={list.length} aria-posinset={i + 1}>
                         <button type="button" onClick={() => onSelect(s.id)} aria-current={sel}
                           className={`w-full text-left px-3 py-2 cursor-pointer text-xs flex items-center justify-between gap-2 ${sel ? 'bg-sage-100/90 text-sage-900 font-semibold border-l-4 border-sage-600 pl-2.5' : 'hover:bg-white/70 text-gray-700'}`}>
                           <span className="min-w-0">
@@ -211,8 +242,10 @@ export default function SdmSidebar({ lang, species, loading, selectedId, onSelec
                         </button>
                       </li>
                     );
-                  })}
-                </ul>
+                  }}>
+                  {loading && <li className="p-3 text-xs text-gray-600 text-center">{lang === 'EN' ? 'Loading species…' : 'Chargement…'}</li>}
+                  {!loading && !list.length && <li className="px-3.5 py-2.5 text-xs text-gray-600 italic">{lang === 'EN' ? 'No species in this class' : 'Aucune espèce dans cette classe'}</li>}
+                </WindowedList>
               )}
             </div>
           );
