@@ -51,9 +51,8 @@ const OUT = new globalThis.URL('../public/sdm-species.json', import.meta.url);
 const NON_CA_US = new globalThis.URL('./non-ca-us-species.json', import.meta.url);
 // Hand-checked: marine species, and species whose range lies outside Canada and the US despite a few GBIF records there
 const OUT_OF_SCOPE = new globalThis.URL('./out-of-scope-species.json', import.meta.url);
-// Isaac's per-species flag in species_index.json; when an entry carries one it decides, else the two lists above do
-const VIEWABLE = ['viewable', 'in_viewer', 'show_in_viewer', 'visible'];
-const viewableOf = (e) => { const k = VIEWABLE.find((k) => typeof e[k] === 'boolean'); return k && e[k]; };
+// native_countries in species_index.json (ISO codes) decides when present, else the GBIF list does; the hand-checked list always applies
+const inCaUs = (e) => (Array.isArray(e.native_countries) ? e.native_countries.some((c) => c === 'CA' || c === 'US') : undefined);
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clean = (v) => { const s = String(first(v) ?? '').trim(); return s === '' || s === 'NA' ? undefined : s; };
 
@@ -124,14 +123,14 @@ try {
   const nonCaUs = new Set(JSON.parse(await readFile(NON_CA_US, 'utf8')));
   const outOfScope = JSON.parse(await readFile(OUT_OF_SCOPE, 'utf8'));
   // Every species in the run is either listed or left out for one of these reasons
-  const flag = new Map(entries.map(([slug, e]) => [slug, viewableOf(e)]));
-  const reason = (slug) => (flag.get(slug) === false ? 'not viewable (species_index.json)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : outOfScope[slug]);
+  const flag = new Map(entries.map(([slug, e]) => [slug, inCaUs(e)]));
+  const reason = (slug) => outOfScope[slug] ?? (flag.get(slug) === false ? 'not native to Canada or the US (native_countries)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : undefined);
   const listed = rows.filter((r) => !reason(r.slug));
   await writeFile(OUT, JSON.stringify(listed));
   const tally = (xs) => Object.entries(Object.groupBy(xs, (x) => x)).map(([k, v]) => `${k} ${v.length}`).join(', ');
   console.log(`listed by class: ${tally(listed.map((r) => r.class))}`);
-  console.log(`viewable flag on ${[...flag.values()].filter((v) => v !== undefined).length}/${rows.length} species (fields read: ${VIEWABLE.join(', ')})`);
-  console.log(`plants listed without a CA/US screen (no viewable flag): ${listed.filter((r) => r.class === 'Plants' && flag.get(r.slug) === undefined).length}`);
+  console.log(`native_countries on ${[...flag.values()].filter((v) => v !== undefined).length}/${rows.length} species`);
+  console.log(`listed without native_countries: ${listed.filter((r) => flag.get(r.slug) === undefined).length}`);
   console.log(`left out by reason: ${tally(rows.map((r) => reason(r.slug)).filter(Boolean))}`);
   console.log(`wrote ${listed.length} species to public/sdm-species.json (en ${rows.filter((r) => r.common).length}, fr ${rows.filter((r) => r.fr).length}, kept manifest name ${kept}, fetch failures ${failSpecies})`);
 } catch (err) {
