@@ -25,11 +25,11 @@ type Clip = { method?: string; D_km?: number; half_km?: number; zero_km?: number
 
 interface Props {
   slug?: string; lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
-  showOcc: boolean; onToggleOcc: () => void; occBusy: boolean;
+  showOcc: boolean; onToggleOcc: () => void; occBusy: boolean; occErr: boolean;
   showObs: boolean; onToggleObs: () => void; span: Span; onSpanChange: (s: Span) => void; onMethod: () => void; extra?: React.ReactNode;
 }
 
-export default function SdmControls({ slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, showObs, onToggleObs, span, onSpanChange, onMethod, extra }: Props) {
+export default function SdmControls({ slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, occErr, showObs, onToggleObs, span, onSpanChange, onMethod, extra }: Props) {
   // Read once per mount: the explorer remounts when a new link is opened, and switching views must not hide the button
   const [PROTO] = useState(() => window.location.hash.includes('view=categories'));
   const i = lang === 'EN' ? 0 : 1, t = (a: string, b: string) => (i ? b : a);
@@ -83,16 +83,17 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
         {(showObs || cats) && <Timeline from={span[0]} to={span[1]} onChange={onSpanChange} lang={lang} />}
         {/* A different set from the dated observations above: fixed, undated, and not moved by the slider */}
         {checkbox(onToggleOcc, showOcc, t('GBIF records for the model', 'Mentions GBIF pour le modèle'), tip('train', t('The GBIF records gathered for the model, used or not; colour them by use, year, record type, source or precision', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année, leur type, leur source ou leur précision')), occBusy)}
+        {showOcc && occErr && <p role="alert" className="text-xs text-red-700">{t('Could not load GBIF records. Try again later.', 'Impossible de charger les observations GBIF. Réessayez plus tard.')}</p>}
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
-          <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
+          <summary className="cursor-pointer text-sage-700 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-500">{t('How does this work?', 'Comment ça marche?')}</summary>
           {view === 'uncertainty' && <p className="mt-1">{t("Each map combines several modelling methods, and they don't always agree. This layer shows how much their predictions differ in each square, as the standard deviation of suitability (0 to 1 scale). Low uncertainty means the methods agree with each other, not that they are correct.", "Chaque carte combine plusieurs méthodes de modélisation, qui ne donnent pas toujours les mêmes résultats. Cette couche montre dans quelle mesure leurs prédictions diffèrent dans chaque carré, en écart type de la convenance (échelle de 0 à 1). Une faible incertitude signifie que les méthodes s'accordent entre elles, et non qu'elles sont exactes.")} <button type="button" onClick={onMethod} className="text-sage-700 underline cursor-pointer rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-500">{t('More in the methodology', 'Plus dans la méthodologie')}</button></p>}
           {view !== 'uncertainty' && <p className="mt-1">{fut ? t(`The map is the model ensemble projected to 2071-2100 under SSP3-7.0 at 1 km, clipped${view === 'connectivity' ? ' with connectivity' : ''}.`, `La carte est l'ensemble de modèles projeté à 2071-2100 selon le SSP3-7.0 à 1 km, découpé${view === 'connectivity' ? ' avec la connectivité' : ''}.`) : CLASS.get(slug ?? '') === 'Plants' ? t('The map is a model ensemble for 1981-2010 at 1 km, clipped to areas with records.', 'La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon les zones avec observations.') : t('The map is a model ensemble for 1981-2010 at 1 km, clipped to the expert range plus areas with records.', "La carte est un ensemble de modèles pour 1981-2010 à 1 km, découpé selon l'aire d'experts et les zones avec observations.")}</p>}
           {settings && view !== 'categories' && <p className="mt-1">{settings}</p>}
           {(showObs || cats) && <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>}
             {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}
             {(showObs || cats) && <p className="mt-1">{t('Observations made after the baseline are new. They show as larger dots and test the map: did the species turn up where the model said it could?', 'Les observations faites après la référence sont nouvelles. Elles apparaissent en plus gros points et mettent la carte à l\'épreuve : l\'espèce est-elle apparue là où le modèle le prévoyait?')}</p>}
-          <p className="mt-1">{t('The GBIF records for the model are a fixed set; the slider does not change them. The legend says what their colours mean.', 'Les mentions GBIF pour le modèle sont un ensemble fixe; le curseur ne les change pas. La légende explique leurs couleurs.')}</p>
+          <p className="mt-1">{(showObs || cats) ? t('The GBIF records for the model are a fixed set; the slider does not change them. The legend says what their colours mean.', 'Les mentions GBIF pour le modèle sont un ensemble fixe; le curseur ne les change pas. La légende explique leurs couleurs.') : t('The GBIF records for the model are a fixed set. The legend says what their colours mean.', 'Les mentions GBIF pour le modèle sont un ensemble fixe. La légende explique leurs couleurs.')}</p>
         </details>
       </fieldset>, slot)}
       {tips.map(([id, text]) => <span key={id} id={`sdm-tip-${id}`} className="sr-only">{text}</span>)}

@@ -221,6 +221,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [occBusy, setOccBusy] = useState(false);
+  const [occErr, setOccErr] = useState(false);
   const occByRef = useRef(occBy);
   const [showGap, setShowGap] = useState(true);
   const [showEbar, setShowEbar] = useState(true);
@@ -486,18 +487,18 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       if (!src) return;
       src.setData(EMPTY);
       if (!slug || !showOcc) return;
-      setOccBusy(true);
+      setOccBusy(true); setOccErr(false);
       worker = new Worker(new URL('../data/sdmOccWorker.ts', import.meta.url), { type: 'module' });
       worker.onmessage = ({ data }: MessageEvent<Blob | string>) => {
         setOccBusy(false);
-        if (typeof data === 'string') return console.warn('GBIF occurrences unavailable', data);
+        if (typeof data === 'string') return (setOccErr(true), console.warn('GBIF occurrences unavailable', data));
         if (mapRef.current === map) { src.setData(blobUrl = URL.createObjectURL(data)); if (occByRef.current === 'value') addMapValues(map, slug); }
       };
-      worker.onerror = (e) => { setOccBusy(false); console.warn('GBIF occurrences unavailable', e.message); };
+      worker.onerror = (e) => { setOccBusy(false); setOccErr(true); console.warn('GBIF occurrences unavailable', e.message); };
       worker.postMessage({ occUrl: sdmOccurrenceUrl(slug), rangeUrl: sdmRangeUrl(slug), maskUrl: new URL(`${import.meta.env.BASE_URL}outside-ca-us.geojson`, location.href).href });
     };
     if (map.getSource(OCC)) apply(); else map.once('load', apply);
-    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); map.off('load', apply); };
+    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); setOccErr(false); map.off('load', apply); };
   }, [slug, showOcc]);
 
   useEffect(() => {
@@ -544,7 +545,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   return (
     <div ref={(el) => { if (el && !open) setOpen({ layers: el.clientWidth >= 600 && el.clientHeight >= 520, legend: el.clientWidth >= 600 }); }} className="@container relative w-full h-full min-h-[480px] overflow-hidden bg-[#e8eae8]">
       <div ref={containerRef} className="w-full h-full" />
-      <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} onMethod={onMethod} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
+      <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} occErr={occErr} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} onMethod={onMethod} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
       <div className="absolute top-3 right-3 @[600px]:right-[15.25rem] z-20 flex flex-col gap-2 items-center">
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
           title={isExpanded ? (lang === 'EN' ? 'Exit expanded view (Esc)' : 'Quitter le mode plein écran (Échap)') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}
@@ -659,7 +660,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
                 <span className="text-center">{lang === 'EN' ? '0.10' : '0,10'}</span>
                 <span className="text-right">{lang === 'EN' ? '0.20+' : '0,20+'}</span>
               </div>
-              <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Model disagreement (SD)' : 'Désaccord entre modèles (ÉT)'}</div>
+              <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Model disagreement (standard deviation)' : 'Désaccord entre modèles (écart type)'}</div>
               <div className="mt-1 text-xs text-gray-600">{lang === 'EN' ? 'Darker: the modelling methods disagree more, so read the map there with more caution. Current period only.' : 'Plus foncé : les méthodes de modélisation divergent davantage; la carte doit donc y être interprétée avec plus de prudence. Période actuelle seulement.'}</div>
             </> : <>
             <div className="h-2 w-40 rounded-sm" style={{ background: CLASSIC ? 'linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)' : `linear-gradient(to right, transparent 10%, ${SUIT_RAMP.map(([lo, r, g, b, a]) => `rgba(${r},${g},${b},${a / 255}) ${lo + 5}%`).join(', ')})` }} />
