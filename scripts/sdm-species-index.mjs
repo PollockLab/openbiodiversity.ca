@@ -125,7 +125,7 @@ try {
   const outOfScope = JSON.parse(await readFile(OUT_OF_SCOPE, 'utf8'));
   // Every species in the run is either listed or left out for one of these reasons
   const flag = new Map(entries.map(([slug, e]) => [slug, viewableOf(e)]));
-  const reason = (slug) => (flag.get(slug) === false ? 'not viewable (Isaac)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : outOfScope[slug]);
+  const reason = (slug) => (flag.get(slug) === false ? 'not viewable (species_index.json)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : outOfScope[slug]);
   const listed = rows.filter((r) => !reason(r.slug));
   await writeFile(OUT, JSON.stringify(listed));
   const tally = (xs) => Object.entries(Object.groupBy(xs, (x) => x)).map(([k, v]) => `${k} ${v.length}`).join(', ');

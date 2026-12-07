@@ -28,8 +28,6 @@ export interface SDMModel {
   commonNameFr?: string;
   taxonGroup: 'Mammal' | 'Bird' | 'Reptile' | 'Amphibian' | 'Plant';
   iucnStatus?: string; // IUCN code (LC, NT, VU, EN, CR, DD)
-  habitatType?: string;
-  habitatTypeFr?: string;
 }
 
 export type ChallengeMetricType = 'Explorer' | 'Taxonomic' | 'VOI';
