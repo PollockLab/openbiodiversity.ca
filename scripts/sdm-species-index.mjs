@@ -112,8 +112,9 @@ try {
     if (ks.length && !got.length) failSpecies++;
     const firstPick = (lang) => got.map((k) => pick(cache[k], lang)).find(Boolean);
     const en = firstPick('eng');
-    if (!en && r.common) kept++;
-    r.common = en ?? r.common;
+    // Isaac's common_name wins; GBIF fills the gaps (it calls Alces alces "Eurasian Elk")
+    if (r.common) kept++;
+    r.common = r.common ?? en;
     // Sentence case like the animal names; a leading backtick is a Hawaiian ʻokina typed as ASCII
     if (r.common) r.common = r.common.replace(/^`/, 'ʻ').replace(/^\p{Ll}/u, (c) => c.toUpperCase());
     const fr = firstPick('fra');
