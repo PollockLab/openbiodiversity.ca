@@ -292,9 +292,9 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       map.addLayer({ id: RANGE, type: 'line', source: RANGE, paint: rangeLinePaint(RANGE_LINE) });
       addExpertLayers(map);
       addProtectedAreasLayer(map);
-      // Mask over the range outline so it stops at the border like the raster; records sit on top and are filtered instead, since the mask would cut circles in half
+      // Sea-coloured band off the Mexican coast that hides raster pixels leaking past the coastline; records sit on top and are filtered instead, since the band would cut circles in half
       map.addSource(MASK, { type: 'geojson', data: `${import.meta.env.BASE_URL}outside-ca-us.geojson` });
-      map.addLayer({ id: MASK, type: 'fill', source: MASK, paint: { 'fill-color': ['match', ['get', 'id'], 'sea', '#d2d7d9', '#fbfaf8'] } });
+      map.addLayer({ id: MASK, type: 'fill', source: MASK, paint: { 'fill-color': '#d2d7d9' } });
       map.addSource(OCC, { type: 'geojson', data: EMPTY });
       map.addSource(NEW, { type: 'geojson', data: EMPTY });
       map.addSource(OBS, { type: 'geojson', data: EMPTY });
