@@ -25,11 +25,11 @@ type Clip = { method?: string; D_km?: number; half_km?: number; zero_km?: number
 
 interface Props {
   slug?: string; lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
-  showOcc: boolean; onToggleOcc: () => void; occBusy: boolean;
+  showOcc: boolean; onToggleOcc: () => void; occBusy: boolean; occErr: boolean;
   showObs: boolean; onToggleObs: () => void; span: Span; onSpanChange: (s: Span) => void; onMethod: () => void; extra?: React.ReactNode;
 }
 
-export default function SdmControls({ slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, showObs, onToggleObs, span, onSpanChange, onMethod, extra }: Props) {
+export default function SdmControls({ slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, occErr, showObs, onToggleObs, span, onSpanChange, onMethod, extra }: Props) {
   // Read once per mount: the explorer remounts when a new link is opened, and switching views must not hide the button
   const [PROTO] = useState(() => window.location.hash.includes('view=categories'));
   const i = lang === 'EN' ? 0 : 1, t = (a: string, b: string) => (i ? b : a);
@@ -83,6 +83,7 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
         {(showObs || cats) && <Timeline from={span[0]} to={span[1]} onChange={onSpanChange} lang={lang} />}
         {/* A different set from the dated observations above: fixed, undated, and not moved by the slider */}
         {checkbox(onToggleOcc, showOcc, t('GBIF records for the model', 'Mentions GBIF pour le modèle'), tip('train', t('The GBIF records gathered for the model, used or not; colour them by use, year, record type, source or precision', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année, leur type, leur source ou leur précision')), occBusy)}
+        {showOcc && occErr && <p role="alert" className="text-xs text-red-700">{t('Could not load GBIF records. Try again later.', 'Impossible de charger les observations GBIF. Réessayez plus tard.')}</p>}
         {extra}
         <details className="min-w-0 text-xs leading-snug text-gray-600">
           <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
