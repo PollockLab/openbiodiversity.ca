@@ -109,7 +109,9 @@ ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
 def warp(path, size, resampling, dtype, tmp):
     out = os.path.join(tmp, "w.bin")
     nodata = "nan" if dtype == np.float32 else "255"
-    subprocess.run(["gdalwarp", "-q", "-overwrite", "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
+    # class ids: read full resolution, the bioregion COGs carry cubic overviews that blend ids along borders
+    ovr = [] if dtype == np.float32 else ["-ovr", "NONE"]
+    subprocess.run(["gdalwarp", "-q", "-overwrite", *ovr, "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
                     "-ts", *map(str, size), "-r", resampling, "-b", "1", "-dstnodata", nodata,
                     "-ot", "Float32" if dtype == np.float32 else "Byte",
                     "--config", "GDAL_NUM_THREADS", "ALL_CPUS", path if path.startswith("/vsicurl") else BASE + path, out], check=True)
