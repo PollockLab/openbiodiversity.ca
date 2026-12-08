@@ -434,7 +434,9 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       if (!live || mapRef.current !== map) return;
       src.setData({ type: 'FeatureCollection', features: fresh?.features ?? [] });
       const own = await ownThreshold(slug);
-      if (live) setZoneStats({ thr: own ?? SUITABLE, own: own === null ? null : own !== undefined, cells, features: fresh?.features ?? [] });
+      // The file did not load: precomputed zones stay on the map, so the legend states the cutoff they were built at
+      const kept = own === null ? await zonesOf(slug, spanKey) : null;
+      if (live) setZoneStats({ thr: own ?? kept?.threshold ?? SUITABLE, own: own === null ? null : own !== undefined, cells, features: fresh?.features ?? [] });
     };
     if (map.getSource(NEW)) apply().catch((e) => console.warn('New GBIF records unavailable', e)); else map.once('load', apply);
     return () => { live = false; map.off('load', apply); };
@@ -604,8 +606,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
               <span>{lang === 'EN' ? 'Out of reach (no colour)' : "Hors d'atteinte (sans couleur)"}</span>
             </div>
             {zoneStats && <div className="mt-1 text-xs text-gray-600">{lang === 'EN'
-              ? `Suitable = a model score of ${zoneStats.thr}% or higher. ${zoneStats.own === null ? '' : zoneStats.own ? '9 in 10 of the records used to train this model score that high.' : 'This is the default threshold: too few records for a species-specific one.'}`
-              : `Favorable\u00a0= score du modèle de ${zoneStats.thr}\u00a0% ou plus. ${zoneStats.own === null ? '' : zoneStats.own ? '9 mentions sur 10 ayant servi à entraîner ce modèle atteignent ce score.' : "C'est le seuil par défaut\u00a0: trop peu de mentions pour un seuil propre à l'espèce."}`}</div>}
+              ? `Suitable = a model score of ${zoneStats.thr}% or higher.${zoneStats.own === null ? '' : zoneStats.own ? ' 9 in 10 of the records used to train this model score that high.' : ' This is the default threshold: too few records for a species-specific one.'}`
+              : `Favorable\u00a0= score du modèle de ${zoneStats.thr}\u00a0% ou plus.${zoneStats.own === null ? '' : zoneStats.own ? ' 9 mentions sur 10 ayant servi à entraîner ce modèle atteignent ce score.' : " C'est le seuil par défaut\u00a0: trop peu de mentions pour un seuil propre à l'espèce."}`}</div>}
             <div className="flex items-center gap-2 mt-1.5 pt-1.5 border-t border-gray-200 text-xs">
               {swatch(RANGE_LINE)}
               <span>{lang === 'EN' ? `${rangeName} range` : `Aire ${rangeName}`}</span>
