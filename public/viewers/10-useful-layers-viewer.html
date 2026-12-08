@@ -152,6 +152,7 @@
     color:var(--text);
   }
   .layer-row:hover{ background:var(--bg-panel-raised); }
+  .layer-row:focus-visible, .sub-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
   .layer-row.disabled{
     cursor:default;
     color:var(--text-dim);
@@ -301,6 +302,19 @@
     line-height:1.4;
   }
 
+  .hover-tip{
+    position:absolute;
+    z-index:1000;
+    pointer-events:none;
+    transform:translate(14px, 14px);
+    background:var(--text);
+    color:#fff;
+    font-size:11.5px;
+    padding:4px 8px;
+    border-radius:6px;
+    white-space:nowrap;
+  }
+
   .legend{
     position:absolute;
     bottom:20px; right:16px;
@@ -440,6 +454,8 @@
       <div class="desc" id="topbarDesc"></div>
     </div>
 
+    <div class="hover-tip" id="hoverTip" hidden></div>
+
     <div class="legend" id="legend" style="display:none;">
       <div class="legend-label" id="legendLabel"></div>
       <div id="legendContinuous">
@@ -505,6 +521,15 @@ const LAYER_DATA = { richness: RICHNESS_LAYERS };
 /* ---------------- Build sidebar ---------------- */
 const layerListEl = document.getElementById("layerList");
 
+/* Rows are divs: make them reachable and operable from the keyboard */
+function asButton(el) {
+  el.tabIndex = 0;
+  el.setAttribute("role", "button");
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
+  });
+}
+
 function buildSidebar() {
 PROJECT_LAYERS.forEach(layer => {
   if (layer.available && !LAYER_DATA[layer.id]) layer.available = false; // layers.json missing
@@ -537,6 +562,7 @@ PROJECT_LAYERS.forEach(layer => {
   }
 
   li.appendChild(row);
+  if (layer.available) asButton(row);
 
   if (layer.expandable && layer.available) {
     const sublist = document.createElement("ul");
@@ -549,6 +575,7 @@ PROJECT_LAYERS.forEach(layer => {
       subRow.className = "sub-row";
       subRow.dataset.key = key;
       subRow.innerHTML = `<span class="sub-dot"></span><span>${data.title}</span>`;
+      asButton(subRow);
       subRow.addEventListener("click", (e) => {
         e.stopPropagation();
         selectLayer(layer, key, subRow);
@@ -632,6 +659,8 @@ function selectLayer(layer, key, rowEl) {
   currentLayerData = data;
   usingHiRes = map.getZoom() >= HI_RES_ZOOM_THRESHOLD;
 
+  /* All layers share one grid: fit once, then keep the view so layers can be compared in place */
+  const first = !currentOverlay;
   if (currentOverlay) {
     map.removeLayer(currentOverlay);
   }
@@ -640,12 +669,15 @@ function selectLayer(layer, key, rowEl) {
     bounds,
     { interactive: false }
   ).addTo(map);
-  map.fitBounds(bounds, { padding: [20, 20] });
+  if (first) map.fitBounds(bounds, { padding: [20, 20] });
+  history.replaceState(null, "", "#" + layer.id + (key ? "/" + key : ""));
+  loadProbe(layer, data);
 
   document.getElementById("emptyState").classList.add("hidden");
   document.getElementById("topbar").style.display = "block";
   document.getElementById("legend").style.display = "block";
-  document.getElementById("topbarEyebrow").textContent = layer.eyebrow;
+  /* the group name only helps above a sub-layer title */
+  document.getElementById("topbarEyebrow").textContent = layer.eyebrow === data.title ? "" : layer.eyebrow;
   document.getElementById("topbarTitle").textContent = data.title;
   document.getElementById("topbarDesc").textContent = layer.desc;
   document.getElementById("legendLabel").textContent = layer.legendTitle || layer.label;
@@ -686,17 +718,59 @@ map.on("zoomend", () => {
   applyTier(tierForZoom(map.getZoom()));
 });
 
-/* Load the rendered layers, then auto-expand + open the first available sub-layer */
+/* ---------------- Class under the cursor ---------------- */
+/* Categorical layers: the overview image is drawn to a canvas, the pixel colour maps back to its class. */
+const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+const hoverTip = document.getElementById("hoverTip");
+let probeClasses = null;
+
+function loadProbe(layer, data) {
+  probeClasses = null;
+  hoverTip.hidden = true;
+  if (!data.classes) return;
+  const img = new Image();
+  img.onload = () => {
+    if (currentLayerData !== data) return; // another layer was picked meanwhile
+    probe.canvas.width = data.w;
+    probe.canvas.height = data.h;
+    probe.drawImage(img, 0, 0, data.w, data.h);
+    const shared = new Set(data.classes.map(c => c.label)).size < data.classes.length;
+    probeClasses = new Map(data.classes.map(c =>
+      [c.color, shared ? `${c.label} · ${layer.label.toLowerCase()} ${c.value}` : c.label]));
+  };
+  img.src = data.src;
+}
+
+map.on("mousemove click", e => {
+  hoverTip.hidden = true;
+  if (!probeClasses) return;
+  const x = Math.floor(e.latlng.lng), y = Math.floor(currentLayerData.h - e.latlng.lat);
+  if (x < 0 || y < 0 || x >= currentLayerData.w || y >= currentLayerData.h) return;
+  const [r, g, b, a] = probe.getImageData(x, y, 1, 1).data;
+  const label = a && probeClasses.get("#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join(""));
+  if (!label) return;
+  hoverTip.textContent = label;
+  hoverTip.style.left = e.containerPoint.x + "px";
+  hoverTip.style.top = e.containerPoint.y + "px";
+  hoverTip.hidden = false;
+});
+map.on("mouseout", () => { hoverTip.hidden = true; });
+
+/* Load the rendered layers, then open the layer named in the URL (#id or #id/key), else the first sub-layer */
 fetch("layers/layers.json").then(r => r.json()).catch(err => {
   console.warn("layers.json not loaded, only embedded layers available", err);
   return {};
 }).then(extra => {
   Object.assign(LAYER_DATA, extra);
   buildSidebar();
-  const firstItem = document.querySelector(".layer-item");
-  firstItem.classList.add("expanded");
-  const firstSub = firstItem.querySelector(".sub-row");
-  if (firstSub) selectLayer(PROJECT_LAYERS[0], firstSub.dataset.key, firstSub);
+  const [id, key] = location.hash.slice(1).split("/");
+  const layer = PROJECT_LAYERS.find(l => l.id === id && l.available) || PROJECT_LAYERS[0];
+  const row = document.querySelector(`.layer-row[data-id="${layer.id}"]`);
+  if (!layer.expandable) return selectLayer(layer, null, row);
+  const item = row.parentElement;
+  item.classList.add("expanded");
+  const sub = [...item.querySelectorAll(".sub-row")].find(s => s.dataset.key === key) || item.querySelector(".sub-row");
+  if (sub) selectLayer(layer, sub.dataset.key, sub);
 });
 </script>
 </body>
