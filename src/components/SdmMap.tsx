@@ -231,7 +231,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const compassRef = useRef<HTMLDivElement>(null);
   // Sections open by default, sized from the map box (not the window, the map is embedded): a narrow map gets a collapsed bottom sheet, a short one only the legend
   const [open, setOpen] = useState<{ layers: boolean; legend: boolean } | null>(null);
-  const [zoneStats, setZoneStats] = useState<{ thr: number; own: boolean; cells: Awaited<ReturnType<typeof fetchCells>>; features: GeoJSON.Feature[] } | null>(null);
+  const [zoneStats, setZoneStats] = useState<{ thr: number; own: boolean | null; cells: Awaited<ReturnType<typeof fetchCells>>; features: GeoJSON.Feature[] } | null>(null);
   // The legend bars describe what is on screen: the map's bounds [west, south, east, north] after each move
   const [box, setBox] = useState<number[] | null>(null);
   const [tipOf, setTipOf] = useState<Category | null>(null);
@@ -434,7 +434,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       if (!live || mapRef.current !== map) return;
       src.setData({ type: 'FeatureCollection', features: fresh?.features ?? [] });
       const own = await ownThreshold(slug);
-      if (live) setZoneStats({ thr: own ?? SUITABLE, own: own != null, cells, features: fresh?.features ?? [] });
+      if (live) setZoneStats({ thr: own ?? SUITABLE, own: own === null ? null : own !== undefined, cells, features: fresh?.features ?? [] });
     };
     if (map.getSource(NEW)) apply().catch((e) => console.warn('New GBIF records unavailable', e)); else map.once('load', apply);
     return () => { live = false; map.off('load', apply); };
@@ -603,10 +603,10 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
               <span className="inline-block w-3 h-3 rounded-sm border border-gray-400" />
               <span>{lang === 'EN' ? 'Out of reach (no colour)' : "Hors d'atteinte (sans couleur)"}</span>
             </div>
-            {zoneStats && <div className="mt-1 pt-1 border-t border-gray-100 text-xs text-gray-600">{lang === 'EN'
-              ? `Suitable means ${zoneStats.thr}% or higher${zoneStats.own ? ': 9 in 10 of the records used to train this model score that high.' : ', the default: this species has too few records for its own cutoff.'}`
-              : `Favorable : ${zoneStats.thr} % ou plus${zoneStats.own ? '. 9 mentions sur 10 ayant servi à entraîner ce modèle atteignent ce score.' : ", la valeur par défaut : trop peu de mentions pour un seuil propre à l'espèce."}`}</div>}
-            <div className="flex items-center gap-2 mt-0.5 text-xs">
+            {zoneStats && <div className="mt-1 text-xs text-gray-600">{lang === 'EN'
+              ? `Suitable = a model score of ${zoneStats.thr}% or higher. ${zoneStats.own === null ? '' : zoneStats.own ? '9 in 10 of the records used to train this model score that high.' : 'This is the default threshold: too few records for a species-specific one.'}`
+              : `Favorable\u00a0= score du modèle de ${zoneStats.thr}\u00a0% ou plus. ${zoneStats.own === null ? '' : zoneStats.own ? '9 mentions sur 10 ayant servi à entraîner ce modèle atteignent ce score.' : "C'est le seuil par défaut\u00a0: trop peu de mentions pour un seuil propre à l'espèce."}`}</div>}
+            <div className="flex items-center gap-2 mt-1.5 pt-1.5 border-t border-gray-200 text-xs">
               {swatch(RANGE_LINE)}
               <span>{lang === 'EN' ? `${rangeName} range` : `Aire ${rangeName}`}</span>
             </div>
