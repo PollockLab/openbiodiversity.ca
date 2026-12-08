@@ -1,0 +1,202 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["numpy", "pillow", "matplotlib"]
+# ///
+"""Render the extra "10 useful layers" rasters to PNGs on the richness grid.
+
+Usage: uv run scripts/render_useful_layers.py [id ...]   (needs gdalwarp on PATH)
+
+Grid (derived from the embedded richness PNGs): the 300 m LAEA grid of the KBA /
+land cover / footprint COGs (UL -2145000,4276000, 18270 x 14980 px) resampled to
+1405 x 1152 (overview) and 2283 x 1872 (hi). Same extent for both, so every layer
+overlays the richness images exactly. Continuous layers use viridis between the
+2nd and 98th percentile of valid pixels, nodata transparent.
+"""
+import colorsys, csv, io, json, os, subprocess, sys, tempfile, urllib.request
+import numpy as np
+from matplotlib import colormaps
+from PIL import Image
+
+BASE = "/vsicurl/https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "viewers", "layers")
+SRS = "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
+TE = (-2145000, -218000, 3336000, 4276000)  # xmin ymin xmax ymax
+SIZES = {"src": (1405, 1152), "srcHi": (2283, 1872)}
+
+ENDEMISM = {"vertebrate": "Vertebrate", "birds": "Birds", "mammals": "Mammals",
+            "amphibians": "Amphibians", "reptiles": "Reptiles", "threatened": "Threatened"}
+ENDEMISM_TITLES = {"vertebrate": "All vertebrates", "birds": "Birds", "mammals": "Mammals",
+                   "amphibians": "Amphibians", "reptiles": "Reptiles", "threatened": "Threatened species"}
+
+# NALCMS 2020 legend. The COG has a colour table but no class names, so names are from the NALCMS spec.
+LC_NAMES = {
+    1: "Temperate or sub-polar needleleaf forest", 2: "Sub-polar taiga needleleaf forest",
+    3: "Tropical or sub-tropical broadleaf evergreen forest", 4: "Tropical or sub-tropical broadleaf deciduous forest",
+    5: "Temperate or sub-polar broadleaf deciduous forest", 6: "Mixed forest",
+    7: "Tropical or sub-tropical shrubland", 8: "Temperate or sub-polar shrubland",
+    9: "Tropical or sub-tropical grassland", 10: "Temperate or sub-polar grassland",
+    11: "Sub-polar or polar shrubland-lichen-moss", 12: "Sub-polar or polar grassland-lichen-moss",
+    13: "Sub-polar or polar barren-lichen-moss", 14: "Wetland", 15: "Cropland", 16: "Barren land",
+    17: "Urban", 18: "Water", 19: "Snow and ice",
+}
+# Tenure COG has a colour table but no names anywhere: fill in here (value -> label).
+TENURE_NAMES = {1: "Water", 2: "Protected", 3: "Indigenous", 4: "Private", 5: "Other", 6: "Public"}
+
+# Biodiversity knowledge index: one raster per taxon group, value = 10 * x_class + y_class (3 x 3 bivariate,
+# class breaks from x_value / y_value in the matching .parquet). x = biodiversity coverage, y = climate coverage.
+BKI = {"all": "All taxa", "animalia": "Animals", "chordata": "Chordates", "aves": "Birds", "mammalia": "Mammals",
+       "amphibia": "Amphibians", "reptilia": "Reptiles", "arthropoda": "Arthropods", "plantae": "Plants",
+       "fungi": "Fungi"}
+# Stevens 3 x 3 bivariate palette, (x_class, y_class) -> rgb
+# Palette from the authors' figure (all taxa, biodiversity and climate coverage).
+_BIV = {(1, 1): "ffffff", (2, 1): "d8a386", (3, 1): "dd6a29", (1, 2): "7ebbd2", (2, 2): "819185",
+        (3, 2): "845e29", (1, 3): "169dd0", (2, 3): "167984", (3, 3): "174f28"}
+BIV_COLORS = {10 * x + y: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for (x, y), h in _BIV.items()}
+BIV_NAMES = {10 * x + y: f"biodiversity {x}, climate {y}" for x, y in _BIV}
+
+# Bioregions: SDM clusters at three levels; lookup CSVs give the dominant official unit per cluster.
+ECO = {"ecozones": "Ecozones", "ecoprovinces": "Ecoprovinces", "ecoregions": "Ecoregions"}
+# National Ecological Framework for Canada, terrestrial ecozone ids
+ECOZONE_NAMES = {1: "Arctic Cordillera", 2: "Northern Arctic", 3: "Southern Arctic", 4: "Taiga Plains",
+                 5: "Taiga Shield", 6: "Boreal Shield", 7: "Atlantic Maritime", 8: "Mixedwood Plains",
+                 9: "Boreal Plains", 10: "Prairies", 11: "Taiga Cordillera", 12: "Boreal Cordillera",
+                 13: "Pacific Maritime", 14: "Montane Cordillera", 15: "Hudson Plains"}
+
+
+def cluster_classes(item):
+    """Names (cluster -> dominant official unit; the viewer groups clusters sharing one) and well-separated colours for an SDM cluster layer."""
+    url = BASE.replace("/vsicurl/", "") + item["lookup"]
+    rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url).read().decode())))
+    lvl = item["level"]
+    names = {}
+    for r in rows:
+        oid = int(float(r[f"main_official_{lvl}_id"]))
+        unit = r.get(f"main_official_{lvl}_name") or (ECOZONE_NAMES.get(oid) if lvl == "ecozone" else None)
+        names[int(r["cluster"])] = unit or f"{lvl.capitalize()} {oid}"
+    # golden-angle hues, three lightness steps so neighbouring ids never share a colour
+    colors = {c: tuple(int(v * 255 + .5) for v in colorsys.hls_to_rgb((c * 0.618034) % 1, (0.45, 0.6, 0.72)[c % 3], 0.55))
+              for c in names}
+    return names, colors
+
+
+# id, key, title, eyebrow, desc, src path, kind, resampling, class names
+ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
+          "path": f"02_endemism/{n}_endemism_sett2_300m.COG.tif", "kind": "continuous", "r": "average"}
+         for k, n in ENDEMISM.items()] + [
+    {"id": "kba", "key": None, "title": "KBA", "path": "03_kba/KBACanada_raster_2026-08-21.tif",
+     "kind": "categorical", "r": "max", "names": {1: "Key Biodiversity Area"}, "colors": {1: (217, 83, 30)}},
+    {"id": "landcover", "key": None, "title": "Land cover", "path": "07_land_cover/CEC_300m.tif",
+     "kind": "categorical", "r": "mode", "names": LC_NAMES, "skip": [0]},
+    {"id": "footprint", "key": None, "title": "Human footprint", "path": "08_human_footprint/human_footprint_300m.tif",
+     "kind": "continuous", "r": "average"},
+    {"id": "tenure", "key": None, "title": "Land tenure protection",
+     "path": "10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif",
+     "kind": "categorical", "r": "mode", "names": TENURE_NAMES},
+    # No total raster exists, so total = soil (1 m) + forest, kg/m2 (band 1; band 2 is uncertainty).
+    {"id": "carbon", "key": None, "title": "Carbon", "kind": "continuous", "r": "average",
+     "paths": ["09_carbon/soil_carbon_300m.tif", "09_carbon/forest_carbon_300m.tif"]},
+    {"id": "connectivity", "key": None, "title": "Connectivity", "kind": "continuous", "r": "average",
+     "path": "04_connectivity/connectivity_current_density_300m.tif"},
+] + [{"id": "bki", "key": k, "title": t, "path": f"05_biodiversity_knowledge_index/{k}.tif",
+      "kind": "categorical", "r": "mode", "names": BIV_NAMES, "colors": BIV_COLORS, "bivariate": True}
+     for k, t in BKI.items()] + [
+    {"id": "ecoregions", "key": k, "title": t, "path": f"06_ecoregions/{k}_SDM_300m.tif",
+     "kind": "categorical", "r": "mode", "lookup": f"06_ecoregions/{k}_SDM_lookup.csv", "level": k[:-1]}
+    for k, t in ECO.items()
+]
+
+
+def warp(path, size, resampling, dtype, tmp):
+    out = os.path.join(tmp, "w.bin")
+    nodata = "nan" if dtype == np.float32 else "255"
+    # class ids: read full resolution, the bioregion COGs carry cubic overviews that blend ids along borders
+    ovr = [] if dtype == np.float32 else ["-ovr", "NONE"]
+    subprocess.run(["gdalwarp", "-q", "-overwrite", *ovr, "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
+                    "-ts", *map(str, size), "-r", resampling, "-b", "1", "-dstnodata", nodata,
+                    "-ot", "Float32" if dtype == np.float32 else "Byte",
+                    "--config", "GDAL_NUM_THREADS", "ALL_CPUS", path if path.startswith("/vsicurl") else BASE + path, out], check=True)
+    return np.fromfile(out, dtype=dtype).reshape(size[1], size[0])
+
+
+def palette_png(idx, palette, path):
+    """idx: uint8 array, 255 = transparent. palette: list of (r,g,b) for 0..254."""
+    im = Image.fromarray(idx, "P")
+    flat = [c for rgb in palette for c in rgb]
+    im.putpalette(flat + [0] * (768 - len(flat)))
+    im.save(path, optimize=True, transparency=255)
+
+
+def ct_colors(path):
+    """Colour table of a paletted COG as {value: (r,g,b)}."""
+    info = json.loads(subprocess.run(["gdalinfo", "-json", BASE + path], check=True, capture_output=True, text=True).stdout)
+    return {i: tuple(e[:3]) for i, e in enumerate(info["bands"][0]["colorTable"]["entries"])}
+
+
+def render(item, out_dir):
+    name = item["id"] + (f"_{item['key']}" if item["key"] else "")
+    entry = {"title": item["title"], "w": SIZES["src"][0], "h": SIZES["src"][1]}
+    with tempfile.TemporaryDirectory() as tmp:
+        for tier, size in SIZES.items():
+            fn = f"{name}{'_hi' if tier == 'srcHi' else ''}.png"
+            if item["kind"] == "continuous":
+                layers = [warp(q, size, item["r"], np.float32, tmp) for q in item.get("paths", [item.get("path")])]
+                a = layers[0]
+                for b in layers[1:]:  # sum; nodata in either raster counts as 0 where the other is valid
+                    a = np.where(np.isfinite(a) | np.isfinite(b), np.nan_to_num(a) + np.nan_to_num(b), np.nan)
+                valid = np.isfinite(a)
+                if tier == "src":  # same vmin/vmax for both tiers
+                    v = a[valid]
+                    lo, hi = (float(x) for x in np.percentile(v, [2, 98]))
+                    if hi <= lo:
+                        lo, hi = float(v.min()), float(v.max())
+                    # 3 significant figures: endemism values are tiny
+                    entry.update(vmin=float(f"{lo:.3g}"), vmax=float(f"{hi:.3g}"))
+                lut = [tuple(int(c * 255 + .5) for c in colormaps["viridis"](i / 254)[:3]) for i in range(255)]
+                t = np.clip((np.nan_to_num(a) - entry["vmin"]) / (entry["vmax"] - entry["vmin"]), 0, 1)
+                idx = np.where(valid, np.round(t * 254), 255).astype(np.uint8)
+                palette_png(idx, lut, os.path.join(out_dir, fn))
+            else:
+                if "lookup" in item and "colors" not in item:
+                    item["names"], item["colors"] = cluster_classes(item)
+                a = warp(item["path"], size, item["r"], np.uint8, tmp)
+                if item["kind"] == "categorical" and "colors" in item:
+                    cols = {**{i: (0, 0, 0) for i in range(256)}, **item["colors"]}
+                else:
+                    cols = ct_colors(item["path"])
+                hide = (a == 255) | np.isin(a, item.get("skip", []))
+                if "colors" in item:  # single-class layers: anything but the class is background
+                    hide |= ~np.isin(a, list(item["colors"]))
+                # palette index = class value; 255 stays transparent
+                palette_png(np.where(hide, 255, a).astype(np.uint8), [cols[i] for i in range(255)], os.path.join(out_dir, fn))
+                if tier == "src":
+                    present = sorted(int(x) for x in np.unique(a[~hide]))
+                    names = item.get("names", {})
+                    entry["classes"] = [{"value": v, "label": names.get(v, f"Class {v}"), "named": v in names,
+                                         "color": "#%02x%02x%02x" % cols[v]} for v in present]
+            entry[tier] = "layers/" + fn
+    if item.get("bivariate"):
+        entry["bivariate"] = True
+    return entry
+
+
+def main():
+    out_dir = os.path.normpath(OUT)
+    os.makedirs(out_dir, exist_ok=True)
+    only = set(sys.argv[1:])
+    meta_path = os.path.join(out_dir, "layers.json")
+    meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+    for item in ITEMS:
+        if only and item["id"] not in only:
+            continue
+        e = render(item, out_dir)
+        if item["key"]:
+            meta.setdefault(item["id"], {})[item["key"]] = e
+        else:
+            meta[item["id"]] = e
+        print("done", item["id"], item["key"] or "", {k: v for k, v in e.items() if k in ("vmin", "vmax")}, flush=True)
+    with open(meta_path, "w") as f:
+        json.dump(meta, f, indent=1)
+
+
+if __name__ == "__main__":
+    main()

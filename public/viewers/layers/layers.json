@@ -1,0 +1,2391 @@
+{
+ "endemism": {
+  "vertebrate": {
+   "title": "All vertebrates",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 9.36e-06,
+   "vmax": 5.83e-05,
+   "src": "layers/endemism_vertebrate.png",
+   "srcHi": "layers/endemism_vertebrate_hi.png"
+  },
+  "birds": {
+   "title": "Birds",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 6.88e-06,
+   "vmax": 3.63e-05,
+   "src": "layers/endemism_birds.png",
+   "srcHi": "layers/endemism_birds_hi.png"
+  },
+  "mammals": {
+   "title": "Mammals",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 2.08e-06,
+   "vmax": 1.62e-05,
+   "src": "layers/endemism_mammals.png",
+   "srcHi": "layers/endemism_mammals_hi.png"
+  },
+  "amphibians": {
+   "title": "Amphibians",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 0.0,
+   "vmax": 6.34e-06,
+   "src": "layers/endemism_amphibians.png",
+   "srcHi": "layers/endemism_amphibians_hi.png"
+  },
+  "reptiles": {
+   "title": "Reptiles",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 9.08e-09,
+   "vmax": 3.74e-06,
+   "src": "layers/endemism_reptiles.png",
+   "srcHi": "layers/endemism_reptiles_hi.png"
+  },
+  "threatened": {
+   "title": "Threatened species",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 7.77e-07,
+   "vmax": 5.94e-06,
+   "src": "layers/endemism_threatened.png",
+   "srcHi": "layers/endemism_threatened_hi.png"
+  }
+ },
+ "kba": {
+  "title": "KBA",
+  "w": 1405,
+  "h": 1152,
+  "classes": [
+   {
+    "value": 1,
+    "label": "Key Biodiversity Area",
+    "named": true,
+    "color": "#d9531e"
+   }
+  ],
+  "src": "layers/kba.png",
+  "srcHi": "layers/kba_hi.png"
+ },
+ "landcover": {
+  "title": "Land cover",
+  "w": 1405,
+  "h": 1152,
+  "classes": [
+   {
+    "value": 1,
+    "label": "Temperate or sub-polar needleleaf forest",
+    "named": true,
+    "color": "#003d00"
+   },
+   {
+    "value": 2,
+    "label": "Sub-polar taiga needleleaf forest",
+    "named": true,
+    "color": "#949c70"
+   },
+   {
+    "value": 5,
+    "label": "Temperate or sub-polar broadleaf deciduous forest",
+    "named": true,
+    "color": "#148c3d"
+   },
+   {
+    "value": 6,
+    "label": "Mixed forest",
+    "named": true,
+    "color": "#5c752b"
+   },
+   {
+    "value": 8,
+    "label": "Temperate or sub-polar shrubland",
+    "named": true,
+    "color": "#b38a33"
+   },
+   {
+    "value": 10,
+    "label": "Temperate or sub-polar grassland",
+    "named": true,
+    "color": "#e1cf8a"
+   },
+   {
+    "value": 11,
+    "label": "Sub-polar or polar shrubland-lichen-moss",
+    "named": true,
+    "color": "#9c7554"
+   },
+   {
+    "value": 12,
+    "label": "Sub-polar or polar grassland-lichen-moss",
+    "named": true,
+    "color": "#bad48f"
+   },
+   {
+    "value": 13,
+    "label": "Sub-polar or polar barren-lichen-moss",
+    "named": true,
+    "color": "#408a70"
+   },
+   {
+    "value": 14,
+    "label": "Wetland",
+    "named": true,
+    "color": "#6ba38a"
+   },
+   {
+    "value": 15,
+    "label": "Cropland",
+    "named": true,
+    "color": "#e6ae66"
+   },
+   {
+    "value": 16,
+    "label": "Barren land",
+    "named": true,
+    "color": "#a8abae"
+   },
+   {
+    "value": 17,
+    "label": "Urban",
+    "named": true,
+    "color": "#dc2126"
+   },
+   {
+    "value": 18,
+    "label": "Water",
+    "named": true,
+    "color": "#4c70a3"
+   },
+   {
+    "value": 19,
+    "label": "Snow and ice",
+    "named": true,
+    "color": "#fffaff"
+   }
+  ],
+  "src": "layers/landcover.png",
+  "srcHi": "layers/landcover_hi.png"
+ },
+ "footprint": {
+  "title": "Human footprint",
+  "w": 1405,
+  "h": 1152,
+  "vmin": 0.0,
+  "vmax": 13.5,
+  "src": "layers/footprint.png",
+  "srcHi": "layers/footprint_hi.png"
+ },
+ "tenure": {
+  "title": "Land tenure protection",
+  "w": 1405,
+  "h": 1152,
+  "classes": [
+   {
+    "value": 1,
+    "label": "Water",
+    "named": true,
+    "color": "#4575b4"
+   },
+   {
+    "value": 2,
+    "label": "Protected",
+    "named": true,
+    "color": "#2a9d5b"
+   },
+   {
+    "value": 3,
+    "label": "Indigenous",
+    "named": true,
+    "color": "#d98c3f"
+   },
+   {
+    "value": 4,
+    "label": "Private",
+    "named": true,
+    "color": "#8c8c8c"
+   },
+   {
+    "value": 5,
+    "label": "Other",
+    "named": true,
+    "color": "#8e5a9e"
+   },
+   {
+    "value": 6,
+    "label": "Public",
+    "named": true,
+    "color": "#d8c58a"
+   }
+  ],
+  "src": "layers/tenure.png",
+  "srcHi": "layers/tenure_hi.png"
+ },
+ "carbon": {
+  "title": "Carbon",
+  "w": 1405,
+  "h": 1152,
+  "vmin": 8.11,
+  "vmax": 155.0,
+  "src": "layers/carbon.png",
+  "srcHi": "layers/carbon_hi.png"
+ },
+ "connectivity": {
+  "title": "Connectivity",
+  "w": 1405,
+  "h": 1152,
+  "vmin": 0.0639,
+  "vmax": 5.86,
+  "src": "layers/connectivity.png",
+  "srcHi": "layers/connectivity_hi.png"
+ },
+ "bki": {
+  "all": {
+   "title": "All taxa",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 21,
+     "label": "biodiversity 2, climate 1",
+     "named": true,
+     "color": "#d8a386"
+    },
+    {
+     "value": 22,
+     "label": "biodiversity 2, climate 2",
+     "named": true,
+     "color": "#819185"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_all.png",
+   "srcHi": "layers/bki_all_hi.png",
+   "bivariate": true
+  },
+  "animalia": {
+   "title": "Animals",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 21,
+     "label": "biodiversity 2, climate 1",
+     "named": true,
+     "color": "#d8a386"
+    },
+    {
+     "value": 22,
+     "label": "biodiversity 2, climate 2",
+     "named": true,
+     "color": "#819185"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_animalia.png",
+   "srcHi": "layers/bki_animalia_hi.png",
+   "bivariate": true
+  },
+  "chordata": {
+   "title": "Chordates",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 21,
+     "label": "biodiversity 2, climate 1",
+     "named": true,
+     "color": "#d8a386"
+    },
+    {
+     "value": 22,
+     "label": "biodiversity 2, climate 2",
+     "named": true,
+     "color": "#819185"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_chordata.png",
+   "srcHi": "layers/bki_chordata_hi.png",
+   "bivariate": true
+  },
+  "aves": {
+   "title": "Birds",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 21,
+     "label": "biodiversity 2, climate 1",
+     "named": true,
+     "color": "#d8a386"
+    },
+    {
+     "value": 22,
+     "label": "biodiversity 2, climate 2",
+     "named": true,
+     "color": "#819185"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_aves.png",
+   "srcHi": "layers/bki_aves_hi.png",
+   "bivariate": true
+  },
+  "mammalia": {
+   "title": "Mammals",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_mammalia.png",
+   "srcHi": "layers/bki_mammalia_hi.png",
+   "bivariate": true
+  },
+  "amphibia": {
+   "title": "Amphibians",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_amphibia.png",
+   "srcHi": "layers/bki_amphibia_hi.png",
+   "bivariate": true
+  },
+  "reptilia": {
+   "title": "Reptiles",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_reptilia.png",
+   "srcHi": "layers/bki_reptilia_hi.png",
+   "bivariate": true
+  },
+  "arthropoda": {
+   "title": "Arthropods",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_arthropoda.png",
+   "srcHi": "layers/bki_arthropoda_hi.png",
+   "bivariate": true
+  },
+  "plantae": {
+   "title": "Plants",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 21,
+     "label": "biodiversity 2, climate 1",
+     "named": true,
+     "color": "#d8a386"
+    },
+    {
+     "value": 22,
+     "label": "biodiversity 2, climate 2",
+     "named": true,
+     "color": "#819185"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 31,
+     "label": "biodiversity 3, climate 1",
+     "named": true,
+     "color": "#dd6a29"
+    },
+    {
+     "value": 32,
+     "label": "biodiversity 3, climate 2",
+     "named": true,
+     "color": "#845e29"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_plantae.png",
+   "srcHi": "layers/bki_plantae_hi.png",
+   "bivariate": true
+  },
+  "fungi": {
+   "title": "Fungi",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 11,
+     "label": "biodiversity 1, climate 1",
+     "named": true,
+     "color": "#ffffff"
+    },
+    {
+     "value": 12,
+     "label": "biodiversity 1, climate 2",
+     "named": true,
+     "color": "#7ebbd2"
+    },
+    {
+     "value": 13,
+     "label": "biodiversity 1, climate 3",
+     "named": true,
+     "color": "#169dd0"
+    },
+    {
+     "value": 23,
+     "label": "biodiversity 2, climate 3",
+     "named": true,
+     "color": "#167984"
+    },
+    {
+     "value": 33,
+     "label": "biodiversity 3, climate 3",
+     "named": true,
+     "color": "#174f28"
+    }
+   ],
+   "src": "layers/bki_fungi.png",
+   "srcHi": "layers/bki_fungi_hi.png",
+   "bivariate": true
+  }
+ },
+ "ecoregions": {
+  "ecozones": {
+   "title": "Ecozones",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 1,
+     "label": "Northern Arctic",
+     "named": true,
+     "color": "#6182d1"
+    },
+    {
+     "value": 2,
+     "label": "Northern Arctic",
+     "named": true,
+     "color": "#bedf90"
+    },
+    {
+     "value": 3,
+     "label": "Southern Arctic",
+     "named": true,
+     "color": "#b234a2"
+    },
+    {
+     "value": 4,
+     "label": "Boreal Cordillera",
+     "named": true,
+     "color": "#61d1be"
+    },
+    {
+     "value": 5,
+     "label": "Taiga Shield",
+     "named": true,
+     "color": "#dfbb90"
+    },
+    {
+     "value": 6,
+     "label": "Northern Arctic",
+     "named": true,
+     "color": "#5334b2"
+    },
+    {
+     "value": 7,
+     "label": "Boreal Plains",
+     "named": true,
+     "color": "#66d161"
+    },
+    {
+     "value": 8,
+     "label": "Taiga Shield",
+     "named": true,
+     "color": "#df90ab"
+    },
+    {
+     "value": 9,
+     "label": "Montane Cordillera",
+     "named": true,
+     "color": "#3483b2"
+    },
+    {
+     "value": 10,
+     "label": "Pacific Maritime",
+     "named": true,
+     "color": "#c8d161"
+    },
+    {
+     "value": 11,
+     "label": "Boreal Shield",
+     "named": true,
+     "color": "#ce90df"
+    },
+    {
+     "value": 12,
+     "label": "Hudson Plains",
+     "named": true,
+     "color": "#34b273"
+    },
+    {
+     "value": 13,
+     "label": "Prairies",
+     "named": true,
+     "color": "#d17861"
+    },
+    {
+     "value": 14,
+     "label": "Boreal Shield",
+     "named": true,
+     "color": "#9097df"
+    },
+    {
+     "value": 15,
+     "label": "Boreal Shield",
+     "named": true,
+     "color": "#63b234"
+    }
+   ],
+   "src": "layers/ecoregions_ecozones.png",
+   "srcHi": "layers/ecoregions_ecozones_hi.png"
+  },
+  "ecoprovinces": {
+   "title": "Ecoprovinces",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 1,
+     "label": "Ecoprovince 2",
+     "named": true,
+     "color": "#6182d1"
+    },
+    {
+     "value": 2,
+     "label": "Ecoprovince 2",
+     "named": true,
+     "color": "#bedf90"
+    },
+    {
+     "value": 3,
+     "label": "Ecoprovince 2",
+     "named": true,
+     "color": "#b234a2"
+    },
+    {
+     "value": 4,
+     "label": "Ecoprovince 2",
+     "named": true,
+     "color": "#61d1be"
+    },
+    {
+     "value": 5,
+     "label": "Ecoprovince 2",
+     "named": true,
+     "color": "#dfbb90"
+    },
+    {
+     "value": 6,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#5334b2"
+    },
+    {
+     "value": 7,
+     "label": "Ecoprovince 2",
+     "named": true,
+     "color": "#66d161"
+    },
+    {
+     "value": 8,
+     "label": "Ecoprovince 11",
+     "named": true,
+     "color": "#df90ab"
+    },
+    {
+     "value": 9,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#3483b2"
+    },
+    {
+     "value": 10,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#c8d161"
+    },
+    {
+     "value": 11,
+     "label": "Ecoprovince 12",
+     "named": true,
+     "color": "#ce90df"
+    },
+    {
+     "value": 12,
+     "label": "Ecoprovince 4",
+     "named": true,
+     "color": "#34b273"
+    },
+    {
+     "value": 13,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#d17861"
+    },
+    {
+     "value": 14,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#9097df"
+    },
+    {
+     "value": 15,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#63b234"
+    },
+    {
+     "value": 16,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#d161ac"
+    },
+    {
+     "value": 17,
+     "label": "Ecoprovince 13",
+     "named": true,
+     "color": "#90dcdf"
+    },
+    {
+     "value": 18,
+     "label": "Ecoprovince 4",
+     "named": true,
+     "color": "#b29234"
+    },
+    {
+     "value": 19,
+     "label": "Ecoprovince 12",
+     "named": true,
+     "color": "#9461d1"
+    },
+    {
+     "value": 20,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#90df9d"
+    },
+    {
+     "value": 21,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#b23444"
+    },
+    {
+     "value": 22,
+     "label": "Ecoprovince 9",
+     "named": true,
+     "color": "#6190d1"
+    },
+    {
+     "value": 23,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#c8df90"
+    },
+    {
+     "value": 24,
+     "label": "Ecoprovince 3",
+     "named": true,
+     "color": "#b134b2"
+    },
+    {
+     "value": 25,
+     "label": "Ecoprovince 14",
+     "named": true,
+     "color": "#61d1b0"
+    },
+    {
+     "value": 26,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#dfb190"
+    },
+    {
+     "value": 27,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#4334b2"
+    },
+    {
+     "value": 28,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#74d161"
+    },
+    {
+     "value": 29,
+     "label": "Ecoprovince 13",
+     "named": true,
+     "color": "#df90b5"
+    },
+    {
+     "value": 30,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#3493b2"
+    },
+    {
+     "value": 31,
+     "label": "Ecoprovince 13",
+     "named": true,
+     "color": "#d1cc61"
+    },
+    {
+     "value": 32,
+     "label": "Ecoprovince 5",
+     "named": true,
+     "color": "#c490df"
+    },
+    {
+     "value": 33,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#34b262"
+    },
+    {
+     "value": 34,
+     "label": "Ecoprovince 9",
+     "named": true,
+     "color": "#d16a61"
+    },
+    {
+     "value": 35,
+     "label": "Ecoprovince 15",
+     "named": true,
+     "color": "#90a1df"
+    },
+    {
+     "value": 36,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#73b234"
+    },
+    {
+     "value": 37,
+     "label": "Ecoprovince 14",
+     "named": true,
+     "color": "#d161ba"
+    },
+    {
+     "value": 38,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#90dfd8"
+    },
+    {
+     "value": 39,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#b28234"
+    },
+    {
+     "value": 40,
+     "label": "Ecoprovince 13",
+     "named": true,
+     "color": "#8661d1"
+    },
+    {
+     "value": 41,
+     "label": "Ecoprovince 10",
+     "named": true,
+     "color": "#90df93"
+    },
+    {
+     "value": 42,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#b23454"
+    },
+    {
+     "value": 43,
+     "label": "Ecoprovince 15",
+     "named": true,
+     "color": "#619ed1"
+    },
+    {
+     "value": 44,
+     "label": "Ecoprovince 9",
+     "named": true,
+     "color": "#d2df90"
+    },
+    {
+     "value": 45,
+     "label": "Ecoprovince 10",
+     "named": true,
+     "color": "#a134b2"
+    },
+    {
+     "value": 46,
+     "label": "Ecoprovince 7",
+     "named": true,
+     "color": "#61d1a2"
+    },
+    {
+     "value": 47,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#dfa790"
+    },
+    {
+     "value": 48,
+     "label": "Ecoprovince 7",
+     "named": true,
+     "color": "#3434b2"
+    },
+    {
+     "value": 49,
+     "label": "Ecoprovince 6",
+     "named": true,
+     "color": "#82d161"
+    },
+    {
+     "value": 50,
+     "label": "Ecoprovince 7",
+     "named": true,
+     "color": "#df90bf"
+    },
+    {
+     "value": 51,
+     "label": "Ecoprovince 7",
+     "named": true,
+     "color": "#34a3b2"
+    },
+    {
+     "value": 52,
+     "label": "Ecoprovince 7",
+     "named": true,
+     "color": "#d1be61"
+    },
+    {
+     "value": 53,
+     "label": "Ecoprovince 8",
+     "named": true,
+     "color": "#ba90df"
+    }
+   ],
+   "src": "layers/ecoregions_ecoprovinces.png",
+   "srcHi": "layers/ecoregions_ecoprovinces_hi.png"
+  },
+  "ecoregions": {
+   "title": "Ecoregions",
+   "w": 1405,
+   "h": 1152,
+   "classes": [
+    {
+     "value": 1,
+     "label": "Eureka Hills",
+     "named": true,
+     "color": "#6182d1"
+    },
+    {
+     "value": 2,
+     "label": "Eureka Hills",
+     "named": true,
+     "color": "#bedf90"
+    },
+    {
+     "value": 3,
+     "label": "Ellesmere and Devon Island Ice Caps",
+     "named": true,
+     "color": "#b234a2"
+    },
+    {
+     "value": 4,
+     "label": "Ellesmere Mountains",
+     "named": true,
+     "color": "#61d1be"
+    },
+    {
+     "value": 5,
+     "label": "Sverdrup Islands Lowland",
+     "named": true,
+     "color": "#dfbb90"
+    },
+    {
+     "value": 6,
+     "label": "Sverdrup Islands Lowland",
+     "named": true,
+     "color": "#5334b2"
+    },
+    {
+     "value": 7,
+     "label": "Lancaster Plateau",
+     "named": true,
+     "color": "#66d161"
+    },
+    {
+     "value": 8,
+     "label": "Parry Islands Plateau",
+     "named": true,
+     "color": "#df90ab"
+    },
+    {
+     "value": 9,
+     "label": "Victoria Islands Lowland",
+     "named": true,
+     "color": "#3483b2"
+    },
+    {
+     "value": 10,
+     "label": "Parry Islands Plateau",
+     "named": true,
+     "color": "#c8d161"
+    },
+    {
+     "value": 11,
+     "label": "Lancaster Plateau",
+     "named": true,
+     "color": "#ce90df"
+    },
+    {
+     "value": 12,
+     "label": "British-Richardson Mountains",
+     "named": true,
+     "color": "#34b273"
+    },
+    {
+     "value": 13,
+     "label": "Amundsen Gulf Lowlands",
+     "named": true,
+     "color": "#d17861"
+    },
+    {
+     "value": 14,
+     "label": "Victoria Islands Lowland",
+     "named": true,
+     "color": "#9097df"
+    },
+    {
+     "value": 15,
+     "label": "Old Crow Basin",
+     "named": true,
+     "color": "#63b234"
+    },
+    {
+     "value": 16,
+     "label": "Tuktoyaktuk Coastal Plain",
+     "named": true,
+     "color": "#d161ac"
+    },
+    {
+     "value": 17,
+     "label": "Melville Peninsula Plateau",
+     "named": true,
+     "color": "#90dcdf"
+    },
+    {
+     "value": 18,
+     "label": "Anderson River Plain",
+     "named": true,
+     "color": "#b29234"
+    },
+    {
+     "value": 19,
+     "label": "Baffin Mountains",
+     "named": true,
+     "color": "#9461d1"
+    },
+    {
+     "value": 20,
+     "label": "Peel River Plateau",
+     "named": true,
+     "color": "#90df9d"
+    },
+    {
+     "value": 21,
+     "label": "Great Bear Lake Plain",
+     "named": true,
+     "color": "#b23444"
+    },
+    {
+     "value": 22,
+     "label": "Dease Arm Plain",
+     "named": true,
+     "color": "#6190d1"
+    },
+    {
+     "value": 23,
+     "label": "Coronation Hills",
+     "named": true,
+     "color": "#c8df90"
+    },
+    {
+     "value": 24,
+     "label": "Victoria Islands Lowland",
+     "named": true,
+     "color": "#b134b2"
+    },
+    {
+     "value": 25,
+     "label": "North Ogilvie Mountains",
+     "named": true,
+     "color": "#61d1b0"
+    },
+    {
+     "value": 26,
+     "label": "Victoria Islands Lowland",
+     "named": true,
+     "color": "#dfb190"
+    },
+    {
+     "value": 27,
+     "label": "Boothia Peninsula Plateau",
+     "named": true,
+     "color": "#4334b2"
+    },
+    {
+     "value": 28,
+     "label": "Klondike Plateau",
+     "named": true,
+     "color": "#74d161"
+    },
+    {
+     "value": 29,
+     "label": "Fort MacPherson Plain",
+     "named": true,
+     "color": "#df90b5"
+    },
+    {
+     "value": 30,
+     "label": "Amundsen Gulf Lowlands",
+     "named": true,
+     "color": "#3493b2"
+    },
+    {
+     "value": 31,
+     "label": "Foxe Basin Plain",
+     "named": true,
+     "color": "#d1cc61"
+    },
+    {
+     "value": 32,
+     "label": "Baffin Island Uplands",
+     "named": true,
+     "color": "#c490df"
+    },
+    {
+     "value": 33,
+     "label": "Baffin Mountains",
+     "named": true,
+     "color": "#34b262"
+    },
+    {
+     "value": 34,
+     "label": "Foxe Basin Plain",
+     "named": true,
+     "color": "#d16a61"
+    },
+    {
+     "value": 35,
+     "label": "Takijuq Lake Upland",
+     "named": true,
+     "color": "#90a1df"
+    },
+    {
+     "value": 36,
+     "label": "Mackenzie Mountains",
+     "named": true,
+     "color": "#73b234"
+    },
+    {
+     "value": 37,
+     "label": "Hall Peninsula Upland",
+     "named": true,
+     "color": "#d161ba"
+    },
+    {
+     "value": 38,
+     "label": "Selwyn Mountains",
+     "named": true,
+     "color": "#90dfd8"
+    },
+    {
+     "value": 39,
+     "label": "Norman Range",
+     "named": true,
+     "color": "#b28234"
+    },
+    {
+     "value": 40,
+     "label": "Wager Bay Plateau",
+     "named": true,
+     "color": "#8661d1"
+    },
+    {
+     "value": 41,
+     "label": "Great Bear Lake Plain",
+     "named": true,
+     "color": "#90df93"
+    },
+    {
+     "value": 42,
+     "label": "Pangnirtung Upland",
+     "named": true,
+     "color": "#b23454"
+    },
+    {
+     "value": 43,
+     "label": "St. Elias Mountains",
+     "named": true,
+     "color": "#619ed1"
+    },
+    {
+     "value": 44,
+     "label": "Yukon Southern Lakes",
+     "named": true,
+     "color": "#d2df90"
+    },
+    {
+     "value": 45,
+     "label": "Garry Lake Lowland",
+     "named": true,
+     "color": "#a134b2"
+    },
+    {
+     "value": 46,
+     "label": "St. Elias Mountains",
+     "named": true,
+     "color": "#61d1a2"
+    },
+    {
+     "value": 47,
+     "label": "Pelly Mountains",
+     "named": true,
+     "color": "#dfa790"
+    },
+    {
+     "value": 48,
+     "label": "Coppermine River Upland",
+     "named": true,
+     "color": "#3434b2"
+    },
+    {
+     "value": 49,
+     "label": "Wager Bay Plateau",
+     "named": true,
+     "color": "#82d161"
+    },
+    {
+     "value": 50,
+     "label": "Wager Bay Plateau",
+     "named": true,
+     "color": "#df90bf"
+    },
+    {
+     "value": 51,
+     "label": "Meta Incognita Peninsula",
+     "named": true,
+     "color": "#34a3b2"
+    },
+    {
+     "value": 52,
+     "label": "Norman Range",
+     "named": true,
+     "color": "#d1be61"
+    },
+    {
+     "value": 53,
+     "label": "Coppermine River Upland",
+     "named": true,
+     "color": "#ba90df"
+    },
+    {
+     "value": 54,
+     "label": "Takijuq Lake Upland",
+     "named": true,
+     "color": "#34b252"
+    },
+    {
+     "value": 55,
+     "label": "Meta Incognita Peninsula",
+     "named": true,
+     "color": "#d16166"
+    },
+    {
+     "value": 56,
+     "label": "Takijuq Lake Upland",
+     "named": true,
+     "color": "#90abdf"
+    },
+    {
+     "value": 57,
+     "label": "Coppermine River Upland",
+     "named": true,
+     "color": "#83b234"
+    },
+    {
+     "value": 58,
+     "label": "Northern Coastal Mountains",
+     "named": true,
+     "color": "#d161c9"
+    },
+    {
+     "value": 59,
+     "label": "Nahanni Plateau",
+     "named": true,
+     "color": "#90dfce"
+    },
+    {
+     "value": 60,
+     "label": "Hay River Lowland",
+     "named": true,
+     "color": "#b27234"
+    },
+    {
+     "value": 61,
+     "label": "Southampton Island Plain",
+     "named": true,
+     "color": "#7761d1"
+    },
+    {
+     "value": 62,
+     "label": "Northern Ungava Peninsula",
+     "named": true,
+     "color": "#98df90"
+    },
+    {
+     "value": 63,
+     "label": "Torngat Mountains",
+     "named": true,
+     "color": "#b23464"
+    },
+    {
+     "value": 64,
+     "label": "Boreal Mountains and Plateaus",
+     "named": true,
+     "color": "#61add1"
+    },
+    {
+     "value": 65,
+     "label": "Liard Basin",
+     "named": true,
+     "color": "#dcdf90"
+    },
+    {
+     "value": 66,
+     "label": "Tazin Lake Upland",
+     "named": true,
+     "color": "#9134b2"
+    },
+    {
+     "value": 67,
+     "label": "Wager Bay Plateau",
+     "named": true,
+     "color": "#61d193"
+    },
+    {
+     "value": 68,
+     "label": "Central Ungava Peninsula",
+     "named": true,
+     "color": "#df9d90"
+    },
+    {
+     "value": 69,
+     "label": "Tazin Lake Upland",
+     "named": true,
+     "color": "#3445b2"
+    },
+    {
+     "value": 70,
+     "label": "Maguse River Upland",
+     "named": true,
+     "color": "#91d161"
+    },
+    {
+     "value": 71,
+     "label": "Northern Ungava Peninsula",
+     "named": true,
+     "color": "#df90c9"
+    },
+    {
+     "value": 72,
+     "label": "Northern Alberta Uplands",
+     "named": true,
+     "color": "#34b2b1"
+    },
+    {
+     "value": 73,
+     "label": "Kazan River Upland",
+     "named": true,
+     "color": "#d1af61"
+    },
+    {
+     "value": 74,
+     "label": "Torngat Mountains",
+     "named": true,
+     "color": "#b090df"
+    },
+    {
+     "value": 75,
+     "label": "Tazin Lake Upland",
+     "named": true,
+     "color": "#34b242"
+    },
+    {
+     "value": 76,
+     "label": "Selwyn Lake Upland",
+     "named": true,
+     "color": "#d16175"
+    },
+    {
+     "value": 77,
+     "label": "Kazan River Upland",
+     "named": true,
+     "color": "#90b5df"
+    },
+    {
+     "value": 78,
+     "label": "Central Ungava Peninsula",
+     "named": true,
+     "color": "#94b234"
+    },
+    {
+     "value": 79,
+     "label": "Central Ungava Peninsula",
+     "named": true,
+     "color": "#cb61d1"
+    },
+    {
+     "value": 80,
+     "label": "Central Ungava Peninsula",
+     "named": true,
+     "color": "#90dfc4"
+    },
+    {
+     "value": 81,
+     "label": "Skeena Mountains",
+     "named": true,
+     "color": "#b26234"
+    },
+    {
+     "value": 82,
+     "label": "George Plateau",
+     "named": true,
+     "color": "#6961d1"
+    },
+    {
+     "value": 83,
+     "label": "Northern Canadian Rocky Mountains",
+     "named": true,
+     "color": "#a2df90"
+    },
+    {
+     "value": 84,
+     "label": "Hay River Lowland",
+     "named": true,
+     "color": "#b23474"
+    },
+    {
+     "value": 85,
+     "label": "Central Ungava Peninsula",
+     "named": true,
+     "color": "#61bbd1"
+    },
+    {
+     "value": 86,
+     "label": "Kingurutuk-Fraser Rivers",
+     "named": true,
+     "color": "#dfd790"
+    },
+    {
+     "value": 87,
+     "label": "Hay River Lowland",
+     "named": true,
+     "color": "#8134b2"
+    },
+    {
+     "value": 88,
+     "label": "Selwyn Lake Upland",
+     "named": true,
+     "color": "#61d185"
+    },
+    {
+     "value": 89,
+     "label": "Kazan River Upland",
+     "named": true,
+     "color": "#df9390"
+    },
+    {
+     "value": 90,
+     "label": "New Quebec Central Plateau",
+     "named": true,
+     "color": "#3455b2"
+    },
+    {
+     "value": 91,
+     "label": "Coastal Barrens",
+     "named": true,
+     "color": "#9fd161"
+    },
+    {
+     "value": 92,
+     "label": "Central Canadian Rocky Mountains",
+     "named": true,
+     "color": "#df90d3"
+    },
+    {
+     "value": 93,
+     "label": "Clear Hills Upland",
+     "named": true,
+     "color": "#34b2a1"
+    },
+    {
+     "value": 94,
+     "label": "Southern Ungava Peninsula",
+     "named": true,
+     "color": "#d1a161"
+    },
+    {
+     "value": 95,
+     "label": "Ungava Bay Basin",
+     "named": true,
+     "color": "#a690df"
+    },
+    {
+     "value": 96,
+     "label": "Queen Charlotte Ranges",
+     "named": true,
+     "color": "#35b234"
+    },
+    {
+     "value": 97,
+     "label": "Selwyn Lake Upland",
+     "named": true,
+     "color": "#d16183"
+    },
+    {
+     "value": 98,
+     "label": "Lake Melville",
+     "named": true,
+     "color": "#90bfdf"
+    },
+    {
+     "value": 99,
+     "label": "Paradise River",
+     "named": true,
+     "color": "#a4b234"
+    },
+    {
+     "value": 100,
+     "label": "Coastal Gap",
+     "named": true,
+     "color": "#bd61d1"
+    },
+    {
+     "value": 101,
+     "label": "Coastal Gap",
+     "named": true,
+     "color": "#90dfba"
+    },
+    {
+     "value": 102,
+     "label": "Fraser Plateau",
+     "named": true,
+     "color": "#b25234"
+    },
+    {
+     "value": 103,
+     "label": "Churchill River Upland",
+     "named": true,
+     "color": "#6167d1"
+    },
+    {
+     "value": 104,
+     "label": "Athabasca Plain",
+     "named": true,
+     "color": "#acdf90"
+    },
+    {
+     "value": 105,
+     "label": "Paradise River",
+     "named": true,
+     "color": "#b23484"
+    },
+    {
+     "value": 106,
+     "label": "Ungava Bay Basin",
+     "named": true,
+     "color": "#61c9d1"
+    },
+    {
+     "value": 107,
+     "label": "Smallwood Reservoir-Michikamau",
+     "named": true,
+     "color": "#dfcd90"
+    },
+    {
+     "value": 108,
+     "label": "Mecatina Plateau",
+     "named": true,
+     "color": "#7134b2"
+    },
+    {
+     "value": 109,
+     "label": "Central Canadian Rocky Mountains",
+     "named": true,
+     "color": "#61d177"
+    },
+    {
+     "value": 110,
+     "label": "Western Alberta Upland",
+     "named": true,
+     "color": "#df9098"
+    },
+    {
+     "value": 111,
+     "label": "Peace Lowland",
+     "named": true,
+     "color": "#3465b2"
+    },
+    {
+     "value": 112,
+     "label": "Mid-Boreal Uplands",
+     "named": true,
+     "color": "#add161"
+    },
+    {
+     "value": 113,
+     "label": "Coastal Hudson Bay Lowland",
+     "named": true,
+     "color": "#df90dd"
+    },
+    {
+     "value": 114,
+     "label": "Belcher Islands",
+     "named": true,
+     "color": "#34b290"
+    },
+    {
+     "value": 115,
+     "label": "Mecatina River",
+     "named": true,
+     "color": "#d19361"
+    },
+    {
+     "value": 116,
+     "label": "New Quebec Central Plateau",
+     "named": true,
+     "color": "#9c90df"
+    },
+    {
+     "value": 117,
+     "label": "Coastal Hudson Bay Lowland",
+     "named": true,
+     "color": "#45b234"
+    },
+    {
+     "value": 118,
+     "label": "Mecatina Plateau",
+     "named": true,
+     "color": "#d16191"
+    },
+    {
+     "value": 119,
+     "label": "Central Newfoundland",
+     "named": true,
+     "color": "#90c9df"
+    },
+    {
+     "value": 120,
+     "label": "Maritime Barrens",
+     "named": true,
+     "color": "#b2b034"
+    },
+    {
+     "value": 121,
+     "label": "Fraser Plateau",
+     "named": true,
+     "color": "#af61d1"
+    },
+    {
+     "value": 122,
+     "label": "Hayes River Upland",
+     "named": true,
+     "color": "#90dfb0"
+    },
+    {
+     "value": 123,
+     "label": "La Grande Hills",
+     "named": true,
+     "color": "#b24134"
+    },
+    {
+     "value": 124,
+     "label": "New Quebec Central Plateau",
+     "named": true,
+     "color": "#6175d1"
+    },
+    {
+     "value": 125,
+     "label": "Pacific Ranges",
+     "named": true,
+     "color": "#b6df90"
+    },
+    {
+     "value": 126,
+     "label": "Pacific Ranges",
+     "named": true,
+     "color": "#b23494"
+    },
+    {
+     "value": 127,
+     "label": "Western Alberta Upland",
+     "named": true,
+     "color": "#61d1cb"
+    },
+    {
+     "value": 128,
+     "label": "Churchill River Upland",
+     "named": true,
+     "color": "#dfc390"
+    },
+    {
+     "value": 129,
+     "label": "Central Laurentians",
+     "named": true,
+     "color": "#6134b2"
+    },
+    {
+     "value": 130,
+     "label": "Mecatina Plateau",
+     "named": true,
+     "color": "#61d168"
+    },
+    {
+     "value": 131,
+     "label": "Columbia Mountains and Highlands",
+     "named": true,
+     "color": "#df90a2"
+    },
+    {
+     "value": 132,
+     "label": "Boreal Transition",
+     "named": true,
+     "color": "#3475b2"
+    },
+    {
+     "value": 133,
+     "label": "Hayes River Upland",
+     "named": true,
+     "color": "#bcd161"
+    },
+    {
+     "value": 134,
+     "label": "Hudson Bay Lowland",
+     "named": true,
+     "color": "#d790df"
+    },
+    {
+     "value": 135,
+     "label": "La Grande Hills",
+     "named": true,
+     "color": "#34b280"
+    },
+    {
+     "value": 136,
+     "label": "Western Vancouver Island",
+     "named": true,
+     "color": "#d18461"
+    },
+    {
+     "value": 137,
+     "label": "Mid-Boreal Uplands",
+     "named": true,
+     "color": "#9290df"
+    },
+    {
+     "value": 138,
+     "label": "Coastal Hudson Bay Lowland",
+     "named": true,
+     "color": "#55b234"
+    },
+    {
+     "value": 139,
+     "label": "La Grande Hills",
+     "named": true,
+     "color": "#d161a0"
+    },
+    {
+     "value": 140,
+     "label": "Boreal Transition",
+     "named": true,
+     "color": "#90d3df"
+    },
+    {
+     "value": 141,
+     "label": "Hudson Bay Lowland",
+     "named": true,
+     "color": "#b2a034"
+    },
+    {
+     "value": 142,
+     "label": "Central Laurentians",
+     "named": true,
+     "color": "#a061d1"
+    },
+    {
+     "value": 143,
+     "label": "Central Laurentians",
+     "named": true,
+     "color": "#90dfa6"
+    },
+    {
+     "value": 144,
+     "label": "Anticosti Island",
+     "named": true,
+     "color": "#b23436"
+    },
+    {
+     "value": 145,
+     "label": "Eastern Vancouver Island",
+     "named": true,
+     "color": "#6184d1"
+    },
+    {
+     "value": 146,
+     "label": "La Grande Hills",
+     "named": true,
+     "color": "#c0df90"
+    },
+    {
+     "value": 147,
+     "label": "Central Laurentians",
+     "named": true,
+     "color": "#b234a4"
+    },
+    {
+     "value": 148,
+     "label": "Long Range Mountains",
+     "named": true,
+     "color": "#61d1bc"
+    },
+    {
+     "value": 149,
+     "label": "Columbia Mountains and Highlands",
+     "named": true,
+     "color": "#dfb990"
+    },
+    {
+     "value": 150,
+     "label": "Aspen Parkland",
+     "named": true,
+     "color": "#5134b2"
+    },
+    {
+     "value": 151,
+     "label": "Lac Seul Upland",
+     "named": true,
+     "color": "#68d161"
+    },
+    {
+     "value": 152,
+     "label": "Big Trout Lake",
+     "named": true,
+     "color": "#df90ac"
+    },
+    {
+     "value": 153,
+     "label": "Thompson-Okanagan Plateau",
+     "named": true,
+     "color": "#3485b2"
+    },
+    {
+     "value": 154,
+     "label": "Boreal Transition",
+     "named": true,
+     "color": "#cad161"
+    },
+    {
+     "value": 155,
+     "label": "Mid-Boreal Lowland",
+     "named": true,
+     "color": "#cd90df"
+    },
+    {
+     "value": 156,
+     "label": "James Bay Lowlands",
+     "named": true,
+     "color": "#34b270"
+    },
+    {
+     "value": 157,
+     "label": "Rupert River Plateau",
+     "named": true,
+     "color": "#d17661"
+    },
+    {
+     "value": 158,
+     "label": "Pacific Ranges",
+     "named": true,
+     "color": "#9098df"
+    },
+    {
+     "value": 159,
+     "label": "Northern Continental Divide",
+     "named": true,
+     "color": "#66b234"
+    },
+    {
+     "value": 160,
+     "label": "Fescue Grassland",
+     "named": true,
+     "color": "#d161ae"
+    },
+    {
+     "value": 161,
+     "label": "Mid-Boreal Uplands",
+     "named": true,
+     "color": "#90dddf"
+    },
+    {
+     "value": 162,
+     "label": "Central Laurentians",
+     "named": true,
+     "color": "#b29034"
+    },
+    {
+     "value": 163,
+     "label": "Appalachians",
+     "named": true,
+     "color": "#9261d1"
+    },
+    {
+     "value": 164,
+     "label": "Big Trout Lake",
+     "named": true,
+     "color": "#90df9c"
+    },
+    {
+     "value": 165,
+     "label": "James Bay Lowlands",
+     "named": true,
+     "color": "#b23446"
+    },
+    {
+     "value": 166,
+     "label": "Nova Scotia Highlands",
+     "named": true,
+     "color": "#6192d1"
+    },
+    {
+     "value": 167,
+     "label": "Moist Mixed Grassland",
+     "named": true,
+     "color": "#cadf90"
+    },
+    {
+     "value": 168,
+     "label": "Moist Mixed Grassland",
+     "named": true,
+     "color": "#af34b2"
+    },
+    {
+     "value": 169,
+     "label": "Aspen Parkland",
+     "named": true,
+     "color": "#61d1ae"
+    },
+    {
+     "value": 170,
+     "label": "Maritime Lowlands",
+     "named": true,
+     "color": "#dfaf90"
+    },
+    {
+     "value": 171,
+     "label": "Mixed Grassland",
+     "named": true,
+     "color": "#4134b2"
+    },
+    {
+     "value": 172,
+     "label": "Lake of the Woods",
+     "named": true,
+     "color": "#76d161"
+    },
+    {
+     "value": 173,
+     "label": "Lac Seul Upland",
+     "named": true,
+     "color": "#df90b6"
+    },
+    {
+     "value": 174,
+     "label": "Abitibi Plains",
+     "named": true,
+     "color": "#3495b2"
+    },
+    {
+     "value": 175,
+     "label": "Southern Laurentians",
+     "named": true,
+     "color": "#d1ca61"
+    },
+    {
+     "value": 176,
+     "label": "Mixed Grassland",
+     "named": true,
+     "color": "#c390df"
+    },
+    {
+     "value": 177,
+     "label": "James Bay Lowlands",
+     "named": true,
+     "color": "#34b260"
+    },
+    {
+     "value": 178,
+     "label": "Appalachians",
+     "named": true,
+     "color": "#d16861"
+    },
+    {
+     "value": 179,
+     "label": "Maritime Lowlands",
+     "named": true,
+     "color": "#90a3df"
+    },
+    {
+     "value": 180,
+     "label": "Southern Laurentians",
+     "named": true,
+     "color": "#76b234"
+    },
+    {
+     "value": 181,
+     "label": "Southwest Nova Scotia Uplands",
+     "named": true,
+     "color": "#d161bc"
+    },
+    {
+     "value": 182,
+     "label": "Lake Nipigon",
+     "named": true,
+     "color": "#90dfd6"
+    },
+    {
+     "value": 183,
+     "label": "Abitibi Plains",
+     "named": true,
+     "color": "#b28034"
+    },
+    {
+     "value": 184,
+     "label": "Atlantic Coast",
+     "named": true,
+     "color": "#8461d1"
+    },
+    {
+     "value": 185,
+     "label": "Aspen Parkland",
+     "named": true,
+     "color": "#90df92"
+    },
+    {
+     "value": 186,
+     "label": "Lake of the Woods",
+     "named": true,
+     "color": "#b23456"
+    },
+    {
+     "value": 187,
+     "label": "Lake Nipigon",
+     "named": true,
+     "color": "#61a0d1"
+    },
+    {
+     "value": 188,
+     "label": "Lac Temiscamingue Lowland",
+     "named": true,
+     "color": "#d4df90"
+    },
+    {
+     "value": 189,
+     "label": "Appalachians",
+     "named": true,
+     "color": "#9f34b2"
+    },
+    {
+     "value": 190,
+     "label": "Southern Laurentians",
+     "named": true,
+     "color": "#61d1a0"
+    },
+    {
+     "value": 191,
+     "label": "St. Lawrence Lowlands",
+     "named": true,
+     "color": "#dfa590"
+    },
+    {
+     "value": 192,
+     "label": "Algonquin-Lake Nipissing",
+     "named": true,
+     "color": "#3437b2"
+    },
+    {
+     "value": 193,
+     "label": "Manitoulin-Lake Simcoe",
+     "named": true,
+     "color": "#84d161"
+    },
+    {
+     "value": 194,
+     "label": "Lake Erie Lowland",
+     "named": true,
+     "color": "#df90c0"
+    }
+   ],
+   "src": "layers/ecoregions_ecoregions.png",
+   "srcHi": "layers/ecoregions_ecoregions_hi.png"
+  }
+ }
+}
