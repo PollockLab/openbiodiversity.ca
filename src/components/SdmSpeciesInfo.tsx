@@ -1,19 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { sdmMetadataUrl } from '../data/sdmSource';
+import { getIucnAssessmentUrl, getSpeciesInfoLinks } from '../data/sdmSpeciesLinks';
+import { getMetadataSourceUrl, getSpeciesCountryStatuses, getSpeciesMetadataDetails, type SpeciesCountryStatuses, type SpeciesInfoMetadata } from '../data/sdmSpeciesMetadata';
 
-// The parts of the pipeline's metadata file shown here; every field is optional because the file is external
-type Meta = {
-  gbif_taxa?: { name?: string; url?: string }[];
-  species?: string;
-  taxonomy?: { summary?: string; notes?: string[] };
-  photo?: { url?: string; attribution?: string; page?: string };
-  inaturalist?: { url?: string };
-  records?: { gbif_raw?: number; occupied_cells?: number; training_cells?: number };
-  validation?: { auc_roc_spatial?: number; auc_pr_spatial?: number; spatial_block_km?: number; temporal?: { model_max_year?: number; new?: { AUCROC?: number | null; n_presence?: number } } };
-  area_of_habitat?: { habitats?: string[] | string };
-  run?: { date?: string };
-};
+type Meta = SpeciesInfoMetadata;
 
 // IUCN Habitats Classification Scheme 3.1, first level
 const HABITATS: Record<string, [string, string]> = {
@@ -27,23 +18,40 @@ const HABITATS: Record<string, [string, string]> = {
 // The pipeline marks scientific names with <i>; render those as italics and everything else as text, never as HTML
 const withItalics = (s: string) => s.split(/<i>(.*?)<\/i>/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 
-const Tile: React.FC<{ label: string; title?: string; children: React.ReactNode }> = ({ label, title, children }) => (
-  <div className="bg-gray-50/70 p-3 rounded-lg border border-gray-100 text-xs text-gray-500" title={title}>
-    <span className="block uppercase tracking-wider">{label}</span>
-    <strong className="text-wood-900 mt-0.5 block">{children}</strong>
-  </div>
-);
+const Tile: React.FC<{ label: string; title?: string; href?: string; children: React.ReactNode }> = ({ label, title, href, children }) => {
+  const content = (
+    <div className="bg-gray-50/70 p-3 rounded-lg border border-gray-100 text-xs text-gray-500" title={title}>
+      <span className="flex items-center justify-between gap-2 uppercase tracking-wider">
+        {label}
+        {href && <ExternalLink className="w-3 h-3 shrink-0" aria-hidden />}
+      </span>
+      <strong className="text-wood-900 mt-0.5 block">{children}</strong>
+    </div>
+  );
+  return href
+    ? <a href={href} target="_blank" rel="noreferrer" className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-500 hover:border-sage-300">{content}</a>
+    : content;
+};
 
-export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN' | 'FR' }) {
+export default function SdmSpeciesInfo({ slug, lang, onIucnAssessmentUrl, onCountryStatuses }: {
+  slug: string;
+  lang: 'EN' | 'FR';
+  onIucnAssessmentUrl?: (slug: string, url?: string) => void;
+  onCountryStatuses?: (slug: string, statuses: SpeciesCountryStatuses) => void;
+}) {
   const [loaded, setLoaded] = useState<{ slug: string; meta: Meta } | null>(null);
   useEffect(() => {
     const ctl = new AbortController();
     fetch(sdmMetadataUrl(slug), { signal: ctl.signal })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(meta => setLoaded({ slug, meta }))
+      .then(meta => {
+        setLoaded({ slug, meta });
+        onIucnAssessmentUrl?.(slug, getIucnAssessmentUrl(meta));
+        onCountryStatuses?.(slug, getSpeciesCountryStatuses(meta));
+      })
       .catch(() => {}); // no metadata file: the section keeps its name and status only
     return () => ctl.abort();
-  }, [slug]);
+  }, [slug, onIucnAssessmentUrl, onCountryStatuses]);
   if (loaded?.slug !== slug) return null;
 
   const { meta } = loaded;
@@ -54,10 +62,12 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
   const recent = validation?.temporal?.new, year = validation?.temporal?.model_max_year;
   // A species with a single habitat lists it as a bare string
   const habitats = [...new Set([meta.area_of_habitat?.habitats ?? []].flat().map(h => HABITATS[String(h).split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
-  const links = [
-    ...(meta.gbif_taxa ?? []).filter(t => t.url).map(t => ({ href: t.url!, label: `GBIF: ${t.name ?? ''}` })),
-    ...(meta.inaturalist?.url ? [{ href: meta.inaturalist.url, label: 'iNaturalist' }] : []),
-  ];
+  const about = [taxonomy?.summary, ...(taxonomy?.notes ?? []), meta.predictors?.summary, meta.breeding_window?.summary]
+    .map((part) => (typeof part === 'string' ? part.trim() : '')).filter(Boolean);
+  const links = getSpeciesInfoLinks(meta);
+  const metadataDetails = getSpeciesMetadataDetails(meta);
+  const iucnAssessmentUrl = getIucnAssessmentUrl(meta);
+  const threatUrl = metadataDetails.iucnThreats && getMetadataSourceUrl(metadataDetails.iucnThreats, meta.links, iucnAssessmentUrl);
 
   return (
     <div className="space-y-5 font-sans animate-fadeIn">
@@ -72,9 +82,9 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
             )}
           </figure>
         )}
-        <div className="space-y-3 text-sm text-gray-600 leading-relaxed max-w-prose">
-          {taxonomy?.summary && <p lang="en">{withItalics(taxonomy.summary)}</p>}
-          {taxonomy?.notes?.map((n, i) => <p key={i} lang="en">{withItalics(n)}</p>)}
+        <div className="flex-1 min-w-0 space-y-3 text-sm text-gray-600 leading-relaxed">
+          {/* One paragraph, in the pipeline's English: how the species was named in the records, which predictors mattered most, and for birds how the breeding season was set */}
+          {about.length > 0 && <p lang="en">{withItalics(about.join(' '))}</p>}
           {links.length > 0 && (
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {links.map(l => (
@@ -113,6 +123,28 @@ export default function SdmSpeciesInfo({ slug, lang }: { slug: string; lang: 'EN
         {habitats.length > 0 && (
           <Tile label={en ? 'IUCN habitats' : "Habitats (UICN)"}>{habitats.join(', ')}</Tile>
         )}
+        {metadataDetails.iucnThreats && threatUrl && (
+          <Tile
+            label={en ? 'IUCN threats' : 'Menaces (UICN)'}
+            title={[metadataDetails.iucnThreats.source, metadataDetails.iucnThreats.year_published, metadataDetails.iucnThreats.assessment_id ? `Assessment ${metadataDetails.iucnThreats.assessment_id}` : undefined].filter(Boolean).join(' · ')}
+            href={threatUrl}
+          >
+            {metadataDetails.iucnThreats.threats.map((threat) => threat.name.trim()).join(', ')}
+          </Tile>
+        )}
+        {metadataDetails.uses.map((use, index) => {
+          const href = getMetadataSourceUrl(use, meta.links, iucnAssessmentUrl);
+          if (!href) return null;
+          const indigenousPlantUses = /obiar|indigenous plant uses/i.test(use.source ?? '');
+          const categories = use.categories
+            .map((category) => category.category?.trim())
+            .filter((category): category is string => Boolean(category));
+          return (
+            <Tile key={`${use.source ?? 'uses'}-${index}`} label={indigenousPlantUses ? (en ? 'Indigenous Plant Uses' : 'Utilisations des plantes autochtones') : (en ? 'Uses' : 'Utilisations')} title={use.citation ?? use.source} href={href}>
+              {categories.join(', ')}
+            </Tile>
+          );
+        })}
         {run?.date && <Tile label={en ? 'Layers produced' : 'Couches produites'}>{run.date}</Tile>}
       </div>
     </div>

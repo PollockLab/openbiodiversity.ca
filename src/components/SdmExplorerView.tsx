@@ -1,22 +1,25 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Compass, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
 import { loadSdmSpecies } from '../data/sdmModels';
 import { SDMModel } from '../types';
 import SdmMap, { parseAt, View } from './SdmMap';
 import SdmSidebar from './SdmSidebar';
-import { occByOf } from './SdmOccColour';
+import { DEFAULT_OCC_BY, occByOf } from './SdmOccColour';
 import SdmSpeciesInfo from './SdmSpeciesInfo';
 import { Span, DEFAULT_SPAN, LAST_YEAR, TIMELINE_START } from '../data/sdmTemporal';
+import { getSpeciesStatusEntries, STATUS_TONE_CLASSES } from '../data/sdmStatuses';
+import type { SpeciesCountryStatuses } from '../data/sdmSpeciesMetadata';
 import { useLanguage } from '../lib/LanguageContext';
 
 const DEFAULT_SPECIES = 'rangifer-tarandus';
-// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|connectivity|uncertainty>&ev=<none|high>&span=<2016-2020>&train=1&pts=<role|year|basis>&obs=1&at=<zoom/lat/lng>&lang=fr; App.tsx routes on the part before "?"
+// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|uncertainty>&ev=<none|high>&span=<2016-2020>&train=1&pts=<range|year|basis> (default role, use in model)&obs=1&conn=1&biv=1&at=<zoom/lat/lng>&lang=fr (conn: the future view's connectivity map; biv: the uncertainty view's suitability x agreement layer; the old view=connectivity opens Future with conn on); App.tsx routes on the part before "?"
 const hashParam = (key: string) => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(key);
 const speciesFromHash = () => hashParam('sp') || DEFAULT_SPECIES;
 // No view, or an unknown one, is the default clipped current map, so links from before the view existed still work
 const viewFromHash = (): View => {
   const v = hashParam('view');
-  return v === 'categories' || v === 'future' || v === 'connectivity' || v === 'uncertainty' ? v : 'suitability';
+  if (v === 'connectivity' || (v === 'future' && hashParam('conn') === '1')) return 'connectivity';
+  return v === 'categories' || v === 'future' || v === 'uncertainty' ? v : 'suitability';
 };
 // Years are clamped to the timeline; a reversed or unreadable span (including the retired span=model) is the default
 const spanFromHash = (): Span => {
@@ -27,28 +30,29 @@ const spanFromHash = (): Span => {
   return [clamp(+m[1]), clamp(+m[2])];
 };
 
-const IUCN_LABELS: Record<string, [string, string]> = {
-  LC: ['Least Concern', 'Préoccupation mineure'],
-  NT: ['Near Threatened', 'Quasi menacée'],
-  VU: ['Vulnerable', 'Vulnérable'],
-  EN: ['Endangered', 'En danger'],
-  CR: ['Critically Endangered', 'En danger critique'],
-  DD: ['Data Deficient', 'Données insuffisantes'],
-};
-
 export default function SdmExplorerView() {
   const { lang } = useLanguage();
   const [selectedSdmId, setSelectedSdmId] = useState<string>(speciesFromHash);
   const [species, setSpecies] = useState<SDMModel[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [iucnAssessment, setIucnAssessment] = useState<{ slug: string; url?: string } | null>(null);
+  const [metadataCountry, setMetadataCountry] = useState<{ slug: string; statuses: SpeciesCountryStatuses } | null>(null);
   const [view, setView] = useState<View>(viewFromHash);
   const [span, setSpan] = useState<Span>(spanFromHash);
   const [showOcc, setShowOcc] = useState(() => hashParam('train') === '1');
   const [occBy, setOccBy] = useState(() => occByOf(hashParam('pts')));
-  // By year is on in the categories view unless the link says obs=0, and off elsewhere unless it says obs=1
-  const [obsChoice, setObsChoice] = useState<boolean | null>(() => { const o = hashParam('obs'); return o === '1' ? true : o === '0' ? false : null; });
-  const showObs = obsChoice ?? view === 'categories';
+  const [biv, setBiv] = useState(() => hashParam('biv') === '1');
+  // The Future view's Connectivity box, remembered across tab switches like the bivariate box
+  const [conn, setConn] = useState(() => viewFromHash() === 'connectivity');
+  const changeView = (v: View) => {
+    if (v === 'connectivity') setConn(true);
+    else if (v === 'future' && view === 'connectivity') setConn(false);
+    setView(v === 'future' && conn && view !== 'connectivity' ? 'connectivity' : v);
+  };
+  // Preserve explicit obs=1/0 links; otherwise the observations layer follows the zones view.
+  const obsParam = hashParam('obs');
+  const showObs = obsParam === '1' ? true : obsParam === '0' ? false : view === 'categories';
   const [at, setAt] = useState(() => (parseAt(hashParam('at')) ? hashParam('at') : null));
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 640); // the open list covers a phone-width map
@@ -67,10 +71,10 @@ export default function SdmExplorerView() {
 
   useEffect(() => {
     const cats = view === 'categories';
-    const v = view === 'suitability' ? '' : `&view=${view}`;
+    const v = view === 'suitability' ? '' : view === 'connectivity' ? '&view=future&conn=1' : `&view=${view}`;
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== 'range' ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
-  }, [selectedSdmId, view, span, showOcc, occBy, showObs, at, lang]);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
+  }, [selectedSdmId, view, span, showOcc, occBy, showObs, biv, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
   useEffect(() => {
@@ -82,24 +86,31 @@ export default function SdmExplorerView() {
 
   // Collapsible accordion state
   const [isMethodologyOpen, setIsMethodologyOpen] = useState<boolean>(false);
-  // The uncertainty view's "more" link: leave expanded mode, open the methodology and move focus to its uncertainty notes
-  const showMethod = () => {
-    setIsExpanded(false);
-    setIsMethodologyOpen(true);
-    requestAnimationFrame(() => { const h = document.getElementById('sdm-method-uncertainty'); h?.scrollIntoView({ block: 'center' }); h?.focus({ preventScroll: true }); });
-  };
 
   const nameOf = (s: SDMModel) => (lang === 'FR' && s.commonNameFr ? s.commonNameFr : s.commonName);
+  const receiveIucnAssessmentUrl = useCallback((slug: string, url?: string) => {
+    setIucnAssessment({ slug, url });
+  }, []);
+  const receiveCountryStatuses = useCallback((slug: string, statuses: SpeciesCountryStatuses) => {
+    setMetadataCountry({ slug, statuses });
+  }, []);
 
   const selectedSpecies = species.find(s => s.id === selectedSdmId);
-  const iucn = selectedSpecies?.iucnStatus ? IUCN_LABELS[selectedSpecies.iucnStatus] : undefined;
+  const metadataSlug = selectedSpecies?.ecccSlug ?? selectedSpecies?.id;
+  const iucnAssessmentUrl = iucnAssessment && iucnAssessment.slug === metadataSlug ? iucnAssessment.url : undefined;
+  // Canada, US and Mexico statuses come from the species' metadata file once it loads, over any in the species list
+  const countryStatuses = metadataCountry && metadataCountry.slug === metadataSlug ? metadataCountry.statuses : undefined;
+  const statusesForDisplay = countryStatuses && Object.keys(countryStatuses).length
+    ? { ...(selectedSpecies?.statuses ?? {}), ...countryStatuses }
+    : selectedSpecies?.statuses;
+  const statuses = getSpeciesStatusEntries(statusesForDisplay, lang, iucnAssessmentUrl);
   const selectedName = selectedSpecies && nameOf(selectedSpecies);
 
   const intro = (
     <p className="text-sm text-gray-500 mt-1 leading-relaxed font-sans">
             {lang === 'EN' 
-            ? `These maps show where conditions are suitable for each species across Canada and the United States, at a resolution of 1 km. They come from species distribution models, which learn the conditions a species favours by relating the places it has been recorded to the climate, land cover, terrain and, for plants, soils found there. They then rate every square from unsuitable to highly suitable. Several modelling methods are combined into one map, and the uncertainty layer shows where they disagree. Maps are shown for the recent climate (1981–2010) and for the end of the century (2071–2100) under a high-emissions scenario (SSP3-7.0).`
-              : `Ces cartes montrent, à une résolution de 1 km, où les conditions sont favorables à chaque espèce au Canada et aux États-Unis. Elles proviennent de modèles de distribution d'espèces, qui apprennent les conditions privilégiées par une espèce en reliant les endroits où elle a été observée au climat, à la couverture terrestre, au relief et, pour les plantes, aux sols qui s'y trouvent. Les modèles attribuent ensuite à chaque carré une valeur allant de défavorable à très favorable. Plusieurs méthodes de modélisation sont combinées en une seule carte, et la couche d'incertitude montre où elles divergent. Les cartes présentent le climat récent (1981–2010) et le climat de la fin du siècle (2071–2100) selon un scénario de fortes émissions (SSP3-7.0).`}
+            ? `These maps show where conditions are suitable for each species across Canada and the United States, at a resolution of 1 km. They come from species distribution models, which learn the conditions a species favours by relating the places it has been recorded to the climate, land cover, terrain and, for plants, soils found there. They then rate every square from unsuitable to highly suitable. Several modelling methods are combined into one map, and the uncertainty layer shows how many of them agree that the species is present. Maps are shown for the recent climate (1981–2010) and for the end of the century (2071–2100) under a high-emissions scenario (SSP3-7.0).`
+              : `Ces cartes montrent, à une résolution de 1 km, où les conditions sont favorables à chaque espèce au Canada et aux États-Unis. Elles proviennent de modèles de distribution d'espèces, qui apprennent les conditions privilégiées par une espèce en reliant les endroits où elle a été observée au climat, à la couverture terrestre, au relief et, pour les plantes, aux sols qui s'y trouvent. Les modèles attribuent ensuite à chaque carré une valeur allant de défavorable à très favorable. Plusieurs méthodes de modélisation sont combinées en une seule carte, et la couche d'incertitude montre leur écart par rapport à la convenance moyenne. Les cartes présentent le climat récent (1981–2010) et le climat de la fin du siècle (2071–2100) selon un scénario de fortes émissions (SSP3-7.0).`}
           </p>
   );
 
@@ -140,7 +151,7 @@ export default function SdmExplorerView() {
         </button>
         {/* z-30: on a phone the open list sits over the map's bottom sheet */}
         <div className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); }} onCollapse={() => setIsSidebarOpen(false)} />
+          <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); setView('suitability'); /* a newly picked species opens on the current map */ }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
         {/* The range file depends on the class, known only once the species list is in */}
         {!loading && <SdmMap
@@ -150,9 +161,8 @@ export default function SdmExplorerView() {
           occBy={occBy}
           onOccBy={setOccBy}
           showObs={showObs}
-          onToggleObs={() => setObsChoice(!showObs)}
           view={view}
-          onViewChange={setView}
+          onViewChange={changeView}
           span={span}
           onSpanChange={setSpan}
           at={at}
@@ -160,7 +170,8 @@ export default function SdmExplorerView() {
           isExpanded={isExpanded}
           onToggleExpand={() => setIsExpanded(v => !v)}
           isSidebarOpen={isSidebarOpen}
-          onMethod={showMethod}
+          biv={biv}
+          onToggleBiv={() => setBiv(v => !v)}
         />}
       </section>
 
@@ -177,14 +188,19 @@ export default function SdmExplorerView() {
               </p>
             </div>
             
-            {selectedSpecies.iucnStatus && (
-              <span className="bg-amber-50 text-amber-900 text-xs px-2.5 py-1 rounded-full font-sans font-bold border border-amber-200">
-                IUCN: {selectedSpecies.iucnStatus}{iucn && ` ${iucn[lang === 'EN' ? 0 : 1]}`}
-              </span>
+            {statuses.length > 0 && (
+              <div className="flex flex-wrap justify-end gap-1.5">
+                {statuses.map(({ authority, displayValue, href, tone, title }) => {
+                  const className = `${STATUS_TONE_CLASSES[tone]} text-xs px-2.5 py-1 rounded-full font-sans font-bold`;
+                  return href
+                    ? <a key={authority} href={href} target="_blank" rel="noopener noreferrer" title={title} aria-label={displayValue} className={`${className} hover:underline`}>{displayValue}</a>
+                    : <span key={authority} title={title} aria-label={displayValue} className={className}>{displayValue}</span>;
+                })}
+              </div>
             )}
           </div>
 
-          <SdmSpeciesInfo slug={selectedSpecies.ecccSlug ?? selectedSpecies.id} lang={lang} />
+          <SdmSpeciesInfo slug={metadataSlug ?? selectedSpecies.id} lang={lang} onIucnAssessmentUrl={receiveIucnAssessmentUrl} onCountryStatuses={receiveCountryStatuses} />
 
         </section>
       )}
@@ -211,7 +227,7 @@ export default function SdmExplorerView() {
 
         {isMethodologyOpen && (
           <div className="p-6 border-t border-gray-100 bg-white space-y-5 animate-fadeIn font-sans text-xs">
-            <div className="grid grid-cols-1 gap-6 text-sm text-gray-600 leading-relaxed font-sans max-w-prose">
+            <div className="grid grid-cols-1 gap-6 text-sm text-gray-600 leading-relaxed font-sans w-full">
               <div className="space-y-2">
                 <h3 className="font-semibold text-wood-900 flex items-center gap-1.5 font-display text-sm">
                   <span className="w-1.5 h-1.5 rounded-full bg-sage-500" /> {lang === 'EN' ? 'Occurrence data' : "Mentions d'occurrence"}
@@ -249,8 +265,8 @@ export default function SdmExplorerView() {
                   </h3>
                   <p>
                     {lang === 'EN'
-                      ? "The future clip assumes a species can spread the same distance in every direction. In reality, movement across a landscape is rarely that even. Cities, major roads, large lakes and rivers, and stretches of unsuitable habitat can slow or block a species' spread. The connectivity version of the future map accounts for this: it measures how far a species would have to travel through the landscape to reach new areas, rather than the straight-line distance. Barriers and poor habitat make a route longer, so areas behind them become harder to reach. Birds can fly over most human barriers, so these count for less for them. Connectivity can only narrow the future range, never expand it. It shows where a species could reach if the landscape slows its spread, and is shown alongside the standard future map rather than replacing it."
-                      : "Le découpage futur suppose qu'une espèce peut se déplacer sur la même distance dans toutes les directions. En réalité, les déplacements dans un paysage sont rarement aussi uniformes. Les villes, les grandes routes, les grands lacs et les rivières, ainsi que les étendues d'habitat défavorable, peuvent ralentir ou bloquer la progression d'une espèce. La version avec connectivité de la carte future en tient compte : elle mesure la distance qu'une espèce devrait parcourir dans le paysage pour atteindre de nouvelles zones, plutôt que la distance en ligne droite. Les barrières et les habitats défavorables allongent le trajet; les zones situées derrière elles deviennent donc plus difficiles à atteindre. Les oiseaux peuvent survoler la plupart des barrières humaines, qui ont donc moins d'effet pour eux. La connectivité ne peut que réduire l'aire future, jamais l'étendre. Elle montre où une espèce pourrait se rendre si le paysage ralentit sa progression, et est présentée à côté de la carte future standard plutôt que de la remplacer."}
+                      ? "The future clip assumes a species can spread the same distance in every direction. In reality, movement across a landscape is rarely that even. Cities, major roads, large lakes and rivers, and stretches of unsuitable habitat can slow or block a species' spread. The connectivity version of the future map accounts for this: it measures how far a species would have to travel through the landscape to reach new areas, rather than the straight-line distance. Barriers and poor habitat make a route longer, so areas behind them become harder to reach. Birds can fly over most human barriers, so these count for less for them. Connectivity can only narrow the future range, never expand it. It shows where a species could reach if the landscape slows its spread. Tick Connectivity in the Future view to switch to it; the standard future map stays the default."
+                      : "Le découpage futur suppose qu'une espèce peut se déplacer sur la même distance dans toutes les directions. En réalité, les déplacements dans un paysage sont rarement aussi uniformes. Les villes, les grandes routes, les grands lacs et les rivières, ainsi que les étendues d'habitat défavorable, peuvent ralentir ou bloquer la progression d'une espèce. La version avec connectivité de la carte future en tient compte : elle mesure la distance qu'une espèce devrait parcourir dans le paysage pour atteindre de nouvelles zones, plutôt que la distance en ligne droite. Les barrières et les habitats défavorables allongent le trajet; les zones situées derrière elles deviennent donc plus difficiles à atteindre. Les oiseaux peuvent survoler la plupart des barrières humaines, qui ont donc moins d'effet pour eux. La connectivité ne peut que réduire l'aire future, jamais l'étendre. Elle montre où une espèce pourrait se rendre si le paysage ralentit sa progression. Cochez Connectivité dans la vue Futur pour l'afficher; la carte future standard reste celle par défaut."}
                   </p>
                 </div>
                 <div className="space-y-2">
@@ -259,8 +275,8 @@ export default function SdmExplorerView() {
                   </h3>
                   <p>
                     {lang === 'EN'
-                      ? "Each map combines several modelling methods, and they don't always agree. The uncertainty layer shows how much their predictions differ in each square. Where it is low, the methods give similar answers and the prediction is more reliable. Where it is high, they disagree, often in areas with few records or with conditions unlike those where the species has been recorded, so the map there should be read with more caution. This layer covers the current period only. Low uncertainty means the methods agree with each other, not that they are correct: they can all share the same blind spots, such as gaps in the records."
-                      : "Chaque carte combine plusieurs méthodes de modélisation, qui ne donnent pas toujours les mêmes résultats. La couche d'incertitude montre dans quelle mesure leurs prédictions diffèrent dans chaque carré. Lorsque l'incertitude est faible, les méthodes donnent des résultats similaires et la prédiction est plus fiable. Lorsqu'elle est élevée, elles divergent, souvent dans les zones où il y a peu de mentions ou dont les conditions diffèrent de celles des endroits où l'espèce a été observée; la carte doit donc y être interprétée avec plus de prudence. Cette couche ne couvre que la période actuelle. Une faible incertitude signifie que les méthodes s'accordent entre elles, et non qu'elles sont exactes : elles peuvent toutes avoir les mêmes angles morts, par exemple des lacunes dans les mentions."}
+                      ? "Each map combines four modelling methods (BRT, Maxent, RF and GAM), and they don't always agree. The model agreement layer counts how many of the four predict the species is present in each 1 km cell for 1981–2010: dark orange where only one does, light where all four do, and clear where none does. An optional bivariate layer crosses suitability (low, medium, high) with agreement (all four agree, three of four agree, or a 2–2 split), so well-supported strongholds can be told apart from places where the models disagree. These layers cover the current period only. Agreement is not accuracy: the methods can share the same blind spots, such as gaps in the records."
+                      : "Chaque carte combine quatre méthodes de modélisation (BRT, Maxent, RF et GAM), qui ne donnent pas toujours les mêmes résultats. La couche d'accord entre les modèles compte combien des quatre prédisent la présence de l'espèce dans chaque cellule de 1 km pour 1981–2010 : orange foncé là où un seul le fait, clair là où les quatre le font, et transparent là où aucun ne le fait. Une couche bivariée facultative croise la convenance (faible, moyenne, élevée) avec l'accord (les quatre concordent, trois sur quatre, ou partage 2–2), afin de distinguer les bastions bien appuyés des endroits où les modèles divergent. Ces couches ne couvrent que la période actuelle. L'accord n'est pas l'exactitude : les méthodes peuvent partager les mêmes angles morts, notamment des lacunes dans les mentions."}
                   </p>
                 </div>
                 <div className="space-y-2">

@@ -1,6 +1,8 @@
 // Builds public/sdm-species.json from the run's species_index.json (20 MB, so the browser never fetches it).
-// Usage: node scripts/sdm-species-index.mjs [local-species_index.json]
+// Usage: node scripts/sdm-species-index.mjs [local-species_index.json] or --refresh-statuses
 import { readFile, writeFile } from 'node:fs/promises';
+import { extractSpeciesStatuses } from './sdm-statuses.mjs';
+import { decodeUtf8ByteEscapes } from '../src/data/utf8ByteEscapes.mjs';
 
 const CACHE = new globalThis.URL('./.gbif-cache.json', import.meta.url);
 const ITIS = 'Integrated Taxonomic Information System';
@@ -11,10 +13,10 @@ const cap = (s) => (s === s.toLowerCase() ? s.replace(/(^|[\s-])(\p{L})/gu, (_, 
 function pick(names, lang) {
   const l = names.filter((n) => n.language === lang && n.vernacularName?.trim());
   const itis = l.find((n) => n.source?.includes(ITIS));
-  if (itis) return cap(itis.vernacularName.trim());
+  if (itis) return cap(decodeUtf8ByteEscapes(itis.vernacularName.trim()));
   const votes = new Map();
   for (const n of l) {
-    const v = n.vernacularName.trim(), k = v.toLowerCase();
+    const v = decodeUtf8ByteEscapes(n.vernacularName.trim()), k = v.toLowerCase();
     const e = votes.get(k) ?? { n: 0, cases: new Map() };
     e.n++; e.cases.set(v, (e.cases.get(v) ?? 0) + 1);
     votes.set(k, e);
@@ -56,7 +58,58 @@ const inCaUs = (e) => (Array.isArray(e.native_countries) ? e.native_countries.so
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clean = (v) => { const s = String(first(v) ?? '').trim(); return s === '' || s === 'NA' ? undefined : s; };
 
+async function refreshStatuses() {
+  const listed = JSON.parse(await readFile(OUT, 'utf8'));
+  const cache = await readFile(CACHE, 'utf8').then(JSON.parse, () => ({}));
+  const statuses = cache.__statuses ??= {};
+  let next = 0;
+  const missing = [];
+  const failed = [];
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < listed.length) {
+      const { slug } = listed[next++];
+      for (let i = 0; ; i++) {
+        try {
+          const r = await fetch(`${BASE}/${slug}/${slug}_metadata_NA_NA_v1.json`);
+          if (r.status === 404) {
+            statuses[slug] = {};
+            missing.push(slug);
+            break;
+          }
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          statuses[slug] = extractSpeciesStatuses(await r.json());
+          break;
+        } catch (e) {
+          if (i >= 3) {
+            failed.push(`${slug}: ${e.message}`);
+            break;
+          }
+          await sleep(1000 * 2 ** i);
+        }
+      }
+    }
+  }));
+  if (failed.length > listed.length * 0.05) {
+    throw new Error(`${failed.length}/${listed.length} metadata requests failed (>5%); manifest was not updated`);
+  }
+  await writeFile(CACHE, JSON.stringify(cache));
+  const rows = listed.map((row) => {
+    const existing = row.statuses ?? {};
+    const nextStatuses = { ...(existing.iucn ? { iucn: existing.iucn } : {}), ...(statuses[row.slug] ?? {}) };
+    const { statuses: _previousStatuses, ...base } = row;
+    return Object.keys(nextStatuses).length ? { ...base, statuses: nextStatuses } : base;
+  });
+  await writeFile(OUT, JSON.stringify(rows));
+  const count = (authority) => rows.filter((row) => row.statuses?.[authority]).length;
+  console.log(`status coverage: IUCN ${count('iucn')}, COSEWIC ${count('cosewic')}, Bachman et al. 2024 ${count('bachman2024')} of ${rows.length}`);
+  console.log(`metadata unavailable: ${missing.length}; metadata requests failed: ${failed.length}`);
+  if (failed.length) console.error(`failed species: ${failed.slice(0, 5).join(', ')}${failed.length > 5 ? ', ...' : ''}`);
+}
+
 try {
+  if (process.argv[2] === '--refresh-statuses') {
+    await refreshStatuses();
+  } else {
   const src = process.argv[2];
   const index = JSON.parse(src ? await readFile(src, 'utf8') : await (async () => {
     const r = await fetch(URL);
@@ -68,17 +121,21 @@ try {
   const rows = entries.map(([slug, e]) => {
     const sci = clean(e.species), cls = clean(e.class);
     if (!slug || !sci || !cls) throw new Error(`entry "${slug}" lacks id, species or class`);
-    return { slug, sci, common: clean(e.common_name), class: cls, status: clean(e.redlist_category) };
+    // IUCN comes from the index; other authorities are copied from each species' metadata file below.
+    const iucnStatus = clean(e.redlist_category);
+    const commonName = clean(e.common_name);
+    return { slug, sci, ...(commonName ? { common: decodeUtf8ByteEscapes(commonName) } : {}), class: cls, ...(iucnStatus ? { statuses: { iucn: iucnStatus } } : {}) };
   }).sort((a, b) => a.sci.localeCompare(b.sci));
 
   const cache = await readFile(CACHE, 'utf8').then(JSON.parse, () => ({}));
   // Some species list several GBIF keys and the first can lack names (gulo-gulo), so fall through them in order
   // GBIF keys live only in each species' metadata file, cached with the names
   const meta = cache.__keys ??= {};
+  const statusCache = cache.__statuses ??= {};
   let nm = 0;
   // Not cached, so the next run asks again; such species keep the index's name and get no French one
   const missing = [];
-  const need = entries.filter(([slug]) => !(slug in meta));
+  const need = entries.filter(([slug]) => !(slug in meta) || !(slug in statusCache));
   await Promise.all(Array.from({ length: 8 }, async () => {
     while (nm < need.length) {
       const [slug, e] = need[nm++];
@@ -88,14 +145,21 @@ try {
           if (r.status === 404) { missing.push(slug); break; }
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           // shortcut: plants list 3.4 GBIF taxa on average (synonyms), so only their accepted name is looked up; look up all if plant French names prove thin
-          const taxa = ((await r.json()).gbif_taxa ?? []).slice(0, e.class === 'Plants' ? 1 : undefined);
+          const metadata = await r.json();
+          const taxa = (metadata.gbif_taxa ?? []).slice(0, e.class === 'Plants' ? 1 : undefined);
           meta[slug] = (await Promise.all(taxa.map(backboneKey))).filter(Boolean);
+          statusCache[slug] = extractSpeciesStatuses(metadata);
           break;
         } catch (e) { if (i >= 3) { missing.push(slug); break; } await sleep(1000 * 2 ** i); }
       }
     }
   }));
   const keys = new Map(entries.map(([slug]) => [slug, meta[slug] ?? []]));
+  for (const row of rows) {
+    const merged = { ...(row.statuses ?? {}), ...(statusCache[row.slug] ?? {}) };
+    if (Object.keys(merged).length) row.statuses = merged;
+    else delete row.statuses;
+  }
   const todo = [...new Set([...keys.values()].flat())].filter((k) => !(k in cache));
   const failed = new Map();
   let next = 0;
@@ -136,6 +200,8 @@ try {
   console.log(`listed without native_countries: ${listed.filter((r) => flag.get(r.slug) === undefined).length}`);
   console.log(`left out by reason: ${tally(rows.map((r) => reason(r.slug)).filter(Boolean))}`);
   console.log(`wrote ${listed.length} species to public/sdm-species.json (en ${rows.filter((r) => r.common).length}, fr ${rows.filter((r) => r.fr).length}, kept manifest name ${kept}, fetch failures ${failSpecies})`);
+  console.log(`status coverage: IUCN ${listed.filter((r) => r.statuses?.iucn).length}, COSEWIC ${listed.filter((r) => r.statuses?.cosewic).length}, Bachman et al. 2024 ${listed.filter((r) => r.statuses?.bachman2024).length} of ${listed.length}`);
+  }
 } catch (err) {
   console.error(`sdm-species-index: ${err.message}`);
   process.exit(1);

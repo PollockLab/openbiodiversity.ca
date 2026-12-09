@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 're
 import { flushSync } from 'react-dom';
 import { Search, ChevronDown, ChevronUp, ChevronLeft, Check } from 'lucide-react';
 import { SDMModel } from '../types';
+import { hasBachmanPlantThreatBadge, iucnStatusName, iucnStatusTone, STATUS_TONE_CLASSES } from '../data/sdmStatuses';
 
 const GROUPS: SDMModel['taxonGroup'][] = ['Mammal', 'Bird', 'Reptile', 'Amphibian', 'Plant'];
 const MAX_MATCHES = 50;
@@ -235,6 +236,8 @@ export default function SdmSidebar({ lang, species, loading, selectedId, onSelec
               {isOpen && (
                 <WindowedList list={list} selectedId={selectedId} row={(s, i, style) => {
                     const sel = s.id === selectedId;
+                    const iucn = s.statuses?.iucn?.trim();
+                    const showPt = hasBachmanPlantThreatBadge(s.taxonGroup, s.statuses);
                     return (
                       <li key={s.id} style={style} aria-setsize={list.length} aria-posinset={i + 1}>
                         <button type="button" onClick={() => onSelect(s.id)} aria-current={sel}
@@ -246,9 +249,14 @@ export default function SdmSidebar({ lang, species, loading, selectedId, onSelec
                             </span>
                             <span className="block text-xs italic text-gray-600 truncate">{s.scientificName}</span>
                           </span>
-                          {s.iucnStatus && (
-                            <span className={`shrink-0 text-xs font-bold px-1.5 py-0.5 rounded ${s.iucnStatus === 'CR' || s.iucnStatus === 'EN' ? 'bg-red-50 text-red-700 border border-red-200' : s.iucnStatus === 'VU' ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-gray-100 text-gray-600'}`}>
-                              {s.iucnStatus}
+                          {iucn && (
+                            <span title={`IUCN: ${iucnStatusName(iucn)}`} aria-label={`IUCN: ${iucnStatusName(iucn)}`} className={`shrink-0 text-[10px] font-bold px-1 py-0.5 rounded ${STATUS_TONE_CLASSES[iucnStatusTone(iucn)]}`}>
+                              {iucn}
+                            </span>
+                          )}
+                          {showPt && (
+                            <span title="Bachman et al. 2024: Predicted Threatened" aria-label="Bachman et al. 2024: Predicted Threatened" className={`shrink-0 text-[10px] font-bold px-1 py-0.5 rounded ${STATUS_TONE_CLASSES.concern}`}>
+                              PT
                             </span>
                           )}
                         </button>

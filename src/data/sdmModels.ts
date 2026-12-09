@@ -1,7 +1,8 @@
-import { SDMModel } from '../types';
+import { SDMModel, SpeciesStatuses } from '../types';
 import { CLASS } from './sdmSource';
+import { decodeUtf8ByteEscapes } from './utf8ByteEscapes.mjs';
 
-type ManifestRow = { slug: string; sci: string; common?: string; fr?: string; class: string; status?: string };
+type ManifestRow = { slug: string; sci: string; common?: string; fr?: string; class: string; statuses?: SpeciesStatuses };
 
 // Manifest (public/sdm-species.json) is the source of truth; these only add French names and habitat text
 const overrides: Record<string, Partial<Pick<SDMModel, 'commonName' | 'commonNameFr'>>> = {
@@ -29,11 +30,11 @@ export async function loadSdmSpecies(): Promise<SDMModel[]> {
   return rows.map(r => ({
     id: r.slug,
     ecccSlug: r.slug,
-    scientificName: r.sci,
-    commonName: r.common ?? r.sci,
-    commonNameFr: r.fr,
+    scientificName: decodeUtf8ByteEscapes(r.sci),
+    commonName: decodeUtf8ByteEscapes(r.common ?? r.sci),
+    commonNameFr: r.fr ? decodeUtf8ByteEscapes(r.fr) : undefined,
     taxonGroup: TAXON[r.class],
-    iucnStatus: r.status,
+    statuses: r.statuses,
     ...overrides[r.slug],
   }));
 }
