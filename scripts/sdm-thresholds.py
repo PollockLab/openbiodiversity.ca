@@ -35,6 +35,8 @@ assert threshold(list(range(100))) == 9 and threshold([255] * 50 + [80] * 30) ==
 def run(slug):
     try:
         pts = pyogrio.read_dataframe(f"/vsicurl/{BASE}/{slug}/{slug}_gbif-occurrence-points_NA_NA_2026-11.fgb")
+        # The file also holds screened-out, thinned, held-out and introduced-range records
+        pts = pts[pts.used_in_model == 1]
         with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR"), rasterio.open(f"/vsicurl/{BASE}/{slug}/{slug}_sdm-ensemble_1km_1981-2010_v1.tif") as src:
             pts = pts.to_crs(src.crs)
             return slug, threshold([s[0] for s in src.sample(zip(pts.geometry.x, pts.geometry.y))])
