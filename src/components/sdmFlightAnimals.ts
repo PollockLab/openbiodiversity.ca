@@ -61,7 +61,10 @@ const BIGHORN: Kind = {
   behaviours: [[3, [['Take 001', 4, 10]]], [1, [['Take 001', 1.25, 1.25], ['hold', 3, 6]]]],
 };
 const BISON: Kind = { file: 'bison', length: 1700, credit: SK('Bison', 'bison-9714db0a851548a39973cc53d088a270', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 10, 20]]]] };
-const TORTOISE: Kind = { file: 'tortoise', length: 1100, glide: 60, credit: SK('Desert tortoise', 'desert-tortoise-03ef6aec70d14fb6a0b7850d1615dd32', 'Nyilonelycompany', 'CC BY 4.0'), behaviours: [[1, [['Object_0', 10, 20]]]] };
+const TORTOISE: Kind = {
+  file: 'tortoise', length: 1100, credit: SK('Tortoise', 'tortoise-stylized-3d-model-6962703a97874ca9adc45e02c66c73f1', 'AnimalMesh 3D', 'CC BY-NC 4.0'),
+  behaviours: [[3, [['TurtleALL_Walk', 6, 12]]], [2, [['TurtleALL_Idle', 4, 8]]], [1, [['TurtleALL_Idle2', 5.3, 5.3]]], [1, [['TurtleALL_Yawn', 10, 10]]]],
+};
 const BLUEBIRD: Kind = { file: 'bluebird', length: 800, credit: SK('Eastern bluebird', 'eastern-blue-bird-c646531de6a3494faeaf2d3ce91b9dd2', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['Animation', 6, 12]]]] };
 const FROG: Kind = { file: 'frog', length: 800, credit: SK('Frog', 'frog-b3fb06508c5649fd8ecb30d79e2b9050', 'gooseg489', 'CC BY 4.0'), behaviours: [[1, [['Frog|Jump'], ['hold', 1, 4]]]] };
 const HARE: Kind = {
@@ -71,6 +74,11 @@ const HARE: Kind = {
 const TURTLE: Kind = { file: 'turtle', length: 1100, glide: 80, credit: SK('Painted turtle', 'model-64a-eastern-painted-turtle-154214dec4c14e959e975aa8d17b1578', 'DigitalLife3D', 'CC BY-NC 4.0'), behaviours: [[1, [['Swim Cycle', 10, 20]]]] };
 const OWL: Kind = { file: 'owl', length: 650, fly: 1800, glide: 400, credit: SK('Owl', 'owl-86ec461ab6404628b10fcdc26ac004dd', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
 const POLAR: Kind = { file: 'polarbear', length: 1500, credit: SK('Polar bear', 'polar-bear-deeb7f4add9f4c36abaacdb73ce3e553', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
+const BLACKBEAR: Kind = { file: 'blackbear', length: 1600, credit: SK('American black bear', 'american-black-bear-7c304db470dc4b9f801acf587962f1e5', 'ucdavisterc', 'CC BY 4.0'), behaviours: [[1, [['CINEMA_4D_Main', 10, 20]]]] };
+const POLARCUB: Kind = {
+  file: 'polarcub', length: 1100, credit: SK('Polar bear cub', 'polarbearbaby-stylized-3d-model-a4e3592990794276b6adb098d217f0de', 'AnimalMesh 3D', 'CC BY-NC 4.0'),
+  behaviours: [[3, [['PolarBearBALL_Walk', 4, 8]]], [1, [['PolarBearBALL_Run', 2, 4]]], [2, [['PolarBearBALL_Idle', 3, 6]]], [1, [['PolarBearBALL_Idle2', 4, 4]]], [1, [['PolarBearBALL_Play', 4, 4]]]],
+};
 const ROBIN: Kind = { file: 'robin', length: 800, credit: SK('Robin', 'robin-dd04863288ed4c5ea0d444945a4f67c2', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['anim', 6, 12]]]] };
 const GULL: Kind = { file: 'seagull', length: 450, fly: 2000, glide: 500, rate: 2, credit: SK('Seagull', 'seagull-1d3b3cea037f4fb3bc9fbd72013bb94a', 'kenchoo', 'CC BY-NC-SA 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
 const SKUNK: Kind = { file: 'skunk', length: 1000, credit: SK('Skunk', 'skunk-sf-16941307b02a4a6da205d365b99a601d', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['Animation', 10, 20]]]] };
@@ -100,66 +108,109 @@ const MOOSE: Kind = {
   behaviours: [[2, [['Moose|Moose_WalkFast_F', 4, 8]]], [1, [['Moose|Moose_Idle', 8, 16]]]],
 };
 const RACCOON: Kind = { file: 'raccoon', length: 1100, credit: SK('Raccoon', 'raccoon-0c7274543ea3466389f99b96c61eee0f', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 10, 20]]]] };
+const AM = (name: string, url: string) => SK(name, url, 'AnimalMesh 3D', 'CC BY-NC 4.0');
+const COYOTE: Kind = {
+  file: 'coyote', length: 1250, credit: AM('Coyote', 'coyote-stylized-3d-model-8f17efa3f18449698f330137b0d5c6bf'),
+  behaviours: [[3, [['CoyoteALL_Walking', 4, 8]]], [1, [['CoyoteALL_Running', 2, 4]]], [2, [['CoyoteALL_Sniffing', 2, 4], ['CoyoteALL_Walking', 3, 6]]],
+    [1, [['CoyoteALL_Idle', 6.65, 6.65]]], [1, [['CoyoteALL_Restless', 6, 6]]], [1, [['CoyoteALL_Howling', 7.3, 7.3]]]],
+};
+const LYNX: Kind = {
+  file: 'lynx', length: 1250, credit: AM('Lynx', 'lynx-stylized-3d-model-97888e9d061049e9acd2e7afa3f7d151'),
+  behaviours: [[3, [['LynxALL_Walk', 4, 8]]], [1, [['LynxALL_Run', 2, 4]]], [1, [['LynxALL_Stand', 4, 6]]], [1, [['LynxALL_Idle', 5.3, 5.3]]],
+    [1, [['LynxALL_Idle2', 4, 4]]], [1, [['LynxALL_Idle3', 2.45, 4.9]]], [1, [['LynxALL_Idle4', 3.6, 3.6]]]],
+};
+const EAGLE: Kind = { file: 'eagle', length: 900, fly: 1500, glide: 450, credit: SK('Eagle', 'eagle-dc34aa716318405d974883908181fb41', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 6, 12]]]] };
+const VULTURE: Kind = {
+  file: 'vulture', length: 800, fly: 1800, glide: 450, credit: AM('Vulture', 'buzzard-stylized-3d-model-9bf0cdd7586042588671a0b30c549f86'),
+  behaviours: [[2, [['BUZZARDALL_Soaring', 6, 12]]], [1, [['BUZZARDALL_FlyLoop', 4.6, 9.2]]], [1, [['BUZZARDALL_SlowFly', 4, 8]]]],
+};
+const FLAMINGO: Kind = {
+  file: 'flamingo', length: 1000, credit: AM('Flamingo', 'flamingo-stylized-3d-model-808c28d7aae34be6bb69ad8244f55d9f'),
+  behaviours: [[3, [['Flamingo-ALL_Walk', 5, 10]]], [2, [['Flamingo-ALL_OneLEgBEnt', 6.65, 6.65]]], [2, [['Flamingo-ALL_BendIdle', 6.65, 6.65]]], [1, [['Flamingo-ALL_Sleep', 6.65, 13.3]]]],
+};
+const HAMSTER: Kind = {
+  file: 'hamster', length: 800, credit: AM('Hamster', 'hamster-stylized-3d-model-a394437d826846cf9faa58b535c07e3a'),
+  behaviours: [[3, [['HamsterALL_Walk', 3, 6]]], [1, [['HamsterALL_Run', 1.5, 3]]], [2, [['HamsterALL_Sniff', 10, 10]]], [2, [['HamsterALL_Idle', 4.3, 4.3]]]],
+};
+const PIGEON: Kind = {
+  file: 'pigeon', length: 700, credit: AM('Pigeon', 'pigeon-stylized-3d-model-51c7c1b29950416aa7b90b204ae46c0f'),
+  behaviours: [[3, [['PigeonALL_Walk', 3, 6]]], [2, [['PigeonALL_Peck', 2.3, 4.6]]], [1, [['PigeonALL_Idle', 2.65, 5.3]]], [1, [['PigeonALL_Cooing', 2, 4]]]],
+};
+const SANDMOUSE: Kind = {
+  file: 'sandmouse', length: 800, credit: AM('Sand mouse', 'sandmouse-stylized-3d-model-8472b7dc8596409f9c3cd83dce9403e1'),
+  behaviours: [[3, [['SandMouseALL_Walk', 3, 6]]], [1, [['SandMouseALL_Run', 1.5, 3]]], [2, [['SandMouseALL_Idle', 5, 10]]], [1, [['SandMouseALL_Idle2', 7.3, 7.3]]],
+    [1, [['SandMouseALL_Idle3', 6.3, 6.3]]], [1, [['SandMouseALL_DigIn'], ['hold', 1, 3], ['SandMouseALL_DigOut']]]],
+};
+// Generic stand-ins cover look-alikes (any small mouse, any vole); a model of one particular animal covers only that species
+const FROGS = ['lithobates-areolatus', 'lithobates-berlandieri', 'lithobates-blairi', 'lithobates-capito', 'lithobates-chiricahuensis', 'lithobates-kauffeldi', 'lithobates-palustris',
+  'lithobates-pipiens', 'lithobates-sphenocephalus', 'lithobates-sylvaticus', 'lithobates-tarahumarae', 'lithobates-yavapaiensis', 'rana-aurora', 'rana-boylii', 'rana-cascadae', 'rana-draytonii',
+  'rana-luteiventris', 'rana-muscosa', 'rana-pretiosa', 'rana-sierrae', 'aquarana-catesbeianus', 'aquarana-clamitans', 'aquarana-grylio', 'aquarana-heckscheri', 'aquarana-septentrionalis',
+  'aquarana-virgatipes'];
+const RATS = ['neotoma-albigula', 'neotoma-bryanti', 'neotoma-cinerea', 'neotoma-devia', 'neotoma-floridana', 'neotoma-fuscipes', 'neotoma-lepida', 'neotoma-leucodon', 'neotoma-macrotis',
+  'neotoma-magister', 'neotoma-mexicana', 'neotoma-micropus', 'neotoma-stephensi', 'oryzomys-couesi', 'oryzomys-palustris', 'sigmodon-arizonae', 'sigmodon-fulviventer', 'sigmodon-hispidus',
+  'sigmodon-ochrognathus'];
+const MICE = ['baiomys-taylori', 'chaetodipus-baileyi', 'chaetodipus-californicus', 'chaetodipus-eremicus', 'chaetodipus-fallax', 'chaetodipus-formosus', 'chaetodipus-hispidus',
+  'chaetodipus-intermedius', 'chaetodipus-nelsoni', 'chaetodipus-penicillatus', 'chaetodipus-rudinoris', 'chaetodipus-spinatus', 'dipodomys-agilis', 'dipodomys-californicus', 'dipodomys-compactus',
+  'dipodomys-deserti', 'dipodomys-elator', 'dipodomys-heermanni', 'dipodomys-ingens', 'dipodomys-merriami', 'dipodomys-microps', 'dipodomys-nitratoides', 'dipodomys-ordii', 'dipodomys-panamintinus',
+  'dipodomys-simulans', 'dipodomys-spectabilis', 'dipodomys-stephensi', 'microdipodops-megacephalus', 'microdipodops-pallidus', 'napaeozapus-insignis', 'ochrotomys-nuttalli', 'onychomys-arenicola',
+  'onychomys-leucogaster', 'onychomys-torridus', 'perognathus-amplus', 'perognathus-fasciatus', 'perognathus-flavescens', 'perognathus-flavus', 'perognathus-inornatus', 'perognathus-longimembris',
+  'perognathus-merriami', 'perognathus-parvus', 'peromyscus-attwateri', 'peromyscus-boylii', 'peromyscus-californicus', 'peromyscus-crinitus', 'peromyscus-eremicus', 'peromyscus-fraterculus',
+  'peromyscus-gossypinus', 'peromyscus-gratus', 'peromyscus-keeni', 'peromyscus-leucopus', 'peromyscus-maniculatus', 'peromyscus-melanotis', 'peromyscus-merriami', 'peromyscus-nasutus',
+  'peromyscus-pectoralis', 'peromyscus-polionotus', 'peromyscus-truei', 'podomys-floridanus', 'reithrodontomys-fulvescens', 'reithrodontomys-humulis', 'reithrodontomys-megalotis',
+  'reithrodontomys-montanus', 'reithrodontomys-raviventris', 'zapus-hudsonius', 'zapus-princeps', 'zapus-trinotatus'];
+const VOLES = ['arborimus-albipes', 'arborimus-longicaudus', 'arborimus-pomo', 'clethrionomys-californicus', 'clethrionomys-gapperi', 'clethrionomys-rutilus', 'dicrostonyx-groenlandicus',
+  'lemmiscus-curtatus', 'lemmus-trimucronatus', 'microtus-californicus', 'microtus-chrotorrhinus', 'microtus-longicaudus', 'microtus-mexicanus', 'microtus-miurus', 'microtus-montanus',
+  'microtus-ochrogaster', 'microtus-oregoni', 'microtus-pennsylvanicus', 'microtus-pinetorum', 'microtus-richardsoni', 'microtus-townsendii', 'microtus-xanthognathus', 'phenacomys-intermedius',
+  'phenacomys-ungava', 'synaptomys-borealis', 'synaptomys-cooperi'];
+const CHIPMUNKS = ['neotamias-alpinus', 'neotamias-amoenus', 'neotamias-canipes', 'neotamias-cinereicollis', 'neotamias-dorsalis', 'neotamias-merriami', 'neotamias-minimus', 'neotamias-obscurus',
+  'neotamias-ochrogenys', 'neotamias-palmeri', 'neotamias-panamintinus', 'neotamias-quadrimaculatus', 'neotamias-quadrivittatus', 'neotamias-ruficaudus', 'neotamias-rufus', 'neotamias-senex',
+  'neotamias-siskiyou', 'neotamias-sonomae', 'neotamias-speciosus', 'neotamias-townsendii', 'neotamias-umbrinus', 'tamias-striatus'];
+const LIZARDS = ['anolis-carolinensis', 'aspidoscelis-burti', 'aspidoscelis-exsanguis', 'aspidoscelis-flagellicauda', 'aspidoscelis-gularis', 'aspidoscelis-hyperythrus', 'aspidoscelis-inornatus',
+  'aspidoscelis-laredoensis', 'aspidoscelis-neomexicanus', 'aspidoscelis-neotesselatus', 'aspidoscelis-septemvittata', 'aspidoscelis-sexlineata', 'aspidoscelis-sonorae', 'aspidoscelis-tesselatus',
+  'aspidoscelis-tigris', 'aspidoscelis-uniparens', 'aspidoscelis-velox', 'basiliscus-vittatus', 'callisaurus-draconoides', 'cophosaurus-texanus', 'crotaphytus-bicinctores', 'crotaphytus-collaris',
+  'crotaphytus-nebrius', 'crotaphytus-reticulatus', 'crotaphytus-vestigium', 'dipsosaurus-dorsalis', 'elgaria-coerulea', 'elgaria-kingii', 'elgaria-multicarinata', 'gambelia-copeii', 'gambelia-sila',
+  'gambelia-wislizenii', 'gerrhonotus-infernalis', 'holbrookia-elegans', 'holbrookia-lacerata', 'holbrookia-maculata', 'holbrookia-propinqua', 'petrosaurus-mearnsi', 'plestiodon-anthracinus',
+  'plestiodon-callicephalus', 'plestiodon-egregius', 'plestiodon-fasciatus', 'plestiodon-gilberti', 'plestiodon-inexpectatus', 'plestiodon-laticeps', 'plestiodon-multivirgatus',
+  'plestiodon-obsoletus', 'plestiodon-septentrionalis', 'plestiodon-skiltonianus', 'plestiodon-tetragrammus', 'sauromalus-ater', 'sceloporus-arenicolus', 'sceloporus-clarkii', 'sceloporus-graciosus',
+  'sceloporus-grammicus', 'sceloporus-jarrovii', 'sceloporus-magister', 'sceloporus-merriami', 'sceloporus-occidentalis', 'sceloporus-olivaceus', 'sceloporus-orcutti', 'sceloporus-poinsettii',
+  'sceloporus-serrifer', 'sceloporus-slevini', 'sceloporus-undulatus', 'sceloporus-vandenburgianus', 'sceloporus-variabilis', 'sceloporus-virgatus', 'sceloporus-woodi', 'scincella-lateralis',
+  'uma-notata', 'uma-scoparia', 'urosaurus-graciosus', 'urosaurus-nigricaudus', 'urosaurus-ornatus', 'uta-stansburiana', 'xantusia-henshawi', 'xantusia-vigilis'];
+const WOODPECKERS = ['colaptes-auratus', 'colaptes-chrysoides', 'dryobates-nuttallii', 'dryobates-pubescens', 'dryobates-scalaris', 'hylatomus-pileatus', 'leuconotopicus-albolarvatus',
+  'leuconotopicus-arizonae', 'leuconotopicus-borealis', 'leuconotopicus-villosus', 'melanerpes-aurifrons', 'melanerpes-carolinus', 'melanerpes-erythrocephalus', 'melanerpes-formicivorus',
+  'melanerpes-lewis', 'melanerpes-uropygialis', 'picoides-arcticus', 'picoides-tridactylus', 'sphyrapicus-nuchalis', 'sphyrapicus-ruber', 'sphyrapicus-thyroideus', 'sphyrapicus-varius'];
+const HUMMINGBIRDS = ['amazilia-yucatanensis', 'archilochus-alexandri', 'archilochus-colubris', 'calothorax-lucifer', 'calypte-anna', 'calypte-costae', 'cynanthus-latirostris', 'eugenes-fulgens',
+  'leucolia-violiceps', 'selasphorus-calliope', 'selasphorus-platycercus', 'selasphorus-rufus', 'selasphorus-sasin'];
 const BATS = ['antrozous-pallidus', 'choeronycteris-mexicana', 'corynorhinus-rafinesquii', 'corynorhinus-townsendii', 'diphylla-ecaudata', 'enchisthenes-hartii', 'eptesicus-fuscus', 'euderma-maculatum',
   'eumops-perotis', 'eumops-underwoodi', 'idionycteris-phyllotis', 'lasionycteris-noctivagans', 'lasiurus-blossevillii', 'lasiurus-borealis', 'lasiurus-cinereus', 'lasiurus-ega', 'lasiurus-intermedius',
   'lasiurus-seminolus', 'lasiurus-xanthinus', 'leptonycteris-nivalis', 'leptonycteris-yerbabuenae', 'macrotus-californicus', 'molossus-molossus', 'mormoops-megalophylla', 'nycticeius-humeralis',
   'nyctinomops-femorosaccus', 'nyctinomops-macrotis', 'tadarida-brasiliensis', 'myotis-auriculus', 'myotis-austroriparius', 'myotis-californicus', 'myotis-ciliolabrum', 'myotis-evotis', 'myotis-grisescens',
   'myotis-lucifugus', 'myotis-melanorhinus', 'myotis-occultus', 'myotis-septentrionalis', 'myotis-sodalis', 'myotis-thysanodes', 'myotis-velifer', 'myotis-volans', 'myotis-yumanensis'];
-const FROGS = ['lithobates-areolatus', 'lithobates-berlandieri', 'lithobates-blairi', 'lithobates-capito', 'lithobates-chiricahuensis', 'lithobates-kauffeldi', 'lithobates-palustris', 'lithobates-pipiens',
-  'lithobates-sphenocephalus', 'lithobates-sylvaticus', 'lithobates-tarahumarae', 'lithobates-yavapaiensis', 'rana-aurora', 'rana-boylii', 'rana-cascadae', 'rana-draytonii', 'rana-luteiventris', 'rana-muscosa',
-  'rana-pretiosa', 'rana-sierrae', 'aquarana-catesbeianus', 'aquarana-clamitans', 'aquarana-grylio', 'aquarana-heckscheri', 'aquarana-septentrionalis', 'aquarana-virgatipes'];
-const GULLS = ['larus-atricilla', 'larus-californicus', 'larus-canus', 'larus-delawarensis', 'larus-glaucescens', 'larus-glaucoides', 'larus-heermanni', 'larus-hyperboreus', 'larus-marinus', 'larus-occidentalis',
-  'larus-philadelphia', 'larus-pipixcan', 'larus-smithsonianus'];
-const RATS = ['baiomys-taylori', 'neotoma-albigula', 'neotoma-bryanti', 'neotoma-cinerea', 'neotoma-devia', 'neotoma-floridana', 'neotoma-fuscipes', 'neotoma-lepida', 'neotoma-leucodon',
-  'neotoma-macrotis', 'neotoma-magister', 'neotoma-mexicana', 'neotoma-micropus', 'neotoma-stephensi', 'ochrotomys-nuttalli', 'onychomys-arenicola', 'onychomys-leucogaster', 'onychomys-torridus',
-  'oryzomys-couesi', 'oryzomys-palustris', 'peromyscus-attwateri', 'peromyscus-boylii', 'peromyscus-californicus', 'peromyscus-crinitus', 'peromyscus-eremicus', 'peromyscus-fraterculus',
-  'peromyscus-gossypinus', 'peromyscus-gratus', 'peromyscus-keeni', 'peromyscus-leucopus', 'peromyscus-maniculatus', 'peromyscus-melanotis', 'peromyscus-merriami', 'peromyscus-nasutus',
-  'peromyscus-pectoralis', 'peromyscus-polionotus', 'peromyscus-truei', 'podomys-floridanus', 'reithrodontomys-fulvescens', 'reithrodontomys-humulis', 'reithrodontomys-megalotis',
-  'reithrodontomys-montanus', 'reithrodontomys-raviventris', 'sigmodon-arizonae', 'sigmodon-fulviventer', 'sigmodon-hispidus', 'sigmodon-ochrognathus'];
-const SQUIRRELS = ['ammospermophilus-harrisii', 'ammospermophilus-interpres', 'ammospermophilus-leucurus', 'ammospermophilus-nelsoni', 'callospermophilus-lateralis', 'callospermophilus-saturatus',
-  'ictidomys-mexicanus', 'ictidomys-tridecemlineatus', 'neotamias-alpinus', 'neotamias-amoenus', 'neotamias-canipes', 'neotamias-cinereicollis', 'neotamias-dorsalis', 'neotamias-merriami',
-  'neotamias-minimus', 'neotamias-obscurus', 'neotamias-ochrogenys', 'neotamias-palmeri', 'neotamias-panamintinus', 'neotamias-quadrimaculatus', 'neotamias-quadrivittatus', 'neotamias-ruficaudus',
-  'neotamias-rufus', 'neotamias-senex', 'neotamias-siskiyou', 'neotamias-sonomae', 'neotamias-speciosus', 'neotamias-townsendii', 'neotamias-umbrinus', 'otospermophilus-beecheyi',
-  'otospermophilus-variegatus', 'poliocitellus-franklinii', 'sciurus-aberti', 'sciurus-arizonensis', 'sciurus-carolinensis', 'sciurus-griseus', 'sciurus-nayaritensis', 'sciurus-niger',
-  'tamias-striatus', 'tamiasciurus-douglasii', 'tamiasciurus-hudsonicus', 'urocitellus-armatus', 'urocitellus-beldingi', 'urocitellus-canus', 'urocitellus-columbianus', 'urocitellus-elegans',
-  'urocitellus-mollis', 'urocitellus-parryii', 'urocitellus-richardsonii', 'xerospermophilus-mohavensis', 'xerospermophilus-spilosoma', 'xerospermophilus-tereticaudus'];
-const LIZARDS = ['anolis-carolinensis', 'aspidoscelis-burti', 'aspidoscelis-exsanguis', 'aspidoscelis-flagellicauda', 'aspidoscelis-gularis', 'aspidoscelis-hyperythrus', 'aspidoscelis-inornatus',
-  'aspidoscelis-laredoensis', 'aspidoscelis-neomexicanus', 'aspidoscelis-neotesselatus', 'aspidoscelis-septemvittata', 'aspidoscelis-sexlineata', 'aspidoscelis-sonorae', 'aspidoscelis-tesselatus',
-  'aspidoscelis-tigris', 'aspidoscelis-uniparens', 'aspidoscelis-velox', 'basiliscus-vittatus', 'callisaurus-draconoides', 'cophosaurus-texanus', 'crotaphytus-bicinctores', 'crotaphytus-collaris',
-  'crotaphytus-nebrius', 'crotaphytus-reticulatus', 'crotaphytus-vestigium', 'dipsosaurus-dorsalis', 'elgaria-coerulea', 'elgaria-kingii', 'elgaria-multicarinata', 'gambelia-copeii', 'gambelia-sila',
-  'gambelia-wislizenii', 'gerrhonotus-infernalis', 'heloderma-suspectum', 'holbrookia-elegans', 'holbrookia-lacerata', 'holbrookia-maculata', 'holbrookia-propinqua', 'petrosaurus-mearnsi',
-  'phrynosoma-blainvillii', 'phrynosoma-cornutum', 'phrynosoma-coronatum', 'phrynosoma-douglasii', 'phrynosoma-goodei', 'phrynosoma-hernandesi', 'phrynosoma-mcallii', 'phrynosoma-modestum',
-  'phrynosoma-platyrhinos', 'phrynosoma-solare', 'plestiodon-anthracinus', 'plestiodon-callicephalus', 'plestiodon-egregius', 'plestiodon-fasciatus', 'plestiodon-gilberti', 'plestiodon-inexpectatus',
-  'plestiodon-laticeps', 'plestiodon-multivirgatus', 'plestiodon-obsoletus', 'plestiodon-septentrionalis', 'plestiodon-skiltonianus', 'plestiodon-tetragrammus', 'sauromalus-ater',
-  'sceloporus-arenicolus', 'sceloporus-clarkii', 'sceloporus-graciosus', 'sceloporus-grammicus', 'sceloporus-jarrovii', 'sceloporus-magister', 'sceloporus-merriami', 'sceloporus-occidentalis',
-  'sceloporus-olivaceus', 'sceloporus-orcutti', 'sceloporus-poinsettii', 'sceloporus-serrifer', 'sceloporus-slevini', 'sceloporus-undulatus', 'sceloporus-vandenburgianus', 'sceloporus-variabilis',
-  'sceloporus-virgatus', 'sceloporus-woodi', 'scincella-lateralis', 'uma-notata', 'uma-scoparia', 'urosaurus-graciosus', 'urosaurus-nigricaudus', 'urosaurus-ornatus', 'uta-stansburiana',
-  'xantusia-henshawi', 'xantusia-vigilis'];
 const GECKOS = ['coleonyx-brevis', 'coleonyx-variegatus', 'phyllodactylus-nocticolus', 'phyllodactylus-xanti'];
-const DUCKS = ['aix-sponsa', 'anas-acuta', 'anas-crecca', 'anas-fulvigula', 'anas-platyrhynchos', 'anas-rubripes', 'aythya-affinis', 'aythya-americana', 'aythya-collaris', 'aythya-marila',
-  'aythya-valisineria', 'bucephala-albeola', 'bucephala-clangula', 'bucephala-islandica', 'cairina-moschata', 'clangula-hyemalis', 'histrionicus-histrionicus', 'lophodytes-cucullatus',
-  'mareca-americana', 'mareca-strepera', 'melanitta-americana', 'melanitta-deglandi', 'melanitta-perspicillata', 'mergus-serrator', 'nomonyx-dominicus', 'oxyura-jamaicensis', 'polysticta-stelleri',
-  'somateria-fischeri', 'somateria-mollissima', 'somateria-spectabilis', 'spatula-clypeata', 'spatula-cyanoptera', 'spatula-discors'];
-const HUMMINGBIRDS = ['amazilia-yucatanensis', 'archilochus-alexandri', 'archilochus-colubris', 'calothorax-lucifer', 'calypte-anna', 'calypte-costae', 'cynanthus-latirostris', 'eugenes-fulgens',
-  'leucolia-violiceps', 'selasphorus-calliope', 'selasphorus-platycercus', 'selasphorus-rufus', 'selasphorus-sasin'];
-const WOODPECKERS = ['colaptes-auratus', 'colaptes-chrysoides', 'dryobates-nuttallii', 'dryobates-pubescens', 'dryobates-scalaris', 'hylatomus-pileatus', 'leuconotopicus-albolarvatus',
-  'leuconotopicus-arizonae', 'leuconotopicus-borealis', 'leuconotopicus-villosus', 'melanerpes-aurifrons', 'melanerpes-carolinus', 'melanerpes-erythrocephalus', 'melanerpes-formicivorus',
-  'melanerpes-lewis', 'melanerpes-uropygialis', 'picoides-arcticus', 'picoides-tridactylus', 'sphyrapicus-nuchalis', 'sphyrapicus-ruber', 'sphyrapicus-thyroideus', 'sphyrapicus-varius'];
-// One model can stand in for close relatives: from the air a kit fox and a red fox, or two rattlesnakes, look alike
-const many = (kind: Kind, slugs: string[]) => Object.fromEntries(slugs.map((s) => [s, kind]));
-const HERDS: Record<string, Kind> = {
-  'ursus-arctos': BEAR, 'rangifer-tarandus': ELK, 'cervus-canadensis': ELK, 'canis-lupus': WOLF, 'alligator-mississippiensis': GATOR,
-  ...many(FOX, ['vulpes-velox', 'vulpes-macrotis', 'urocyon-cinereoargenteus', 'urocyon-littoralis']),
+const GULLS = ['larus-californicus', 'larus-canus', 'larus-delawarensis', 'larus-glaucescens', 'larus-glaucoides', 'larus-hyperboreus', 'larus-marinus', 'larus-occidentalis', 'larus-smithsonianus'];
+const many = (kind: Kind | Kind[], slugs: string[]) => Object.fromEntries(slugs.map((s) => [s, kind]));
+// A species with two models (the polar bear and its cub) gets both, turning up at random
+const HERDS: Record<string, Kind | Kind[]> = {
+  // one species each
+  'ursus-arctos': BEAR, 'ursus-americanus': BLACKBEAR, 'canis-lupus': WOLF, 'alligator-mississippiensis': GATOR, 'crocodylus-acutus': CROC, 'alces-alces': MOOSE,
+  'bison-bison': BISON, 'ovis-canadensis': BIGHORN, 'ursus-maritimus': [POLAR, POLARCUB], 'procyon-lotor': RACCOON, 'lynx-canadensis': LYNX,
+  'meleagris-gallopavo': TURKEY, 'turdus-migratorius': ROBIN, 'phoenicopterus-ruber': FLAMINGO, 
+  'anas-platyrhynchos': DUCK,
+  // the model's own species and its near-identical relatives in the same genus
+  ...many(SKUNK, ['mephitis-mephitis', 'mephitis-macroura']), ...many(FOX, ['vulpes-velox', 'vulpes-macrotis']), ...many(TORTOISE, ['gopherus-agassizii', 'gopherus-morafkai', 'gopherus-polyphemus']),
+  ...many(PIGEON, ['patagioenas-fasciata', 'patagioenas-flavirostris', 'patagioenas-leucocephala']), ...many(GULL, GULLS), ...many(CHIPMUNK, CHIPMUNKS),
+  ...many(ELK, ['cervus-canadensis', 'rangifer-tarandus']), ...many(COYOTE, ['canis-latrans', 'canis-rufus']), ...many(BLUEBIRD, ['sialia-sialis', 'sialia-mexicana']),
+  ...many(OWL, ['bubo-virginianus', 'strix-varia', 'strix-occidentalis', 'strix-nebulosa']), ...many(TURTLE, ['emydoidea-blandingii', 'graptemys-gibbonsi', 'graptemys-pearlensis', 'graptemys-pulchra']),
+  ...many(EAGLE, ['haliaeetus-leucocephalus', 'aquila-chrysaetos']),
+  ...many(VULTURE, ['cathartes-aura', 'coragyps-atratus', 'gymnogyps-californianus']),
+  // whole groups that look alike from the air
+  ...many(WOODPECKER, WOODPECKERS), ...many(HUMMINGBIRD, HUMMINGBIRDS), ...many(GECKO, GECKOS),
+  ...many(SNAKE, ['crotalus-adamanteus', 'crotalus-atrox', 'crotalus-cerastes', 'crotalus-horridus', 'crotalus-lepidus', 'crotalus-mitchellii', 'crotalus-molossus', 'crotalus-oreganus', 'crotalus-pricei',
+    'crotalus-ruber', 'crotalus-scutulatus', 'crotalus-tigris', 'crotalus-viridis', 'crotalus-willardi', 'sistrurus-catenatus', 'sistrurus-miliarius']),
+  // generic stand-ins
   ...many(RABBIT, ['sylvilagus-aquaticus', 'sylvilagus-audubonii', 'sylvilagus-bachmani', 'sylvilagus-floridanus', 'sylvilagus-nuttallii', 'sylvilagus-obscurus', 'sylvilagus-palustris', 'brachylagus-idahoensis']),
-  ...many(BAT, BATS), ...many(FROG, FROGS), ...many(GULL, GULLS),
-  ...many(BIGHORN, ['ovis-canadensis']), ...many(BISON, ['bison-bison']), ...many(POLAR, ['ursus-maritimus']), ...many(TURKEY, ['meleagris-gallopavo']), ...many(ROBIN, ['turdus-migratorius']),
-  ...many(TORTOISE, ['gopherus-agassizii', 'gopherus-morafkai', 'gopherus-polyphemus']), ...many(BLUEBIRD, ['sialia-sialis', 'sialia-mexicana']),
   ...many(HARE, ['lepus-alleni', 'lepus-americanus', 'lepus-arcticus', 'lepus-californicus', 'lepus-callotis', 'lepus-othus', 'lepus-townsendii']),
-  ...many(TURTLE, ['emydoidea-blandingii', 'graptemys-gibbonsi', 'graptemys-pearlensis', 'graptemys-pulchra']), ...many(SKUNK, ['mephitis-mephitis', 'mephitis-macroura']),
-  ...many(OWL, ['bubo-virginianus', 'strix-varia', 'strix-occidentalis', 'strix-nebulosa']), ...many(WOODPECKER, WOODPECKERS),
-  ...many(RAT, RATS), ...many(CHIPMUNK, SQUIRRELS), ...many(LIZARD, LIZARDS), ...many(GECKO, GECKOS), ...many(DUCK, DUCKS), ...many(HUMMINGBIRD, HUMMINGBIRDS),
-  ...many(CROC, ['crocodylus-acutus']), ...many(MOOSE, ['alces-alces']), ...many(RACCOON, ['procyon-lotor', 'bassariscus-astutus', 'nasua-narica']),
-  ...many(SNAKE, ['crotalus-adamanteus', 'crotalus-atrox', 'crotalus-cerastes', 'crotalus-horridus', 'crotalus-lepidus', 'crotalus-mitchellii', 'crotalus-molossus', 'crotalus-oreganus', 'crotalus-pricei', 'crotalus-ruber', 'crotalus-scutulatus', 'crotalus-tigris', 'crotalus-viridis', 'crotalus-willardi', 'sistrurus-catenatus', 'sistrurus-miliarius']),
+  ...many(BAT, BATS),
+  ...many(FROG, FROGS), ...many(RAT, RATS), ...many(SANDMOUSE, MICE), ...many(HAMSTER, VOLES), ...many(LIZARD, LIZARDS),
 };
 export const hasHerd = (slug: string) => slug in HERDS;
 
@@ -230,9 +281,16 @@ type Animal = {
 };
 type Pilot = { lng: number; lat: number; heading: number };
 
-// Adds the herd's layer and credit under the plane; tick moves it each frame, stop takes it away
+// One herd for each of the species' models, sharing the cap of MAX animals in all
 export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
-  const kind = HERDS[slug];
+  const herds: ReturnType<typeof startKind>[] = [];
+  const alive = () => herds.reduce((n, h) => n + h.count(), 0);
+  [HERDS[slug]].flat().forEach((kind, i) => herds.push(startKind(map, slug, cog, kind, i ? `-${i}` : '', alive)));
+  return { tick: (dt: number, pilot: Pilot) => herds.forEach((h) => h.tick(dt, pilot)), stop: () => herds.forEach((h) => h.stop()), count: alive };
+};
+
+// Adds a herd's layer and credit under the plane; tick moves it each frame, stop takes it away
+const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, id: string, alive: () => number) => {
   const animals: Animal[] = [];
   let model: Model | null = null, cut = Infinity, spawning = false, stopped = false, wait = 0;
   thresholdOf(slug).then((t) => { cut = Math.max(t, 50); });
@@ -279,7 +337,7 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
     spawning = false;
     if (stopped || !model) return;
     const i = pts.findIndex(([lng, lat], i) => suitable(values[i]) && !animals.some((a) => metres(a, lng, lat) < SPACING));
-    if (i < 0 || animals.length >= MAX) return;
+    if (i < 0 || alive() >= MAX) return;
     const n = model.joints * 12;
     const a: Animal = { lng: pts[i][0], lat: pts[i][1], heading: Math.random() * 360, check: Math.random() * CHECK, turning: false,
       behaviour: pick(), step: 0, t: 0, until: 0, clip: null, hold: false, pose: new Float32Array(n), from: new Float32Array(n), fade: 0 };
@@ -313,7 +371,7 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
       if (d > DROP || (d > NEAR && off > OUT)) animals.splice(i, 1);
     }
     wait -= dt;
-    if (!spawning && wait <= 0 && animals.length < MAX && cut !== Infinity && model) spawn(pilot);
+    if (!spawning && wait <= 0 && alive() < MAX && cut !== Infinity && model) spawn(pilot);
   };
 
   // Linear blend skinning into each animal's own vertex buffers
@@ -370,7 +428,7 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
   };
 
   const layer: maplibregl.CustomLayerInterface = {
-    id: 'flight-animals',
+    id: `flight-animals${id}`,
     type: 'custom',
     renderingMode: '3d',
     onAdd(_m, gl) {
@@ -435,15 +493,16 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
   };
   map.addLayer(layer);
   // The model's credit joins the map's attribution while flying (only sources in use are credited)
-  map.addSource('flight-animal-credit', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: kind.credit });
-  map.addLayer({ id: 'flight-animal-credit', type: 'circle', source: 'flight-animal-credit' });
+  const credit = `flight-animal-credit${id}`;
+  map.addSource(credit, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: kind.credit });
+  map.addLayer({ id: credit, type: 'circle', source: credit });
 
   const stop = () => {
     stopped = true;
     animals.length = 0;
-    if (map.getLayer('flight-animals')) map.removeLayer('flight-animals');
-    if (map.getLayer('flight-animal-credit')) map.removeLayer('flight-animal-credit');
-    if (map.getSource('flight-animal-credit')) map.removeSource('flight-animal-credit');
+    if (map.getLayer(`flight-animals${id}`)) map.removeLayer(`flight-animals${id}`);
+    if (map.getLayer(credit)) map.removeLayer(credit);
+    if (map.getSource(credit)) map.removeSource(credit);
   };
   return { tick, stop, count: () => animals.length };
 };
