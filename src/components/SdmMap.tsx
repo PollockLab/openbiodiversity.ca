@@ -32,6 +32,14 @@ const UNSUITABLE = '#b9b0a0';
 const LOOK = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('look');
 const CLASSIC = LOOK === 'classic';
 const RELIEF_OVER = 'relief-over';
+// The CARTO basemap's borders are baked into its raster and disappear under the model, so national and state/province/territory lines are redrawn from vector tiles above it (OpenFreeMap, OpenMapTiles schema; maritime lines left out)
+const BORDERS = 'admin-borders';
+const BORDER_LINE = 'admin-lines';
+const addBorders = (map: maplibregl.Map) => {
+  map.addSource(BORDERS, { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a>' });
+  // National and subnational borders share one light style
+  map.addLayer({ id: BORDER_LINE, type: 'line', source: BORDERS, 'source-layer': 'boundary', filter: ['all', ['in', ['get', 'admin_level'], ['literal', [2, 4]]], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#5b6170', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.5, 5, 0.9, 9, 1.6], 'line-opacity': 0.25 } });
+};
 const TERRAIN = { source: 'terrain', exaggeration: 1.6 };
 // Steeper tilt only once zoomed in, so a continental view keeps its land in frame
 // MapLibre renders worse when hillshade and terrain share one source, so each gets its own copy.
@@ -284,6 +292,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     map.on('load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells
       if (!CLASSIC) map.addLayer({ id: RELIEF_OVER, type: 'hillshade', source: 'relief', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': 'rgba(30, 20, 40, 0.45)', 'hillshade-highlight-color': 'rgba(255, 255, 255, 0.12)', 'hillshade-accent-color': 'rgba(30, 20, 40, 0.2)', 'hillshade-illumination-direction': 315 } });
+      addBorders(map);
       if (LOOK === '3d') map.easeTo({ pitch: pitchFor(map.getZoom()), duration: 0 });
       // Built-in compass: drag it to rotate or tilt, click to face north and flatten. Hosted in our button column, not a map corner
       const compass = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }).onAdd(map);
@@ -427,7 +436,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       // Category tiles are composed client-side from two COGs, so cap their zoom (512 px z7 ≈ 600 m pixels at 45°N) and let MapLibre overzoom
       map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(slug, periodOf(view, biv), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
       // The suitability ramp carries its own alpha; past its 1 km cells it also fades so the basemap shows when zoomed in
-      map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': view === 'uncertainty' ? 0.85 : CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats || view === 'uncertainty' ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(RANGE) ? RANGE : undefined);
+      map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': view === 'uncertainty' ? 0.85 : CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats || view === 'uncertainty' ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(BORDER_LINE) ? BORDER_LINE : map.getLayer(RANGE) ? RANGE : undefined);
     };
     if (map.getSource(RANGE)) apply(); else map.once('load', apply); // not isStyleLoaded(): it is false while any tile loads, and 'load' fires once
     return () => { live = false; map.off('load', apply); };
