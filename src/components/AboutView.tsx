@@ -14,7 +14,7 @@ import joseph_photo from '../pictures/joe_bowden.png';
 import noah_photo from '../pictures/noah_wightman.png';
 import laura_photo from '../pictures/laura_pollock.jpg';
 import wietze_photo from '../pictures/wietze_suijker.png';
-import isaac_photo from '../pictures/isaac_eckert.png';
+import isaac_photo from '../pictures/isaac_eckert.jpeg';
 import scenic_forest_bg from '../assets/images/scenic_forest_bg_1784646535857.jpg';
 
 // logos import
