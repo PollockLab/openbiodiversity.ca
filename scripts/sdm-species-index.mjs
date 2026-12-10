@@ -49,12 +49,6 @@ const backboneKey = async ({ key, name }) => {
 const BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
 const URL = `${BASE}/species_index.json`;
 const OUT = new globalThis.URL('../public/sdm-species.json', import.meta.url);
-// Species with no GBIF record in Canada or the US (from find-non-ca-us-species.py) are not listed
-const NON_CA_US = new globalThis.URL('./non-ca-us-species.json', import.meta.url);
-// Hand-checked: marine species, and species whose range lies outside Canada and the US despite a few GBIF records there
-const OUT_OF_SCOPE = new globalThis.URL('./out-of-scope-species.json', import.meta.url);
-// native_countries in species_index.json (ISO codes) decides when present, else the GBIF list does; the hand-checked list always applies
-const inCaUs = (e) => (Array.isArray(e.native_countries) ? e.native_countries.some((c) => c === 'CA' || c === 'US') : undefined);
 const first = (v) => (Array.isArray(v) ? v[0] : v);
 const clean = (v) => { const s = String(first(v) ?? '').trim(); return s === '' || s === 'NA' ? undefined : s; };
 
@@ -187,18 +181,11 @@ try {
   if (missing.length) console.error(`no metadata for ${missing.length} species: ${missing.slice(0, 5).join(', ')}${missing.length > 5 ? ', ...' : ''}`);
   if (failed.size) console.error(`GBIF fetch failed for ${failed.size} keys (${failSpecies} species): ${[...new Set(failed.values())].join('; ')}`);
   if (failSpecies + missing.length > rows.length * 0.05) throw new Error(`${failSpecies + missing.length}/${rows.length} species lack metadata or failed GBIF fetch (>5%)`);
-  const nonCaUs = new Set(JSON.parse(await readFile(NON_CA_US, 'utf8')));
-  const outOfScope = JSON.parse(await readFile(OUT_OF_SCOPE, 'utf8'));
-  // Every species in the run is either listed or left out for one of these reasons
-  const flag = new Map(entries.map(([slug, e]) => [slug, inCaUs(e)]));
-  const reason = (slug) => outOfScope[slug] ?? (flag.get(slug) === false ? 'not native to Canada or the US (native_countries)' : flag.get(slug) ? undefined : nonCaUs.has(slug) ? 'no GBIF record in Canada or the US' : undefined);
-  const listed = rows.filter((r) => !reason(r.slug));
+  // Every species in the run is listed, wherever it is native
+  const listed = rows;
   await writeFile(OUT, JSON.stringify(listed));
   const tally = (xs) => Object.entries(Object.groupBy(xs, (x) => x)).map(([k, v]) => `${k} ${v.length}`).join(', ');
   console.log(`listed by class: ${tally(listed.map((r) => r.class))}`);
-  console.log(`native_countries on ${[...flag.values()].filter((v) => v !== undefined).length}/${rows.length} species`);
-  console.log(`listed without native_countries: ${listed.filter((r) => flag.get(r.slug) === undefined).length}`);
-  console.log(`left out by reason: ${tally(rows.map((r) => reason(r.slug)).filter(Boolean))}`);
   console.log(`wrote ${listed.length} species to public/sdm-species.json (en ${rows.filter((r) => r.common).length}, fr ${rows.filter((r) => r.fr).length}, kept manifest name ${kept}, fetch failures ${failSpecies})`);
   console.log(`status coverage: IUCN ${listed.filter((r) => r.statuses?.iucn).length}, COSEWIC ${listed.filter((r) => r.statuses?.cosewic).length}, Bachman et al. 2024 ${listed.filter((r) => r.statuses?.bachman2024).length} of ${listed.length}`);
   }
