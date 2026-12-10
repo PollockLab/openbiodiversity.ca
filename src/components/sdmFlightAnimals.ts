@@ -1,0 +1,329 @@
+import maplibregl from 'maplibre-gl';
+import { thresholdOf, valuesAt } from '../data/sdmCategories';
+import { GLTF, M_PER_DEG, mul, offset, rad, rot, scale } from './sdmFlightMath';
+
+// Animals in flight mode: for a few species, one to three oversized animals roam the cells the model rates suitable, ahead of the plane.
+// Each model is a Sketchfab rig baked by scripts/flight-model/bake_animal.py: its skin plus sampled joint matrices for each clip it keeps (no deaths or hits),
+// skinned here on the CPU, which is cheap for three animals. Each animal strings clips into behaviours (walk, graze, sit, lie, rear, howl...) picked at random.
+
+const credit = (title: string, url: string, licence: string) =>
+  `<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a> by WildMesh 3D (${licence})`;
+// A behaviour is a run of clips: [clip, seconds to loop it for (from, to)]; a clip baked as played-once (a transition) plays through once
+type Step = [string, number?, number?];
+type Kind = { file: string; length: number; credit: string; behaviours: [number, Step[]][] };
+const BEAR: Kind = {
+  file: 'grizzly', length: 1300, credit: credit('Bear model', 'https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1', 'CC BY 4.0'),
+  behaviours: [
+    [4, [['Walk', 4, 10]]], [2, [['WalkSlow', 4, 8]]], [1, [['Trot', 3, 6]]], [0.5, [['Run', 2, 4]]],
+    [1, [['Stand_Idle_01', 4, 7]]], [1, [['Stand_Idle_02', 4, 7]]], [2, [['Stand_Eating_01', 6, 10]]],
+    [1, [['Trans_Stand_to_Sitting'], ['Sitting_Idle_01', 5, 9], ['Trans_Sitting_to_Stand']]],
+    [1, [['Trans_Stand_to_Lying'], ['Lying_Idle_01', 5, 10], ['Trans_Lying_to_Stand']]],
+    [1, [['Trans_Stand_to_StandHind'], ['StandHind_Idle_01', 3, 5], ['Trans_StandHind_to_Stand']]],
+    [0.7, [['Trans_Stand_to_StandAngry'], ['Attack_StandAngry_01_High', 3, 3], ['Trans_StandAngry_to_Stand']]],
+  ],
+};
+const ELK: Kind = {
+  file: 'elk', length: 1400, credit: credit('Elk model', 'https://sketchfab.com/3d-models/realistic-animated-elk-3d-model-787834f9caa2474d9f1814b807c072d7', 'CC BY 4.0'),
+  behaviours: [
+    [4, [['Walk', 4, 10]]], [2, [['WalkSlow', 4, 8]]], [1, [['Trot', 3, 6]]], [0.5, [['Run', 2, 4]]],
+    [2, [['Stand_Breathing_01', 4, 8]]], [3, [['Stand_Eating_01', 8, 12]]],
+    [1, [['Trans_Stand_to_Lying'], ['Lying_Breathing_01', 5, 10], ['Trans_Lying_to_Stand']]], [0.5, [['JumpStand']]],
+  ],
+};
+const WOLF: Kind = {
+  file: 'wolf', length: 1250, credit: credit('Wolf model', 'https://sketchfab.com/3d-models/wolf-realistic-3d-model-demo-free-8840b859a566485c874a27b1731e1db8', 'CC BY-NC 4.0'),
+  behaviours: [[4, [['Wolf|Wolf_WalkFast_F', 4, 10]]], [1, [['Wolf|Wolf_Howl', 6, 6]]]],
+};
+const GATOR: Kind = {
+  file: 'alligator', length: 2200, credit: credit('Alligator model', 'https://sketchfab.com/3d-models/alligator-realistic-3d-model-demo-free-80af5463728149baba78b12f70f6ff5c', 'CC BY-NC 4.0'),
+  behaviours: [[2, [['AmericanAligator|AmericanAlligator_Trot_F', 3, 7]]], [3, [['AmericanAligator|AmericanAlligator_Idle', 6, 12]]]],
+};
+// length: m nose to tail, drawn a little larger than the plane so they read from the air
+const HERDS: Record<string, Kind> = {
+  'ursus-arctos': BEAR, 'rangifer-tarandus': ELK, 'cervus-canadensis': ELK, 'canis-lupus': WOLF, 'alligator-mississippiensis': GATOR,
+};
+export const hasHerd = (slug: string) => slug in HERDS;
+
+const MAX = 3; // animals alive at once, so one to three are on screen
+const NEAR = 5000, FAR = 16000; // m from the plane where new animals appear
+const GAP = [3, 7]; // s between one animal appearing and the next, so they turn up now and then
+const SPACING = 3000; // m between animals
+const DROP = 30000; // m: animals this far away make room for new ones ahead
+const CONE = 20, OUT = 32; // degrees either side of the heading where animals appear, and beyond which (past NEAR) they are out of view and make room
+const CHECK = 1.5; // s between each animal's look at the cell it is walking into
+const TILE_Z = 7; // raw suitability tiles: 512 px at z7 is about 300-600 m a pixel in Canada
+const FADE = 0.3; // s to blend from one clip into the next
+
+type Prim = { pos: Float32Array; normal: Int8Array; uv: Float32Array; joints: Uint8Array; weights: Uint8Array; index: Uint16Array | Uint32Array; material: number };
+type Clip = { name: string; start: number; count: number; duration: number; stride: number; loop: boolean };
+type Model = { prims: Prim[]; images: ImageBitmap[]; materials: number[]; joints: number; poses: Float32Array; clips: Map<string, Clip> };
+
+const loadModel = async (file: string): Promise<Model> => {
+  const buf = await (await fetch(`${import.meta.env.BASE_URL}models/animals/${file}.glb`)).arrayBuffer();
+  const view = new DataView(buf);
+  if (view.getUint32(0, true) !== 0x46546c67) throw new Error('not a glb');
+  const jsonLen = view.getUint32(12, true);
+  const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen)));
+  const bin = 20 + jsonLen + 8;
+  const at = (v: number) => bin + (doc.bufferViews[v].byteOffset ?? 0);
+  // Copies, so every array is aligned whatever its offset in the file
+  const accessor = <T,>(i: number): T => {
+    const a = doc.accessors[i], n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type as 'VEC3']!;
+    const C = ({ 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array, 5121: Uint8Array, 5120: Int8Array } as unknown as Record<number, Float32ArrayConstructor>)[a.componentType];
+    const start = at(a.bufferView) + (a.byteOffset ?? 0);
+    return new C(buf.slice(start, start + a.count * n * C.BYTES_PER_ELEMENT)) as unknown as T;
+  };
+  const extras = doc.scenes[0].extras;
+  return {
+    prims: doc.meshes[0].primitives.map((p: { attributes: Record<string, number>; indices: number; material: number }) => ({
+      pos: accessor(p.attributes.POSITION), normal: accessor(p.attributes.NORMAL), uv: accessor(p.attributes.TEXCOORD_0),
+      joints: accessor(p.attributes.JOINTS_0), weights: accessor(p.attributes.WEIGHTS_0), index: accessor(p.indices), material: p.material,
+    })),
+    images: await Promise.all(doc.images.map((im: { bufferView: number; mimeType: string }) =>
+      createImageBitmap(new Blob([new Uint8Array(buf, at(im.bufferView), doc.bufferViews[im.bufferView].byteLength)], { type: im.mimeType })))),
+    materials: doc.materials.map((m: { pbrMetallicRoughness: { baseColorTexture: { index: number } } }) => doc.textures[m.pbrMetallicRoughness.baseColorTexture.index].source),
+    joints: extras.joints, poses: accessor(extras.poses), clips: new Map((extras.clips as Clip[]).map((c) => [c.name, c])),
+  };
+};
+
+// Skinned on the CPU each frame; the model is 1 unit long, feet at 0
+const VS = `
+attribute vec3 a_pos; attribute vec3 a_normal; attribute vec2 a_uv;
+uniform mat4 u_matrix; uniform mat4 u_rot; uniform vec3 u_light;
+varying vec2 v_uv; varying float v_light;
+void main() {
+  vec3 n = normalize((u_rot * vec4(a_normal, 0.0)).xyz);
+  v_light = 0.6 + 0.4 * max(dot(n, u_light), 0.0) + 0.1 * n.z;
+  v_uv = a_uv;
+  gl_Position = u_matrix * vec4(a_pos, 1.0);
+}`;
+const FS = `
+precision mediump float;
+uniform sampler2D u_tex;
+varying vec2 v_uv; varying float v_light;
+void main() { gl_FragColor = vec4(texture2D(u_tex, v_uv).rgb * v_light, 1.0); }`;
+
+type GL = WebGLRenderingContext | WebGL2RenderingContext;
+// What an animal is doing: behaviour and step, the clip's clock, how long to keep looping it, and the pose it is blending out of
+type Animal = {
+  lng: number; lat: number; heading: number; check: number; turning: boolean;
+  behaviour: Step[]; step: number; t: number; until: number; clip: Clip | null; pose: Float32Array; from: Float32Array; fade: number;
+};
+type Pilot = { lng: number; lat: number; heading: number };
+
+// Adds the herd's layer and credit under the plane; tick moves it each frame, stop takes it away
+export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
+  const kind = HERDS[slug];
+  const animals: Animal[] = [];
+  let model: Model | null = null, cut = Infinity, spawning = false, stopped = false, wait = 0;
+  thresholdOf(slug).then((t) => { cut = Math.max(t, 50); });
+  const ground = (lng: number, lat: number) => map.queryTerrainElevation([lng, lat]) ?? 0;
+  const suitable = (v: number | undefined) => v !== undefined && v >= cut;
+  const total = kind.behaviours.reduce((s, [w]) => s + w, 0);
+  const pick = () => { let r = Math.random() * total; for (const [w, steps] of kind.behaviours) if ((r -= w) <= 0) return steps; return kind.behaviours[0][1]; };
+
+  // Starts step i of the animal's behaviour (a new behaviour past its end), blending out of the pose it holds now
+  const begin = (a: Animal, i: number, fresh = false) => {
+    if (i >= a.behaviour.length) { a.behaviour = pick(); i = 0; }
+    const [name, lo, hi] = a.behaviour[i], clip = model!.clips.get(name) ?? null;
+    a.step = i; a.clip = clip;
+    if (!clip) { a.until = 0; return; }
+    a.t = fresh && clip.loop ? Math.random() * clip.duration : 0;
+    a.until = clip.loop ? (lo ?? clip.duration) + Math.random() * ((hi ?? lo ?? clip.duration) - (lo ?? clip.duration)) : clip.duration;
+    if (!fresh) { a.from.set(a.pose); a.fade = FADE; }
+  };
+  // The clip's pose at its clock: two sampled poses blended, then blended again out of the last clip while it fades
+  const posed = (a: Animal) => {
+    const c = a.clip!, n = model!.joints * 12, poses = model!.poses;
+    const f = c.loop ? ((a.t % c.duration) / c.duration) * c.count : Math.min(a.t / c.duration, 1) * (c.count - 1);
+    const k = Math.min(Math.floor(f), c.count - 1), k2 = c.loop ? (k + 1) % c.count : Math.min(k + 1, c.count - 1), m = f - k;
+    const p0 = (c.start + k) * n, p1 = (c.start + k2) * n, fade = a.fade > 0 ? a.fade / FADE : 0;
+    for (let i = 0; i < n; i++) {
+      const v = poses[p0 + i] * (1 - m) + poses[p1 + i] * m;
+      a.pose[i] = fade ? v * (1 - fade) + a.from[i] * fade : v;
+    }
+  };
+
+  // A new animal on a suitable cell in the arc ahead of the plane that the camera sees, now and then
+  const spawn = async (pilot: Pilot) => {
+    spawning = true;
+    const pts: [number, number][] = [];
+    for (let i = 0; i < 24; i++) {
+      const d = NEAR + Math.sqrt(Math.random()) * (FAR - NEAR), b = (pilot.heading + (Math.random() * 2 - 1) * CONE) * rad;
+      pts.push(offset(pilot.lng, pilot.lat, Math.sin(b) * d, Math.cos(b) * d));
+    }
+    const values = await valuesAt(cog, pts, TILE_Z).catch(() => []);
+    spawning = false;
+    if (stopped || !model) return;
+    const i = pts.findIndex(([lng, lat], i) => suitable(values[i]) && !animals.some((a) => metres(a, lng, lat) < SPACING));
+    if (i < 0 || animals.length >= MAX) return;
+    const n = model.joints * 12;
+    const a: Animal = { lng: pts[i][0], lat: pts[i][1], heading: Math.random() * 360, check: Math.random() * CHECK, turning: false,
+      behaviour: pick(), step: 0, t: 0, until: 0, clip: null, pose: new Float32Array(n), from: new Float32Array(n), fade: 0 };
+    begin(a, 0, true);
+    animals.push(a);
+    wait = GAP[0] + Math.random() * (GAP[1] - GAP[0]);
+    map.triggerRepaint();
+  };
+  // Every so often a moving animal looks at the cell ahead and turns back if the model rates it unsuitable, so it stays in its habitat
+  const look = async (a: Animal) => {
+    a.turning = true;
+    const h = a.heading * rad, [v] = await valuesAt(cog, [offset(a.lng, a.lat, Math.sin(h) * kind.length * 1.5, Math.cos(h) * kind.length * 1.5)], TILE_Z).catch(() => [undefined]);
+    if (cut !== Infinity && !suitable(v)) a.heading = (a.heading + 150 + Math.random() * 60) % 360;
+    a.turning = false;
+  };
+
+  const tick = (dt: number, pilot: Pilot) => {
+    for (let i = animals.length - 1; i >= 0; i--) {
+      const a = animals[i];
+      a.t += dt; a.fade = Math.max(0, a.fade - dt);
+      if (a.t >= a.until) begin(a, a.step + 1);
+      // Only the walking clips move it, at the pace of their stride; a new behaviour sometimes sets off a new way
+      const c = a.clip, speed = c && c.stride ? (c.stride * kind.length) / c.duration : 0;
+      if (speed) {
+        const h = a.heading * rad, step = speed * dt;
+        [a.lng, a.lat] = offset(a.lng, a.lat, Math.sin(h) * step, Math.cos(h) * step);
+        if ((a.check -= dt) < 0 && !a.turning) { a.check = CHECK; look(a); }
+      } else if (a.t < dt) a.heading = (a.heading + (Math.random() * 2 - 1) * 60 + 360) % 360;
+      const east = (a.lng - pilot.lng) * M_PER_DEG * Math.cos(pilot.lat * rad), north = (a.lat - pilot.lat) * M_PER_DEG, d = Math.hypot(east, north);
+      const off = Math.abs(((Math.atan2(east, north) / rad - pilot.heading + 540) % 360) - 180);
+      if (d > DROP || (d > NEAR && off > OUT)) animals.splice(i, 1);
+    }
+    wait -= dt;
+    if (!spawning && wait <= 0 && animals.length < MAX && cut !== Infinity && model) spawn(pilot);
+  };
+
+  // Linear blend skinning into each animal's own vertex buffers
+  const skin = (pose: Float32Array, p: Prim, pos: Float32Array, nor: Float32Array) => {
+    const { pos: src, normal, joints, weights } = p;
+    for (let v = 0, n = src.length / 3; v < n; v++) {
+      let m0 = 0, m1 = 0, m2 = 0, m3 = 0, m4 = 0, m5 = 0, m6 = 0, m7 = 0, m8 = 0, m9 = 0, m10 = 0, m11 = 0;
+      for (let k = 0; k < 4; k++) {
+        const w = weights[v * 4 + k];
+        if (!w) break;
+        const j = joints[v * 4 + k] * 12, f = w / 255;
+        m0 += pose[j] * f; m1 += pose[j + 1] * f; m2 += pose[j + 2] * f; m3 += pose[j + 3] * f; m4 += pose[j + 4] * f; m5 += pose[j + 5] * f;
+        m6 += pose[j + 6] * f; m7 += pose[j + 7] * f; m8 += pose[j + 8] * f; m9 += pose[j + 9] * f; m10 += pose[j + 10] * f; m11 += pose[j + 11] * f;
+      }
+      const x = src[v * 3], y = src[v * 3 + 1], z = src[v * 3 + 2], nx = normal[v * 4], ny = normal[v * 4 + 1], nz = normal[v * 4 + 2];
+      pos[v * 3] = m0 * x + m3 * y + m6 * z + m9; pos[v * 3 + 1] = m1 * x + m4 * y + m7 * z + m10; pos[v * 3 + 2] = m2 * x + m5 * y + m8 * z + m11;
+      nor[v * 3] = m0 * nx + m3 * ny + m6 * nz; nor[v * 3 + 1] = m1 * nx + m4 * ny + m7 * nz; nor[v * 3 + 2] = m2 * nx + m5 * ny + m8 * nz;
+    }
+  };
+
+  type Part = { pos: WebGLBuffer[]; nor: WebGLBuffer[]; uv: WebGLBuffer; index: WebGLBuffer; count: number; type: number; material: number; scratch: [Float32Array, Float32Array] };
+  let program: WebGLProgram | null = null;
+  let parts: { prims: Part[]; textures: WebGLTexture[] } | null = null;
+  let loc: { pos: number; normal: number; uv: number; u: Record<string, WebGLUniformLocation | null> };
+  const light = (() => { const v = [-0.45, -0.35, 0.82], l = Math.hypot(...v); return new Float32Array(v.map((x) => x / l)); })();
+  const upload = (gl: GL, m: Model) => {
+    const uint32 = 'bindVertexArray' in gl || !!gl.getExtension('OES_element_index_uint');
+    const array = (data: ArrayBufferView | number, target: number, usage: number = gl.STATIC_DRAW) => {
+      const b = gl.createBuffer()!; gl.bindBuffer(target, b);
+      if (typeof data === 'number') gl.bufferData(target, data, usage); else gl.bufferData(target, data, usage);
+      return b;
+    };
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    const textures = m.images.map((im) => {
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return t;
+    });
+    parts = {
+      prims: m.prims.map((p) => ({
+        // One pair of vertex buffers for each of the MAX animals, refilled every frame
+        pos: Array.from({ length: MAX }, () => array(p.pos.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW)), nor: Array.from({ length: MAX }, () => array(p.pos.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW)),
+        uv: array(p.uv, gl.ARRAY_BUFFER), index: array(p.index instanceof Uint32Array && !uint32 ? new Uint16Array(p.index) : p.index, gl.ELEMENT_ARRAY_BUFFER),
+        count: p.index.length, type: p.index instanceof Uint32Array && uint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, material: p.material,
+        scratch: [new Float32Array(p.pos.length), new Float32Array(p.pos.length)],
+      })),
+      textures,
+    };
+  };
+
+  const layer: maplibregl.CustomLayerInterface = {
+    id: 'flight-animals',
+    type: 'custom',
+    renderingMode: '3d',
+    onAdd(_m, gl) {
+      const shader = (type: number, src: string) => { const s = gl.createShader(type)!; gl.shaderSource(s, src); gl.compileShader(s); return s; };
+      const p = gl.createProgram()!;
+      gl.attachShader(p, shader(gl.VERTEX_SHADER, VS));
+      gl.attachShader(p, shader(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(p);
+      program = p;
+      loc = { pos: gl.getAttribLocation(p, 'a_pos'), normal: gl.getAttribLocation(p, 'a_normal'), uv: gl.getAttribLocation(p, 'a_uv'),
+        u: Object.fromEntries(['u_matrix', 'u_rot', 'u_light', 'u_tex'].map((u) => [u, gl.getUniformLocation(p, u)])) };
+      loadModel(kind.file).then((m) => { model = m; map.triggerRepaint(); }).catch((e) => console.warn('flight: animal model failed to load', e));
+    },
+    render(gl, args) {
+      if (!program || !model) return;
+      if (!parts) upload(gl, model);
+      if (!parts || !animals.length) return;
+      if ('bindVertexArray' in gl) gl.bindVertexArray(null); else gl.getExtension('OES_vertex_array_object')?.bindVertexArrayOES(null);
+      gl.useProgram(program);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(true);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.BLEND);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.uniform1i(loc.u.u_tex, 0);
+      gl.uniform3fv(loc.u.u_light, light);
+      for (const l of [loc.pos, loc.normal, loc.uv]) gl.enableVertexAttribArray(l);
+      const main = args.defaultProjectionData.mainMatrix as unknown as ArrayLike<number>, len = kind.length;
+      animals.forEach((a, slot) => {
+        if (!a.clip) return;
+        posed(a);
+        // Stand on the slope: height and pitch from the ground under the head and the tail
+        const h = a.heading * rad, fx = Math.sin(h) * len / 2, fy = Math.cos(h) * len / 2;
+        const front = ground(...offset(a.lng, a.lat, fx, fy)), back = ground(...offset(a.lng, a.lat, -fx, -fy));
+        const pitch = Math.atan2(front - back, len);
+        const world = mul(mul(main, map.transform.getMatrixForModel([a.lng, a.lat], (front + back) / 2) as unknown as ArrayLike<number>), rot(0, -Math.PI / 2));
+        const attitude = mul(mul(rot(2, -h), rot(0, pitch)), GLTF);
+        gl.uniformMatrix4fv(loc.u.u_matrix, false, new Float32Array(mul(world, mul(attitude, scale(len)))));
+        gl.uniformMatrix4fv(loc.u.u_rot, false, new Float32Array(attitude));
+        model!.prims.forEach((p, i) => {
+          const part = parts!.prims[i], [pos, nor] = part.scratch;
+          skin(a.pose, p, pos, nor);
+          gl.bindTexture(gl.TEXTURE_2D, parts!.textures[model!.materials[part.material]]);
+          for (const [l, b, data, size] of [[loc.pos, part.pos[slot], pos, 3], [loc.normal, part.nor[slot], nor, 3], [loc.uv, part.uv, null, 2]] as const) {
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            if (data) gl.bufferSubData(gl.ARRAY_BUFFER, 0, data);
+            gl.vertexAttribPointer(l, size, gl.FLOAT, false, 0, 0);
+          }
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, part.index);
+          gl.drawElements(gl.TRIANGLES, part.count, part.type, 0);
+        });
+      });
+      for (const l of [loc.pos, loc.normal, loc.uv]) gl.disableVertexAttribArray(l);
+    },
+    onRemove(_m, gl) {
+      for (const p of parts?.prims ?? []) for (const b of [...p.pos, ...p.nor, p.uv, p.index]) gl.deleteBuffer(b);
+      for (const t of parts?.textures ?? []) gl.deleteTexture(t);
+      for (const im of model?.images ?? []) im.close();
+      if (program) gl.deleteProgram(program);
+    },
+  };
+  map.addLayer(layer);
+  // The model's credit joins the map's attribution while flying (only sources in use are credited)
+  map.addSource('flight-animal-credit', { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: kind.credit });
+  map.addLayer({ id: 'flight-animal-credit', type: 'circle', source: 'flight-animal-credit' });
+
+  const stop = () => {
+    stopped = true;
+    animals.length = 0;
+    if (map.getLayer('flight-animals')) map.removeLayer('flight-animals');
+    if (map.getLayer('flight-animal-credit')) map.removeLayer('flight-animal-credit');
+    if (map.getSource('flight-animal-credit')) map.removeSource('flight-animal-credit');
+  };
+  return { tick, stop, count: () => animals.length };
+};
+
+const metres = (a: { lng: number; lat: number }, lng: number, lat: number) =>
+  Math.hypot((a.lng - lng) * M_PER_DEG * Math.cos(lat * rad), (a.lat - lat) * M_PER_DEG);

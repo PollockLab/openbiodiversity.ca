@@ -89,6 +89,8 @@ const tidyTerrainEdges = (map: maplibregl.Map) => {
   }
 };
 const pitchFor = (z: number) => Math.min(60, 25 + 6 * z);
+// Flight mode flies low, so it gets its own finer elevation mesh (z11, ~50 m cells) rather than the z7 one the tilted map uses
+const FLIGHT_DEM = 'flight-terrain';
 // Terrarium carries the sea floor; in 3D the coast then drops into a cliff and the model's edge pixels smear down it. Clamp below sea level to 0
 // Processed tiles by URL, shared by both DEM sources and the prefetch, so ground scrolled into view is already decoded instead of a 100-250 ms S3 trip away
 const landTiles = new Map<string, Promise<ArrayBuffer>>();
@@ -150,6 +152,15 @@ const Bar = ({ label, parts, whole, wholeLabel }: { label: string; parts: Parts;
     </div>
   );
 };
+// The flight button: a high-wing bush plane seen from above, nose up (long straight wing, nose prop, tailplane)
+const Cessna = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+    <rect x="8.9" y="2.3" width="6.2" height="1" rx="0.5" />
+    <path d="M12 3c1.15 0 1.85.9 1.85 2.2V11l-1.05 9.3h-1.6L10.15 11V5.2C10.15 3.9 10.85 3 12 3z" />
+    <path d="M1.4 7h21.2c.35 0 .6.25.6.6v2.9c0 .35-.25.6-.6.6H1.4a.6.6 0 0 1-.6-.6V7.6c0-.35.25-.6.6-.6z" />
+    <path d="M8.6 18.2 9.4 17h5.2l.8 1.2v1.3c0 .3-.2.5-.5.5H9.1c-.3 0-.5-.2-.5-.5z" />
+  </svg>
+);
 const sciName = (slug: string) => slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 export type View = 'suitability' | 'categories' | 'future' | 'connectivity' | 'uncertainty';
 // The raster each view draws and queries; the zones compose their own tiles from two periods
@@ -244,6 +255,11 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   useEffect(() => { setShowGap(true); setShowEbar(true); }, [slug]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [tilted, setTilted] = useState(LOOK === '3d');
+  // Flight mode (sdmFlight.ts, loaded on first use): drag the plane button onto the map, or click it to take off from the middle of the view
+  const [flying, setFlying] = useState(false);
+  const flyingRef = useRef(false);
+  const stopFlight = useRef<((instant?: boolean) => void) | null>(null);
+  const [planeDrag, setPlaneDrag] = useState<{ x0: number; y0: number; x: number; y: number; moved: boolean } | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
   // Sections open by default, sized from the map box (not the window, the map is embedded): a narrow map gets a collapsed bottom sheet, a short one only the legend
   const [open, setOpen] = useState<{ layers: boolean; legend: boolean } | null>(null);
@@ -303,11 +319,11 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       // Unloaded terrain tiles sit at 0 m, so loaded neighbours stand up as walls: start flat and raise the relief once the first tiles are in
       // Eased over 700 ms on the live mesh rather than a jump, so the relief grows out of the flat map
       const raise = () => { const t0 = performance.now(); const step = (now: number) => { const terrain = map.terrain; if (!terrain) return; const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - t0) / 700); terrain.exaggeration = TERRAIN.exaggeration * (1 - (1 - k) ** 3); map.triggerRepaint(); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-      const syncTerrain = () => { const t = map.getPitch() > 5; setTilted(t); const on = !CLASSIC && t && map.getZoom() >= 4; if (!!map.getTerrain() === on) return; map.off('idle', raise); map.setTerrain(on ? { ...TERRAIN, exaggeration: 0 } : null); if (on) { tidyTerrainEdges(map); prefetchTerrain(map); map.once('idle', raise); } };
+      const syncTerrain = () => { if (flyingRef.current) return; const t = map.getPitch() > 5; setTilted(t); const on = !CLASSIC && t && map.getZoom() >= 4; if (!!map.getTerrain() === on) return; map.off('idle', raise); map.setTerrain(on ? { ...TERRAIN, exaggeration: 0 } : null); if (on) { tidyTerrainEdges(map); prefetchTerrain(map); map.once('idle', raise); } };
       map.on('pitchend', syncTerrain);
       // During the drag, not after it: ground the camera backs onto needs its DEM before it is drawn. Cached tiles make repeats free
       let lastPrefetch = 0;
-      map.on('move', () => { const now = performance.now(); if (map.getTerrain() && now - lastPrefetch > 150) { lastPrefetch = now; prefetchTerrain(map); } });
+      map.on('move', () => { const now = performance.now(); if (map.getTerrain() && !flyingRef.current && now - lastPrefetch > 150) { lastPrefetch = now; prefetchTerrain(map); } });
       map.on('zoomend', syncTerrain);
       syncTerrain();
       map.addSource(RANGE, { type: 'geojson', data: EMPTY });
@@ -339,7 +355,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       onMovedRef.current(`${map.getZoom().toFixed(1)}/${c.lat.toFixed(3)}/${c.lng.toFixed(3)}`);
     };
     map.on('moveend', (e: any) => { if (e.originalEvent || e.user) moved(); });
-    map.on('moveend', () => setBox(map.getBounds().toArray().flat()));
+    map.on('moveend', () => { if (!flyingRef.current) setBox(map.getBounds().toArray().flat()); });
     // A shift-drag box zoom ends with a moveend that does not carry the user's event
     map.on('boxzoomend', moved);
 
@@ -384,7 +400,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       spot = new maplibregl.Popup({ closeOnMove: true, className: 'sdm-spot', maxWidth: '240px' }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
     });
 
-    return () => { window.removeEventListener('keydown', esc); unbind(); map.remove(); mapRef.current = null; };
+    return () => { window.removeEventListener('keydown', esc); unbind(); stopFlight.current?.(true); map.remove(); mapRef.current = null; };
   }, []);
 
   // MapLibre labels its canvas "Map" in English only
@@ -434,7 +450,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       if (cats && !pre) evidenceKey(slug, await fetchCells(sciName(slug)).catch(() => []), span);
       if (!live || map.getSource(SRC)) return;
       // Category tiles are composed client-side from two COGs, so cap their zoom (512 px z7 ≈ 600 m pixels at 45°N) and let MapLibre overzoom
-      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(slug, periodOf(view, biv), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
+      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(slug, periodOf(view, biv), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, maxzoom: cats ? 7 : 12 });
       // The suitability ramp carries its own alpha; past its 1 km cells it also fades so the basemap shows when zoomed in
       map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': view === 'uncertainty' ? 0.85 : CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats || view === 'uncertainty' ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(BORDER_LINE) ? BORDER_LINE : map.getLayer(RANGE) ? RANGE : undefined);
     };
@@ -573,9 +589,73 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     if (map?.getLayer(NEW)) map.setLayoutProperty(NEW, 'visibility', showObs ? 'visible' : 'none');
   }, [showObs]);
 
+  const fly = async (at?: maplibregl.LngLat) => {
+    const map = mapRef.current;
+    if (!map || flyingRef.current || !map.loaded()) return;
+    flyingRef.current = true;
+    setFlying(true);
+    const [{ startFlight }, { hasHerd }] = await Promise.all([import('./sdmFlight'), import('./sdmFlightAnimals')]);
+    const before = map.getTerrain();
+    if (!map.getSource(FLIGHT_DEM)) map.addSource(FLIGHT_DEM, { ...DEM, maxzoom: 11 });
+    // Relief a little taller than the tilted map's, so mountains still loom under a toy-sized plane
+    map.setTerrain({ source: FLIGHT_DEM, exaggeration: TERRAIN.exaggeration * 1.5 });
+    tidyTerrainEdges(map);
+    // The model fades as the flat map zooms in, so the basemap shows through; in flight it stays solid
+    const opacity = map.getLayer(LAYER) ? map.getPaintProperty(LAYER, 'raster-opacity') : undefined;
+    if (opacity !== undefined) map.setPaintProperty(LAYER, 'raster-opacity', 0.92);
+    // Close to a slope MapLibre asks for z20 basemap tiles, which never arrive at flying speed: cap the basemap and hillshade while flying and stretch coarser tiles instead
+    const caps = ([['carto', 12], ['relief', 12]] as const).flatMap(([id, z]) => { const src = map.getSource(id) as { maxzoom: number } | undefined; if (!src) return []; const was = src.maxzoom; src.maxzoom = z; return [() => { src.maxzoom = was; }]; });
+    // Animals walk the suitable cells of the view's own suitability layer (present day for the views that show something else)
+    const herd = slug && hasHerd(slug) ? { slug, cog: sdmCogUrl(slug, viewRef.current === 'future' || viewRef.current === 'connectivity' ? PERIOD[viewRef.current] : 'current') } : undefined;
+    stopFlight.current = startFlight(map, at ?? map.getCenter(), () => {
+      caps.forEach((undo) => undo());
+      if (opacity !== undefined && map.getLayer(LAYER)) map.setPaintProperty(LAYER, 'raster-opacity', opacity);
+      map.setTerrain(before ?? null);
+      if (before) tidyTerrainEdges(map);
+      flyingRef.current = false;
+      stopFlight.current = null;
+      setFlying(false);
+    }, herd);
+  };
+  // The plane button follows the pointer once it has moved a few pixels; let go over the map to take off there
+  const planeUp = (e: React.PointerEvent) => {
+    const d = planeDrag;
+    setPlaneDrag(null);
+    if (!d) return;
+    if (!d.moved) { fly(); return; }
+    const box = containerRef.current?.getBoundingClientRect(), map = mapRef.current;
+    if (!box || !map || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return;
+    const at = map.unproject([e.clientX - box.left, e.clientY - box.top]);
+    if (Number.isFinite(at.lat)) fly(at);
+  };
+  const flyLabel = lang === 'EN' ? 'Drag the plane onto the map to fly' : "Faites glisser l'avion sur la carte pour voler";
+
   return (
     <div ref={(el) => { if (el && !open) setOpen({ layers: el.clientWidth >= 600 && el.clientHeight >= 520, legend: el.clientWidth >= 600 }); }} className="@container relative w-full h-full min-h-[480px] overflow-hidden bg-[#e8eae8]">
       <div ref={containerRef} className="w-full h-full" />
+      {!flying && slug && (
+        <button type="button" title={flyLabel} aria-label={flyLabel}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setPlaneDrag({ x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false }); }}
+          onPointerMove={(e) => planeDrag && setPlaneDrag({ ...planeDrag, x: e.clientX, y: e.clientY, moved: planeDrag.moved || Math.hypot(e.clientX - planeDrag.x0, e.clientY - planeDrag.y0) > 6 })}
+          onPointerUp={planeUp} onPointerCancel={() => setPlaneDrag(null)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fly(); } }}
+          className={`absolute ${isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} bottom-3 z-20 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none focus:outline-none focus:ring-2 focus:ring-sage-500`}>
+          <Cessna className={`w-5 h-5 text-sage-700 rotate-45 ${planeDrag?.moved ? 'opacity-30' : ''}`} />
+        </button>
+      )}
+      {planeDrag?.moved && (
+        <div className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow-lg border border-sage-500 flex items-center justify-center" style={{ left: planeDrag.x, top: planeDrag.y }}>
+          <Cessna className="w-5 h-5 text-sage-700 rotate-45" />
+        </div>
+      )}
+      {flying && (
+        <div className="absolute z-30 top-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-white/95 shadow-md border border-gray-200 pl-3 pr-1 py-1 text-xs font-sans text-gray-700 whitespace-nowrap">
+          <span>{lang === 'EN' ? 'Arrow keys or WASD to fly, or drag on the map · Esc to exit' : 'Flèches ou WASD pour piloter, ou glissez sur la carte · Échap pour quitter'}</span>
+          <button type="button" onClick={() => stopFlight.current?.()} className="rounded-full bg-sage-700 hover:bg-sage-800 text-white px-2.5 py-1 cursor-pointer">
+            {lang === 'EN' ? 'Exit flight' : 'Quitter le vol'}
+          </button>
+        </div>
+      )}
       <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} occErr={occErr} showObs={showObs} span={span} onSpanChange={onSpanChange} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} />{(view === 'future' || view === 'connectivity') && checkbox(() => onViewChange(view === 'connectivity' ? 'future' : 'connectivity'), view === 'connectivity', lang === 'EN' ? 'Connectivity' : 'Connectivité', { title: lang === 'EN' ? 'Limit the future map to places the species could reach through the landscape, allowing for barriers such as cities, roads, lakes and poor habitat' : "Limiter la carte future aux lieux que l'espèce pourrait atteindre à travers le paysage, compte tenu d'obstacles comme les villes, les routes, les lacs et les habitats défavorables" })}{view === 'uncertainty' && checkbox(onToggleBiv, biv, lang === 'EN' ? 'Suitability × agreement' : 'Convenance × accord', { title: lang === 'EN' ? 'Bivariate layer: suitability (low, medium, high) crossed with how many of the 4 models agree' : "Couche bivariée : convenance (faible, moyenne, élevée) croisée avec le nombre de modèles sur 4 qui concordent" })}</>} />
       <div className="absolute top-3 right-3 @[600px]:right-[15.25rem] z-20 flex flex-col gap-2 items-center">
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
