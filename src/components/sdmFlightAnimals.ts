@@ -6,11 +6,14 @@ import { GLTF, M_PER_DEG, mul, offset, rad, rot, scale } from './sdmFlightMath';
 // Each model is a Sketchfab rig baked by scripts/flight-model/bake_animal.py: its skin plus sampled joint matrices for each clip it keeps (no deaths or hits),
 // skinned here on the CPU, which is cheap for three animals. Each animal strings clips into behaviours (walk, graze, sit, lie, rear, howl...) picked at random.
 
-const credit = (title: string, url: string, licence: string) =>
-  `<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a> by WildMesh 3D (${licence})`;
-// A behaviour is a run of clips: [clip, seconds to loop it for (from, to)]; a clip baked as played-once (a transition) plays through once
+const credit = (title: string, url: string, licence: string, author = 'WildMesh 3D') =>
+  `<a href="${url}" target="_blank" rel="noopener noreferrer">${title}</a> by ${author} (${licence})`;
+// A behaviour is a run of clips: [clip, seconds to loop it for (from, to)]; a clip baked as played-once (a transition) plays through once,
+// and 'hold' keeps the last pose for that long (the frog sits between jumps)
 type Step = [string, number?, number?];
-type Kind = { file: string; length: number; credit: string; behaviours: [number, Step[]][] };
+// fly: metres above the ground it flies at (birds, bats); glide: m/s it travels whatever the clip, for models whose clip flaps or stands in place
+// rate: how fast its clips play (2 = twice as fast), where the model's own timing looks sluggish
+type Kind = { file: string; length: number; credit: string; behaviours: [number, Step[]][]; fly?: number; glide?: number; rate?: number };
 const BEAR: Kind = {
   file: 'grizzly', length: 1300, credit: credit('Bear model', 'https://sketchfab.com/3d-models/realistic-animated-bear-3d-model-bffc3c87d2d148ff8533e1cc8a11c9f1', 'CC BY 4.0'),
   behaviours: [
@@ -39,8 +42,124 @@ const GATOR: Kind = {
   behaviours: [[2, [['AmericanAligator|AmericanAlligator_Trot_F', 3, 7]]], [3, [['AmericanAligator|AmericanAlligator_Idle', 6, 12]]]],
 };
 // length: m nose to tail, drawn a little larger than the plane so they read from the air
+const FOX: Kind = {
+  file: 'fox', length: 1250, credit: credit('Fox model', 'https://sketchfab.com/3d-models/fox-realistic-3d-model-demo-free-83b1b144712c43d282d90c2fb15ba450', 'CC BY-NC 4.0'),
+  behaviours: [[4, [['Fox|Fox_WalkFast_F', 4, 10]]], [2, [['Fox|Fox_Stand', 5, 9]]], [1, [['Fox|Fox_Howl', 5, 5]]]],
+};
+const RABBIT: Kind = {
+  file: 'rabbit', length: 1300, credit: credit('Rabbit model', 'https://sketchfab.com/3d-models/rabbit-realistic-3d-model-demo-free-d70284ea0d7644988bdcd327c3ffb59a', 'CC BY-NC 4.0'),
+  behaviours: [[3, [['Rabbit|Rabbit_WalkSlow_F', 3, 7]]], [3, [['Rabbit|Rabbit_Idle', 5, 10]]]],
+};
+const SNAKE: Kind = {
+  file: 'rattlesnake', length: 2400, credit: credit('Rattlesnake model', 'https://sketchfab.com/3d-models/model-31a-timber-rattlesnake-86ea4c029d004fbcb2ccc9409f5579cc', 'CC BY-NC 4.0', 'DigitalLife3D'),
+  behaviours: [[1, [['Locomotion', 6, 14]]]],
+};
+const SK = (name: string, url: string, author: string, licence: string) => credit(`${name} model`, `https://sketchfab.com/3d-models/${url}`, licence, author);
+const BAT: Kind = { file: 'bat', length: 320, fly: 1500, glide: 450, credit: SK('Bat', 'bat-8719886cf8f645ca9d53d766976baf9c', 'Dzimge', 'CC BY 4.0'), behaviours: [[1, [['ArmatureAction', 8, 16]]]] };
+const BIGHORN: Kind = {
+  file: 'bighorn', length: 1300, credit: SK('Bighorn sheep', 'bighorn-sheep-d02aca356cfb4d5b9836b7c4663bd447', 'Nioma van der Steen', 'CC BY 4.0'),
+  behaviours: [[3, [['Take 001', 4, 10]]], [1, [['Take 001', 1.25, 1.25], ['hold', 3, 6]]]],
+};
+const BISON: Kind = { file: 'bison', length: 1700, credit: SK('Bison', 'bison-9714db0a851548a39973cc53d088a270', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 10, 20]]]] };
+const TORTOISE: Kind = { file: 'tortoise', length: 1100, glide: 60, credit: SK('Desert tortoise', 'desert-tortoise-03ef6aec70d14fb6a0b7850d1615dd32', 'Nyilonelycompany', 'CC BY 4.0'), behaviours: [[1, [['Object_0', 10, 20]]]] };
+const BLUEBIRD: Kind = { file: 'bluebird', length: 800, credit: SK('Eastern bluebird', 'eastern-blue-bird-c646531de6a3494faeaf2d3ce91b9dd2', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['Animation', 6, 12]]]] };
+const FROG: Kind = { file: 'frog', length: 800, credit: SK('Frog', 'frog-b3fb06508c5649fd8ecb30d79e2b9050', 'gooseg489', 'CC BY 4.0'), behaviours: [[1, [['Frog|Jump'], ['hold', 1, 4]]]] };
+const HARE: Kind = {
+  file: 'hare', length: 1300, credit: SK('Hare', 'hare-animation-81964b01002e480091cfa801a8d8e91d', 'hino', 'CC BY 4.0'),
+  behaviours: [[3, [['bunny_walk', 3, 7]]], [2, [['bunny_idle', 3, 6]]], [2, [['bunny_eat', 4, 8]]]],
+};
+const TURTLE: Kind = { file: 'turtle', length: 1100, glide: 80, credit: SK('Painted turtle', 'model-64a-eastern-painted-turtle-154214dec4c14e959e975aa8d17b1578', 'DigitalLife3D', 'CC BY-NC 4.0'), behaviours: [[1, [['Swim Cycle', 10, 20]]]] };
+const OWL: Kind = { file: 'owl', length: 650, fly: 1800, glide: 400, credit: SK('Owl', 'owl-86ec461ab6404628b10fcdc26ac004dd', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
+const POLAR: Kind = { file: 'polarbear', length: 1500, credit: SK('Polar bear', 'polar-bear-deeb7f4add9f4c36abaacdb73ce3e553', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
+const ROBIN: Kind = { file: 'robin', length: 800, credit: SK('Robin', 'robin-dd04863288ed4c5ea0d444945a4f67c2', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['anim', 6, 12]]]] };
+const GULL: Kind = { file: 'seagull', length: 450, fly: 2000, glide: 500, rate: 2, credit: SK('Seagull', 'seagull-1d3b3cea037f4fb3bc9fbd72013bb94a', 'kenchoo', 'CC BY-NC-SA 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
+const SKUNK: Kind = { file: 'skunk', length: 1000, credit: SK('Skunk', 'skunk-sf-16941307b02a4a6da205d365b99a601d', 'kenchoo', 'CC BY 4.0'), behaviours: [[1, [['Animation', 10, 20]]]] };
+const TURKEY: Kind = { file: 'turkey', length: 1200, credit: SK('Turkey', 'turkey-d25f243c08b54edf88eb95fde0e4e9a1', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
+const WOODPECKER: Kind = { file: 'woodpecker', length: 500, fly: 1200, glide: 350, credit: SK('Woodpecker', 'woodpecker-7b6c1f3b93c0489280dc693044acfc1f', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 8, 16]]]] };
+const RAT: Kind = {
+  file: 'rat', length: 900, credit: SK('Black rat', 'black-rat-free-download-3db3acb4140d4de8bd62a171212bad9c', 'Nestaeric', 'CC BY 4.0'),
+  behaviours: [[3, [['Mammals|walk_A1', 4, 8]]], [1, [['Mammals|run_A1', 2, 4]]], [2, [['Mammals|idle_A1', 2.7, 5.3]]], [2, [['Mammals|idle_A2', 3.3, 6.7]]]],
+};
+const CHIPMUNK: Kind = { file: 'chipmunk', length: 800, credit: SK('Chipmunk', 'animated-chipmunk-209cfae5e4c647df8fca2691647229ff', 'igor-lir', 'CC BY 4.0'), behaviours: [[1, [['GltfAnimation 0', 10, 20]]]] };
+const CROC: Kind = {
+  file: 'crocodile', length: 2400, credit: SK('Crocodile', 'crocodile-172fe452ff70488191ba92779e5f4c31', 'planeta-elefante', 'CC BY 4.0'),
+  behaviours: [[2, [['crocodileidle', 6, 12]]], [1, [['crocodilerun', 2, 4]]]],
+};
+const DUCK: Kind = { file: 'duck', length: 900, credit: SK('Duck', 'duck-walk-free-415584bc3224484fba20a482592e2157', 'Nyilonelycompany', 'CC BY 4.0'), behaviours: [[1, [['walk', 6, 12]]]] };
+const LIZARD: Kind = {
+  file: 'lizard', length: 1000, credit: SK('Lizard', 'lizard-cf3ea8020d334756836b71359f3e5766', 'LostBoyz2078', 'CC BY 4.0'),
+  behaviours: [[2, [['GltfAnimation 0', 2, 5]]], [1, [['GltfAnimation 0', 1.57, 1.57], ['hold', 2, 5]]]],
+};
+const GECKO: Kind = { file: 'gecko', length: 900, credit: SK('House gecko', 'model-58a-house-gecko-50eca44a12d84a39b500658f2f8d891e', 'DigitalLife3D', 'CC BY-NC 4.0'), behaviours: [[1, [['Cycle', 10, 20]]]] };
+const HUMMINGBIRD: Kind = {
+  file: 'hummingbird', length: 500, fly: 1000, glide: 150,
+  credit: SK('Hummingbird', 'lowpoly-humming-bird-animated-abc35c5c30fc44c282188c3065a6daf0', 'alexi.smnd', 'CC BY 4.0'), behaviours: [[1, [['ArmatureAction.002', 8, 16]]]],
+};
+const MOOSE: Kind = {
+  file: 'moose', length: 1600, credit: credit('Moose model', 'https://sketchfab.com/3d-models/moose-realistic-3d-model-demo-free-0ee3d3f1e02746c89d6a5754dfd2ee67', 'CC BY-NC 4.0'),
+  behaviours: [[2, [['Moose|Moose_WalkFast_F', 4, 8]]], [1, [['Moose|Moose_Idle', 8, 16]]]],
+};
+const RACCOON: Kind = { file: 'raccoon', length: 1100, credit: SK('Raccoon', 'raccoon-0c7274543ea3466389f99b96c61eee0f', 'kenchoo', 'CC BY-NC 4.0'), behaviours: [[1, [['Animation', 10, 20]]]] };
+const BATS = ['antrozous-pallidus', 'choeronycteris-mexicana', 'corynorhinus-rafinesquii', 'corynorhinus-townsendii', 'diphylla-ecaudata', 'enchisthenes-hartii', 'eptesicus-fuscus', 'euderma-maculatum',
+  'eumops-perotis', 'eumops-underwoodi', 'idionycteris-phyllotis', 'lasionycteris-noctivagans', 'lasiurus-blossevillii', 'lasiurus-borealis', 'lasiurus-cinereus', 'lasiurus-ega', 'lasiurus-intermedius',
+  'lasiurus-seminolus', 'lasiurus-xanthinus', 'leptonycteris-nivalis', 'leptonycteris-yerbabuenae', 'macrotus-californicus', 'molossus-molossus', 'mormoops-megalophylla', 'nycticeius-humeralis',
+  'nyctinomops-femorosaccus', 'nyctinomops-macrotis', 'tadarida-brasiliensis', 'myotis-auriculus', 'myotis-austroriparius', 'myotis-californicus', 'myotis-ciliolabrum', 'myotis-evotis', 'myotis-grisescens',
+  'myotis-lucifugus', 'myotis-melanorhinus', 'myotis-occultus', 'myotis-septentrionalis', 'myotis-sodalis', 'myotis-thysanodes', 'myotis-velifer', 'myotis-volans', 'myotis-yumanensis'];
+const FROGS = ['lithobates-areolatus', 'lithobates-berlandieri', 'lithobates-blairi', 'lithobates-capito', 'lithobates-chiricahuensis', 'lithobates-kauffeldi', 'lithobates-palustris', 'lithobates-pipiens',
+  'lithobates-sphenocephalus', 'lithobates-sylvaticus', 'lithobates-tarahumarae', 'lithobates-yavapaiensis', 'rana-aurora', 'rana-boylii', 'rana-cascadae', 'rana-draytonii', 'rana-luteiventris', 'rana-muscosa',
+  'rana-pretiosa', 'rana-sierrae', 'aquarana-catesbeianus', 'aquarana-clamitans', 'aquarana-grylio', 'aquarana-heckscheri', 'aquarana-septentrionalis', 'aquarana-virgatipes'];
+const GULLS = ['larus-atricilla', 'larus-californicus', 'larus-canus', 'larus-delawarensis', 'larus-glaucescens', 'larus-glaucoides', 'larus-heermanni', 'larus-hyperboreus', 'larus-marinus', 'larus-occidentalis',
+  'larus-philadelphia', 'larus-pipixcan', 'larus-smithsonianus'];
+const RATS = ['baiomys-taylori', 'neotoma-albigula', 'neotoma-bryanti', 'neotoma-cinerea', 'neotoma-devia', 'neotoma-floridana', 'neotoma-fuscipes', 'neotoma-lepida', 'neotoma-leucodon',
+  'neotoma-macrotis', 'neotoma-magister', 'neotoma-mexicana', 'neotoma-micropus', 'neotoma-stephensi', 'ochrotomys-nuttalli', 'onychomys-arenicola', 'onychomys-leucogaster', 'onychomys-torridus',
+  'oryzomys-couesi', 'oryzomys-palustris', 'peromyscus-attwateri', 'peromyscus-boylii', 'peromyscus-californicus', 'peromyscus-crinitus', 'peromyscus-eremicus', 'peromyscus-fraterculus',
+  'peromyscus-gossypinus', 'peromyscus-gratus', 'peromyscus-keeni', 'peromyscus-leucopus', 'peromyscus-maniculatus', 'peromyscus-melanotis', 'peromyscus-merriami', 'peromyscus-nasutus',
+  'peromyscus-pectoralis', 'peromyscus-polionotus', 'peromyscus-truei', 'podomys-floridanus', 'reithrodontomys-fulvescens', 'reithrodontomys-humulis', 'reithrodontomys-megalotis',
+  'reithrodontomys-montanus', 'reithrodontomys-raviventris', 'sigmodon-arizonae', 'sigmodon-fulviventer', 'sigmodon-hispidus', 'sigmodon-ochrognathus'];
+const SQUIRRELS = ['ammospermophilus-harrisii', 'ammospermophilus-interpres', 'ammospermophilus-leucurus', 'ammospermophilus-nelsoni', 'callospermophilus-lateralis', 'callospermophilus-saturatus',
+  'ictidomys-mexicanus', 'ictidomys-tridecemlineatus', 'neotamias-alpinus', 'neotamias-amoenus', 'neotamias-canipes', 'neotamias-cinereicollis', 'neotamias-dorsalis', 'neotamias-merriami',
+  'neotamias-minimus', 'neotamias-obscurus', 'neotamias-ochrogenys', 'neotamias-palmeri', 'neotamias-panamintinus', 'neotamias-quadrimaculatus', 'neotamias-quadrivittatus', 'neotamias-ruficaudus',
+  'neotamias-rufus', 'neotamias-senex', 'neotamias-siskiyou', 'neotamias-sonomae', 'neotamias-speciosus', 'neotamias-townsendii', 'neotamias-umbrinus', 'otospermophilus-beecheyi',
+  'otospermophilus-variegatus', 'poliocitellus-franklinii', 'sciurus-aberti', 'sciurus-arizonensis', 'sciurus-carolinensis', 'sciurus-griseus', 'sciurus-nayaritensis', 'sciurus-niger',
+  'tamias-striatus', 'tamiasciurus-douglasii', 'tamiasciurus-hudsonicus', 'urocitellus-armatus', 'urocitellus-beldingi', 'urocitellus-canus', 'urocitellus-columbianus', 'urocitellus-elegans',
+  'urocitellus-mollis', 'urocitellus-parryii', 'urocitellus-richardsonii', 'xerospermophilus-mohavensis', 'xerospermophilus-spilosoma', 'xerospermophilus-tereticaudus'];
+const LIZARDS = ['anolis-carolinensis', 'aspidoscelis-burti', 'aspidoscelis-exsanguis', 'aspidoscelis-flagellicauda', 'aspidoscelis-gularis', 'aspidoscelis-hyperythrus', 'aspidoscelis-inornatus',
+  'aspidoscelis-laredoensis', 'aspidoscelis-neomexicanus', 'aspidoscelis-neotesselatus', 'aspidoscelis-septemvittata', 'aspidoscelis-sexlineata', 'aspidoscelis-sonorae', 'aspidoscelis-tesselatus',
+  'aspidoscelis-tigris', 'aspidoscelis-uniparens', 'aspidoscelis-velox', 'basiliscus-vittatus', 'callisaurus-draconoides', 'cophosaurus-texanus', 'crotaphytus-bicinctores', 'crotaphytus-collaris',
+  'crotaphytus-nebrius', 'crotaphytus-reticulatus', 'crotaphytus-vestigium', 'dipsosaurus-dorsalis', 'elgaria-coerulea', 'elgaria-kingii', 'elgaria-multicarinata', 'gambelia-copeii', 'gambelia-sila',
+  'gambelia-wislizenii', 'gerrhonotus-infernalis', 'heloderma-suspectum', 'holbrookia-elegans', 'holbrookia-lacerata', 'holbrookia-maculata', 'holbrookia-propinqua', 'petrosaurus-mearnsi',
+  'phrynosoma-blainvillii', 'phrynosoma-cornutum', 'phrynosoma-coronatum', 'phrynosoma-douglasii', 'phrynosoma-goodei', 'phrynosoma-hernandesi', 'phrynosoma-mcallii', 'phrynosoma-modestum',
+  'phrynosoma-platyrhinos', 'phrynosoma-solare', 'plestiodon-anthracinus', 'plestiodon-callicephalus', 'plestiodon-egregius', 'plestiodon-fasciatus', 'plestiodon-gilberti', 'plestiodon-inexpectatus',
+  'plestiodon-laticeps', 'plestiodon-multivirgatus', 'plestiodon-obsoletus', 'plestiodon-septentrionalis', 'plestiodon-skiltonianus', 'plestiodon-tetragrammus', 'sauromalus-ater',
+  'sceloporus-arenicolus', 'sceloporus-clarkii', 'sceloporus-graciosus', 'sceloporus-grammicus', 'sceloporus-jarrovii', 'sceloporus-magister', 'sceloporus-merriami', 'sceloporus-occidentalis',
+  'sceloporus-olivaceus', 'sceloporus-orcutti', 'sceloporus-poinsettii', 'sceloporus-serrifer', 'sceloporus-slevini', 'sceloporus-undulatus', 'sceloporus-vandenburgianus', 'sceloporus-variabilis',
+  'sceloporus-virgatus', 'sceloporus-woodi', 'scincella-lateralis', 'uma-notata', 'uma-scoparia', 'urosaurus-graciosus', 'urosaurus-nigricaudus', 'urosaurus-ornatus', 'uta-stansburiana',
+  'xantusia-henshawi', 'xantusia-vigilis'];
+const GECKOS = ['coleonyx-brevis', 'coleonyx-variegatus', 'phyllodactylus-nocticolus', 'phyllodactylus-xanti'];
+const DUCKS = ['aix-sponsa', 'anas-acuta', 'anas-crecca', 'anas-fulvigula', 'anas-platyrhynchos', 'anas-rubripes', 'aythya-affinis', 'aythya-americana', 'aythya-collaris', 'aythya-marila',
+  'aythya-valisineria', 'bucephala-albeola', 'bucephala-clangula', 'bucephala-islandica', 'cairina-moschata', 'clangula-hyemalis', 'histrionicus-histrionicus', 'lophodytes-cucullatus',
+  'mareca-americana', 'mareca-strepera', 'melanitta-americana', 'melanitta-deglandi', 'melanitta-perspicillata', 'mergus-serrator', 'nomonyx-dominicus', 'oxyura-jamaicensis', 'polysticta-stelleri',
+  'somateria-fischeri', 'somateria-mollissima', 'somateria-spectabilis', 'spatula-clypeata', 'spatula-cyanoptera', 'spatula-discors'];
+const HUMMINGBIRDS = ['amazilia-yucatanensis', 'archilochus-alexandri', 'archilochus-colubris', 'calothorax-lucifer', 'calypte-anna', 'calypte-costae', 'cynanthus-latirostris', 'eugenes-fulgens',
+  'leucolia-violiceps', 'selasphorus-calliope', 'selasphorus-platycercus', 'selasphorus-rufus', 'selasphorus-sasin'];
+const WOODPECKERS = ['colaptes-auratus', 'colaptes-chrysoides', 'dryobates-nuttallii', 'dryobates-pubescens', 'dryobates-scalaris', 'hylatomus-pileatus', 'leuconotopicus-albolarvatus',
+  'leuconotopicus-arizonae', 'leuconotopicus-borealis', 'leuconotopicus-villosus', 'melanerpes-aurifrons', 'melanerpes-carolinus', 'melanerpes-erythrocephalus', 'melanerpes-formicivorus',
+  'melanerpes-lewis', 'melanerpes-uropygialis', 'picoides-arcticus', 'picoides-tridactylus', 'sphyrapicus-nuchalis', 'sphyrapicus-ruber', 'sphyrapicus-thyroideus', 'sphyrapicus-varius'];
+// One model can stand in for close relatives: from the air a kit fox and a red fox, or two rattlesnakes, look alike
+const many = (kind: Kind, slugs: string[]) => Object.fromEntries(slugs.map((s) => [s, kind]));
 const HERDS: Record<string, Kind> = {
   'ursus-arctos': BEAR, 'rangifer-tarandus': ELK, 'cervus-canadensis': ELK, 'canis-lupus': WOLF, 'alligator-mississippiensis': GATOR,
+  ...many(FOX, ['vulpes-velox', 'vulpes-macrotis', 'urocyon-cinereoargenteus', 'urocyon-littoralis']),
+  ...many(RABBIT, ['sylvilagus-aquaticus', 'sylvilagus-audubonii', 'sylvilagus-bachmani', 'sylvilagus-floridanus', 'sylvilagus-nuttallii', 'sylvilagus-obscurus', 'sylvilagus-palustris', 'brachylagus-idahoensis']),
+  ...many(BAT, BATS), ...many(FROG, FROGS), ...many(GULL, GULLS),
+  ...many(BIGHORN, ['ovis-canadensis']), ...many(BISON, ['bison-bison']), ...many(POLAR, ['ursus-maritimus']), ...many(TURKEY, ['meleagris-gallopavo']), ...many(ROBIN, ['turdus-migratorius']),
+  ...many(TORTOISE, ['gopherus-agassizii', 'gopherus-morafkai', 'gopherus-polyphemus']), ...many(BLUEBIRD, ['sialia-sialis', 'sialia-mexicana']),
+  ...many(HARE, ['lepus-alleni', 'lepus-americanus', 'lepus-arcticus', 'lepus-californicus', 'lepus-callotis', 'lepus-othus', 'lepus-townsendii']),
+  ...many(TURTLE, ['emydoidea-blandingii', 'graptemys-gibbonsi', 'graptemys-pearlensis', 'graptemys-pulchra']), ...many(SKUNK, ['mephitis-mephitis', 'mephitis-macroura']),
+  ...many(OWL, ['bubo-virginianus', 'strix-varia', 'strix-occidentalis', 'strix-nebulosa']), ...many(WOODPECKER, WOODPECKERS),
+  ...many(RAT, RATS), ...many(CHIPMUNK, SQUIRRELS), ...many(LIZARD, LIZARDS), ...many(GECKO, GECKOS), ...many(DUCK, DUCKS), ...many(HUMMINGBIRD, HUMMINGBIRDS),
+  ...many(CROC, ['crocodylus-acutus']), ...many(MOOSE, ['alces-alces']), ...many(RACCOON, ['procyon-lotor', 'bassariscus-astutus', 'nasua-narica']),
+  ...many(SNAKE, ['crotalus-adamanteus', 'crotalus-atrox', 'crotalus-cerastes', 'crotalus-horridus', 'crotalus-lepidus', 'crotalus-mitchellii', 'crotalus-molossus', 'crotalus-oreganus', 'crotalus-pricei', 'crotalus-ruber', 'crotalus-scutulatus', 'crotalus-tigris', 'crotalus-viridis', 'crotalus-willardi', 'sistrurus-catenatus', 'sistrurus-miliarius']),
 };
 export const hasHerd = (slug: string) => slug in HERDS;
 
@@ -107,7 +226,7 @@ type GL = WebGLRenderingContext | WebGL2RenderingContext;
 // What an animal is doing: behaviour and step, the clip's clock, how long to keep looping it, and the pose it is blending out of
 type Animal = {
   lng: number; lat: number; heading: number; check: number; turning: boolean;
-  behaviour: Step[]; step: number; t: number; until: number; clip: Clip | null; pose: Float32Array; from: Float32Array; fade: number;
+  behaviour: Step[]; step: number; t: number; until: number; clip: Clip | null; hold: boolean; pose: Float32Array; from: Float32Array; fade: number;
 };
 type Pilot = { lng: number; lat: number; heading: number };
 
@@ -125,8 +244,11 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
   // Starts step i of the animal's behaviour (a new behaviour past its end), blending out of the pose it holds now
   const begin = (a: Animal, i: number, fresh = false) => {
     if (i >= a.behaviour.length) { a.behaviour = pick(); i = 0; }
-    const [name, lo, hi] = a.behaviour[i], clip = model!.clips.get(name) ?? null;
-    a.step = i; a.clip = clip;
+    const [name, lo, hi] = a.behaviour[i];
+    a.step = i; a.t = 0;
+    if (name === 'hold' && a.clip) { a.hold = true; a.until = (lo ?? 1) + Math.random() * ((hi ?? lo ?? 1) - (lo ?? 1)); return; }
+    const clip = model!.clips.get(name) ?? null;
+    a.clip = clip; a.hold = false;
     if (!clip) { a.until = 0; return; }
     a.t = fresh && clip.loop ? Math.random() * clip.duration : 0;
     a.until = clip.loop ? (lo ?? clip.duration) + Math.random() * ((hi ?? lo ?? clip.duration) - (lo ?? clip.duration)) : clip.duration;
@@ -134,6 +256,7 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
   };
   // The clip's pose at its clock: two sampled poses blended, then blended again out of the last clip while it fades
   const posed = (a: Animal) => {
+    if (a.hold) return;
     const c = a.clip!, n = model!.joints * 12, poses = model!.poses;
     const f = c.loop ? ((a.t % c.duration) / c.duration) * c.count : Math.min(a.t / c.duration, 1) * (c.count - 1);
     const k = Math.min(Math.floor(f), c.count - 1), k2 = c.loop ? (k + 1) % c.count : Math.min(k + 1, c.count - 1), m = f - k;
@@ -159,7 +282,7 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
     if (i < 0 || animals.length >= MAX) return;
     const n = model.joints * 12;
     const a: Animal = { lng: pts[i][0], lat: pts[i][1], heading: Math.random() * 360, check: Math.random() * CHECK, turning: false,
-      behaviour: pick(), step: 0, t: 0, until: 0, clip: null, pose: new Float32Array(n), from: new Float32Array(n), fade: 0 };
+      behaviour: pick(), step: 0, t: 0, until: 0, clip: null, hold: false, pose: new Float32Array(n), from: new Float32Array(n), fade: 0 };
     begin(a, 0, true);
     animals.push(a);
     wait = GAP[0] + Math.random() * (GAP[1] - GAP[0]);
@@ -176,10 +299,10 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
   const tick = (dt: number, pilot: Pilot) => {
     for (let i = animals.length - 1; i >= 0; i--) {
       const a = animals[i];
-      a.t += dt; a.fade = Math.max(0, a.fade - dt);
+      a.t += dt * (kind.rate ?? 1); a.fade = Math.max(0, a.fade - dt);
       if (a.t >= a.until) begin(a, a.step + 1);
       // Only the walking clips move it, at the pace of their stride; a new behaviour sometimes sets off a new way
-      const c = a.clip, speed = c && c.stride ? (c.stride * kind.length) / c.duration : 0;
+      const c = a.clip, speed = !c || a.hold ? 0 : kind.glide ?? (c.stride ? (c.stride * kind.length) / c.duration : 0);
       if (speed) {
         const h = a.heading * rad, step = speed * dt;
         [a.lng, a.lat] = offset(a.lng, a.lat, Math.sin(h) * step, Math.cos(h) * step);
@@ -283,8 +406,8 @@ export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
         // Stand on the slope: height and pitch from the ground under the head and the tail
         const h = a.heading * rad, fx = Math.sin(h) * len / 2, fy = Math.cos(h) * len / 2;
         const front = ground(...offset(a.lng, a.lat, fx, fy)), back = ground(...offset(a.lng, a.lat, -fx, -fy));
-        const pitch = Math.atan2(front - back, len);
-        const world = mul(mul(main, map.transform.getMatrixForModel([a.lng, a.lat], (front + back) / 2) as unknown as ArrayLike<number>), rot(0, -Math.PI / 2));
+        const pitch = kind.fly ? 0 : Math.atan2(front - back, len), alt = kind.fly ? Math.max(front, back) + kind.fly : (front + back) / 2;
+        const world = mul(mul(main, map.transform.getMatrixForModel([a.lng, a.lat], alt) as unknown as ArrayLike<number>), rot(0, -Math.PI / 2));
         const attitude = mul(mul(rot(2, -h), rot(0, pitch)), GLTF);
         gl.uniformMatrix4fv(loc.u.u_matrix, false, new Float32Array(mul(world, mul(attitude, scale(len)))));
         gl.uniformMatrix4fv(loc.u.u_rot, false, new Float32Array(attitude));

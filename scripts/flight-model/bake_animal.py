@@ -7,9 +7,18 @@
 #   +Name=0.8    a moving loop that walks on the spot, with the stride given
 #   >Name        played once (transitions), sampled to its last frame
 #   Name         a loop that stays put
+#   Name@0:0.375 only this stretch of a long clip, in seconds (one wingbeat of the hummingbird's 19 s take)
+#   --flip       turn it round, for a clip whose root motion runs tail first (the rattlesnake's)
+#   --turn=90    turn it this many degrees about the vertical, where the guess at its facing is wrong (birds with spread wings)
+#   --tilt=x:90,y:90  then rotate about these axes in turn (degrees; x right, y up, z forward), for a model posed on its side or upright (the bat, the frog)
+#   --drop=Object_9  leave out these mesh nodes (comma separated), for a part with a broken bind (the squirrel's eyes)
+#   --cell=0.004 thin out a dense mesh: merge vertices within this share of the model's size (keeping UV seams), for scanned models
 import sys, json, io, struct, numpy as np
 from PIL import Image
-src, out, specs = sys.argv[1], sys.argv[2], sys.argv[3:]
+src, out = sys.argv[1], sys.argv[2]
+specs = [a for a in sys.argv[3:] if not a.startswith('--')]
+DROP = next((a.split('=')[1].split(',') for a in sys.argv[3:] if a.startswith('--drop=')), [])
+CELL = next((float(a.split('=')[1]) for a in sys.argv[3:] if a.startswith('--cell=')), 0)
 TEX = 512
 g = json.load(open(f'{src}/scene.gltf'))
 binary = open(f'{src}/scene.bin', 'rb').read()
@@ -46,7 +55,7 @@ def sample(times, vals, t, path):
     return a * (1 - f) + b * f
 def channels(name):
     anim = next(a for a in g['animations'] if a['name'] == name)
-    return [(c['target']['node'], c['target']['path'], acc(anim['samplers'][c['sampler']]['input']).ravel(), acc(anim['samplers'][c['sampler']]['output'])) for c in anim['channels']]
+    return [(c['target']['node'], c['target']['path'], acc(anim['samplers'][c['sampler']]['input']).ravel(), acc(anim['samplers'][c['sampler']]['output'])) for c in anim['channels'] if c['target']['path'] != 'weights']  # morph weights (blinks) are dropped
 def worlds(chans, t):
     local = [v if kind == 'm' else list(v) for kind, v in base]
     for node, path, times, vals in chans:
@@ -58,31 +67,55 @@ def worlds(chans, t):
         if W[i] is None: W[i] = mats[i] if i not in parent else w(parent[i]) @ mats[i]
         return W[i]
     return [w(i) for i in range(len(N))]
-skin = g['skins'][0]; joints = skin['joints']; ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
+# Models without a skeleton (animated by morph targets, which are dropped) keep their node animation as rigid joints
+skin = (g.get('skins') or [{'joints': []}])[0]; joints = skin['joints']
+ibm = acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1) if joints else np.zeros((0, 4, 4))
 prims, rigid = [], []
 for i, n in enumerate(N):
-    if 'mesh' not in n: continue
+    if 'mesh' not in n or n.get('name') in DROP: continue
     for p in g['meshes'][n['mesh']]['primitives']:
         a = p['attributes']; pos = acc(a['POSITION']).astype(float)
         if 'skin' in n and 'JOINTS_0' in a:
             j, w = acc(a['JOINTS_0']).astype(int), acc(a['WEIGHTS_0']).astype(float)
         else:  # rides its own node: a joint of its own with the node's world matrix
             rigid.append(i); j = np.zeros((len(pos), 4), int); j[:, 0] = len(joints) + len(rigid) - 1; w = np.zeros((len(pos), 4)); w[:, 0] = 1
-        prims.append({'pos': pos, 'nor': acc(a['NORMAL']).astype(float), 'uv': acc(a['TEXCOORD_0']).astype(np.float32), 'idx': acc(p['indices']).ravel(), 'mat': p['material'], 'j': j, 'w': w / w.sum(1, keepdims=True)})
-NJ = len(joints) + len(rigid)
-assert NJ < 256
+        prims.append({'pos': pos, 'nor': acc(a['NORMAL']).astype(float), 'uv': acc(a['TEXCOORD_0']).astype(np.float32) if 'TEXCOORD_0' in a else np.zeros((len(pos), 2), np.float32), 'idx': acc(p['indices']).ravel() if 'indices' in p else np.arange(len(pos)), 'mat': p['material'], 'j': j, 'w': w / w.sum(1, keepdims=True)})
+# Vertex clustering: one vertex per (grid cell, UV patch), triangles that collapse are dropped
+def thin(p, size):
+    key = np.c_[np.floor(p['pos'] / size).astype(np.int64), np.floor(p['uv'] * 48).astype(np.int64)]
+    _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel(); cnt = np.bincount(inv)
+    avg = lambda a: np.stack([np.bincount(inv, a[:, k]) for k in range(a.shape[1])], 1) / cnt[:, None]
+    nor = avg(p['nor']); nor /= np.linalg.norm(nor, axis=1, keepdims=True) + 1e-12
+    tri = inv[p['idx']].reshape(-1, 3)
+    tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]
+    tri = tri[np.sort(np.unique(np.sort(tri, 1), axis=0, return_index=True)[1])]  # one copy of each triangle
+    return {**p, 'pos': avg(p['pos']), 'nor': nor, 'uv': avg(p['uv']).astype(np.float32), 'j': p['j'][first], 'w': p['w'][first], 'idx': tri.ravel()}
+if CELL:
+    allpos = np.concatenate([p['pos'] for p in prims]); size = CELL * (allpos.max(0) - allpos.min(0)).max()
+    before = sum(len(p['idx']) for p in prims) // 3
+    prims = [thin(p, size) for p in prims]
+    print(f'  thinned {before} -> {sum(len(p["idx"]) for p in prims) // 3} triangles')
+# Only joints that move some vertex are kept (face rigs can run to hundreds), renumbered so a vertex's joints fit a byte
+used = np.unique(np.concatenate([p['j'][p['w'] > 0] for p in prims]))
+renum = np.zeros(len(joints) + len(rigid), int); renum[used] = np.arange(len(used))
+prims = [{**p, 'j': renum[p['j']]} for p in prims]
+NJ = len(used)
+assert NJ < 256, f'{NJ} joints'
 def jointmats(chans, t):
     W = worlds(chans, t)
-    return np.array([W[j] @ ibm[k] for k, j in enumerate(joints)] + [W[r] for r in rigid])
+    return np.array([W[j] @ ibm[k] for k, j in enumerate(joints)] + [W[r] for r in rigid])[used]
 def skinned(J):
     return np.concatenate([np.einsum('vk,vkij,vj->vi', p['w'], J[p['j']][:, :, :3, :], np.c_[p['pos'], np.ones(len(p['pos']))]) for p in prims])
 clips = []
 for s in specs:
     kind = s[0] if s[0] in '+>' else ''
-    name = s.lstrip('+>'); stride = None
+    name = s.lstrip('+>'); stride = None; window = None
     if '=' in name: name, stride = name.split('=')[0], float(name.split('=')[1])
+    if '@' in name: name, window = name.split('@')[0], [float(x) for x in name.split('@')[1].split(':')]
     ch = channels(name)
-    clips.append({'name': name, 'kind': kind, 'stride': stride, 'chans': ch, 'duration': float(max(c[2][-1] for c in ch))})
+    if window: ch = [(node, path, times - window[0], vals) for node, path, times, vals in ch]  # sample() holds the ends, so shifting is enough
+    clips.append({'name': name, 'kind': kind, 'stride': stride, 'chans': ch, 'duration': window[1] - window[0] if window else float(max(c[2][-1] for c in ch)) if ch else 1.0})  # a clip of morphs only bakes as one still pose
 # Facing and size from the first clip's first pose; forward is its root motion, else the longer axis toward the higher (head) end
 c0 = clips[0]
 P0 = skinned(jointmats(c0['chans'], 0)); P1 = skinned(jointmats(c0['chans'], c0['duration']))
@@ -92,8 +125,15 @@ if np.linalg.norm(drift0) > 0.05 * max(ext[0], ext[2]): fwd = drift0 / np.linalg
 else:
     ax = 0 if ext[0] > ext[2] else 2; mid = (P0.max(0) + P0.min(0)) / 2
     fwd = np.zeros(3); fwd[ax] = 1 if P0[P0[:, ax] > mid[ax]][:, 1].mean() > P0[P0[:, ax] < mid[ax]][:, 1].mean() else -1
+if '--flip' in sys.argv: fwd = -fwd
+turn = next((float(a.split('=')[1]) for a in sys.argv[3:] if a.startswith('--turn=')), 0) * np.pi / 180
+fwd = np.array([fwd[0] * np.cos(turn) + fwd[2] * np.sin(turn), 0, -fwd[0] * np.sin(turn) + fwd[2] * np.cos(turn)])
 yaw = np.arctan2(fwd[0], fwd[2]); c, s_ = np.cos(-yaw), np.sin(-yaw)
 R = np.eye(4); R[:3, :3] = [[c, 0, s_], [0, 1, 0], [-s_, 0, c]]
+for step in next((a.split('=')[1].split(',') for a in sys.argv[3:] if a.startswith('--tilt=')), []):
+    ax, deg = step.split(':'); t = float(deg) * np.pi / 180; ct, st = np.cos(t), np.sin(t); E = np.eye(4)
+    E[:3, :3] = {'x': [[1, 0, 0], [0, ct, -st], [0, st, ct]], 'y': [[ct, 0, st], [0, 1, 0], [-st, 0, ct]], 'z': [[ct, -st, 0], [st, ct, 0], [0, 0, 1]]}[ax]
+    R = E @ R
 Q = (P0 @ R[:3, :3].T); lo, hi = Q.min(0), Q.max(0); length = hi[2] - lo[2]
 A = np.diag([1 / length] * 3 + [1]) @ np.array([[1, 0, 0, -(lo[0] + hi[0]) / 2], [0, 1, 0, -lo[1]], [0, 0, 1, -(lo[2] + hi[2]) / 2], [0, 0, 0, 1]]) @ R
 poses, meta = [], []
@@ -135,7 +175,11 @@ images, mats = [], []
 for m in g['materials']:
     sg = m.get('extensions', {}).get('KHR_materials_pbrSpecularGlossiness', {})
     tex = sg.get('diffuseTexture') or m.get('pbrMetallicRoughness', {}).get('baseColorTexture')
-    img = Image.open(f"{src}/{g['images'][g['textures'][tex['index']]['source']]['uri']}"); size = min(TEX, img.width)
+    if tex: img = Image.open(f"{src}/{g['images'][g['textures'][tex['index']]['source']]['uri']}")
+    else:  # an untextured part (eyes, claws): a 4 px swatch of its colour
+        c = sg.get('diffuseFactor') or m.get('pbrMetallicRoughness', {}).get('baseColorFactor') or [0.5, 0.5, 0.5, 1]
+        img = Image.new('RGB', (4, 4), tuple(int(255 * min(1, max(0, v)) ** (1 / 2.2)) for v in c[:3]))
+    size = min(TEX, img.width)
     b = io.BytesIO(); img.convert('RGB').resize((size, size), Image.LANCZOS).save(b, 'JPEG', quality=85, optimize=True)
     images.append({'bufferView': add_view(b.getvalue()), 'mimeType': 'image/jpeg'})
     mats.append({'name': m.get('name', ''), 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorTexture': {'index': len(images) - 1}, 'metallicFactor': 0.0}})
