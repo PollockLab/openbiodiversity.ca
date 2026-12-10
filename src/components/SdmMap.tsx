@@ -13,6 +13,7 @@ import { type YearLegendData, yearColorAtPosition } from '../data/sdmYearStretch
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
+import { setLimits } from './sdmLimits';
 import { fetchCells, evidenceCells, evidenceKey, classifyNew, zoneShares, spanSet, Span, LAST_YEAR } from '../data/sdmTemporal';
 
 const SRC = 'sdm-source';
@@ -91,6 +92,50 @@ const tidyTerrainEdges = (map: maplibregl.Map) => {
 const pitchFor = (z: number) => Math.min(60, 25 + 6 * z);
 // Flight mode flies low, so it gets its own finer elevation mesh (z11, ~50 m cells) rather than the z7 one the tilted map uses
 const FLIGHT_DEM = 'flight-terrain';
+// Cities in flight mode: OpenFreeMap's building footprints raised as plain grey blocks.
+// The plane is a toy many times life size seen from kilometres away, so heights are stretched to read beside it.
+// Buildings only come in z13+ tiles, and under the steep chase camera MapLibre picks ~z11 tiles near the plane, so the buildings get their own copy of
+// the source that asks for tiles 3.5 zooms deeper and none below z13: the city from under the camera to just past the plane loads (~35 tiles), the
+// distance stays bare. 4.5 reached the horizon but loaded ~135 tiles and more than doubled the draw time
+const FLIGHT_BUILDINGS = 'flight-buildings';
+const BUILDING_SOURCE: maplibregl.VectorSourceSpecification = { type: 'vector', url: 'https://tiles.openfreemap.org/planet', minzoom: 13 };
+type TileZoom = (...a: number[]) => number;
+const addBuildings = (map: maplibregl.Map) => {
+  if (map.getLayer(FLIGHT_BUILDINGS)) return;
+  map.addSource(FLIGHT_BUILDINGS, BUILDING_SOURCE);
+  map.setSourceTileLodParams(9.314, 3, FLIGHT_BUILDINGS); // MapLibre's defaults, to get its tile zoom function onto the source
+  const source = map.getSource(FLIGHT_BUILDINGS) as unknown as { calculateTileZoom: TileZoom };
+  const tileZoom = source.calculateTileZoom;
+  source.calculateTileZoom = (...a) => tileZoom(...a) + 3.5;
+  map.addLayer(buildingsLayer);
+  // A copy, with MapLibre's defaults spelled out: getLight hands back the live object, and properties left out of setLight are not reset
+  savedLight = { anchor: 'viewport', position: [1.15, 210, 30], color: '#ffffff', intensity: 0.5, ...map.getLight() };
+  map.setLight(BUILDING_LIGHT);
+};
+const removeBuildings = (map: maplibregl.Map) => {
+  if (map.getLayer(FLIGHT_BUILDINGS)) map.removeLayer(FLIGHT_BUILDINGS);
+  if (map.getSource(FLIGHT_BUILDINGS)) map.removeSource(FLIGHT_BUILDINGS);
+  if (savedLight) map.setLight(savedLight);
+  savedLight = null;
+};
+// The default light is fixed to the screen, so a building's shading changed every time the plane turned. This one is fixed to the map:
+// a low afternoon sun from the south-west, so those walls are bright and the north and east sides fall into shade
+const BUILDING_LIGHT: maplibregl.LightSpecification = { anchor: 'map', position: [1.15, 215, 55], color: '#fffaf3', intensity: 0.5 };
+let savedLight: maplibregl.LightSpecification | null = null;
+const BUILDING_STRETCH = 2;
+const buildingsLayer: maplibregl.FillExtrusionLayerSpecification = {
+  id: FLIGHT_BUILDINGS, type: 'fill-extrusion', source: FLIGHT_BUILDINGS, 'source-layer': 'building',
+  filter: ['!=', ['get', 'hide_3d'], true],
+  paint: {
+    // Houses and low blocks in warm stone, towers in cooler grey
+    'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 8], 0, '#e2dfd9', 15, '#dcdad6', 45, '#cbced2', 120, '#b6bcc3'],
+    'fill-extrusion-height': ['*', ['coalesce', ['get', 'render_height'], 8], BUILDING_STRETCH],
+    'fill-extrusion-base': ['*', ['coalesce', ['get', 'render_min_height'], 0], BUILDING_STRETCH],
+    // Fully opaque: see-through extrusions show the buildings behind them through the walls, which flickers as the camera moves
+    'fill-extrusion-opacity': 1,
+    'fill-extrusion-vertical-gradient': true,
+  },
+};
 // Terrarium carries the sea floor; in 3D the coast then drops into a cliff and the model's edge pixels smear down it. Clamp below sea level to 0
 // Processed tiles by URL, shared by both DEM sources and the prefetch, so ground scrolled into view is already decoded instead of a 100-250 ms S3 trip away
 const landTiles = new Map<string, Promise<ArrayBuffer>>();
@@ -188,6 +233,25 @@ export const parseAt = (at: string | null) => {
 // Shared COG coverage reaches 6 degrees north; include Mexico in both raster tiles and range fitting.
 const DATA_BOUNDS: Box = [-180, 6, -52.6, 83.2];
 const FULL_VIEW = { center: [-96, 58] as [number, number], zoom: 2.6 };
+// The furthest out the map goes is all of Canada, the US and Mexico in view (the Aleutians past the antimeridian to Newfoundland,
+// northern Ellesmere to southern Mexico, Hawaii included),
+// worked out for the map's size so a phone still sees the whole continent. Panning stops 15% past the continent, or at the
+// edges of that furthest view on a screen whose shape leaves room around it
+const NORTH_AMERICA: Box = [-188, 10, -48, 84];
+const mercY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
+const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+const continentLimits = (el: HTMLElement) => {
+  const [w, s, e, n] = NORTH_AMERICA, x0 = (w + 180) / 360, x1 = (e + 180) / 360, y0 = mercY(n), y1 = mercY(s);
+  const width = Math.max(el.clientWidth, 1), height = Math.max(el.clientHeight, 1);
+  const zoom = Math.max(0, Math.log2(Math.min(width / (512 * (x1 - x0)), height / (512 * (y1 - y0)))));
+  // Half the furthest view, in world fractions, a hair wide so rounding never pushes the zoom back in
+  const vx = (width / (512 * 2 ** zoom)) * 0.501, vy = (height / (512 * 2 ** zoom)) * 0.501;
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = Math.max(((x1 - x0) / 2) * 1.15, vx), hy = Math.max(((y1 - y0) / 2) * 1.15, vy);
+  // Mercator ends just past 85°N, so a tall screen's extra room goes south of the continent instead
+  const top = Math.max(cy - hy, 0.001), bottom = Math.min(top + 2 * hy, 0.999);
+  const bounds: Box = [(cx - hx) * 360 - 180, mercLat(bottom), (cx + hx) * 360 - 180, mercLat(top)];
+  return { zoom, bounds };
+};
 type OccWorkerResult = { points: Blob; yearLegend: YearLegendData | null };
 // Box around the range, widened by half its size on each side so a shift by 2100 stays in view, and clamped to the rasters
 const rangeBounds = (fc: GeoJSON.FeatureCollection): Box | null => {
@@ -251,6 +315,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const [showGap, setShowGap] = useState(true);
   const [showEbar, setShowEbar] = useState(true);
   const [showPa, setShowPa] = useState(false);
+  // 3D buildings in flight mode, off until switched on in the layers panel while flying; nothing is downloaded for them while off
+  const [showBuildings, setShowBuildings] = useState(false);
   // Every expert range the species has is shown again whenever another species is picked
   useEffect(() => { setShowGap(true); setShowEbar(true); }, [slug]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -301,7 +367,11 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       container: containerRef.current,
       style: CLASSIC ? { ...getGreyStyle(isRetina), projection: { type: 'mercator' } } : withRelief(getGreyStyle(isRetina)),
       ...(parseAt(atRef.current) ?? FULL_VIEW),
+      minZoom: continentLimits(containerRef.current).zoom,
+      maxBounds: continentLimits(containerRef.current).bounds,
       attributionControl: false,
+      // Smooths the edges of the flight mode's buildings and plane, which otherwise crawl and shimmer as the camera moves
+      canvasContextAttributes: { antialias: true },
     });
     mapRef.current = map;
     map.setPadding(sidebarPadding(sidebarRef.current, containerRef.current.clientWidth));
@@ -425,6 +495,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     if (!el) return;
     const ro = new ResizeObserver(() => {
       mapRef.current?.resize();
+      if (mapRef.current && !flyingRef.current) { const { zoom, bounds } = continentLimits(el); setLimits(mapRef.current, maplibregl.LngLatBounds.convert(bounds), zoom); }
       mapRef.current?.setPadding(sidebarPadding(sidebarRef.current, el.clientWidth));
     });
     ro.observe(el);
@@ -610,6 +681,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     stopFlight.current = startFlight(map, at ?? map.getCenter(), () => {
       caps.forEach((undo) => undo());
       if (opacity !== undefined && map.getLayer(LAYER)) map.setPaintProperty(LAYER, 'raster-opacity', opacity);
+      removeBuildings(map);
       map.setTerrain(before ?? null);
       if (before) tidyTerrainEdges(map);
       flyingRef.current = false;
@@ -617,6 +689,11 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       setFlying(false);
     }, herd);
   };
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !flying) return;
+    if (showBuildings) addBuildings(map); else removeBuildings(map);
+  }, [flying, showBuildings]);
   // The plane button follows the pointer once it has moved a few pixels; let go over the map to take off there
   const planeUp = (e: React.PointerEvent) => {
     const d = planeDrag;
@@ -656,7 +733,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
           </button>
         </div>
       )}
-      <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} occErr={occErr} showObs={showObs} span={span} onSpanChange={onSpanChange} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} />{(view === 'future' || view === 'connectivity') && checkbox(() => onViewChange(view === 'connectivity' ? 'future' : 'connectivity'), view === 'connectivity', lang === 'EN' ? 'Connectivity' : 'Connectivité', { title: lang === 'EN' ? 'Limit the future map to places the species could reach through the landscape, allowing for barriers such as cities, roads, lakes and poor habitat' : "Limiter la carte future aux lieux que l'espèce pourrait atteindre à travers le paysage, compte tenu d'obstacles comme les villes, les routes, les lacs et les habitats défavorables" })}{view === 'uncertainty' && checkbox(onToggleBiv, biv, lang === 'EN' ? 'Suitability × agreement' : 'Convenance × accord', { title: lang === 'EN' ? 'Bivariate layer: suitability (low, medium, high) crossed with how many of the 4 models agree' : "Couche bivariée : convenance (faible, moyenne, élevée) croisée avec le nombre de modèles sur 4 qui concordent" })}</>} />
+      <SdmControls slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} occErr={occErr} showObs={showObs} span={span} onSpanChange={onSpanChange} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} />{flying && checkbox(() => setShowBuildings(!showBuildings), showBuildings, lang === 'EN' ? '3D buildings' : 'Bâtiments 3D', { title: lang === 'EN' ? 'Buildings from OpenStreetMap, raised around the plane while flying (heights doubled to read beside the toy-sized plane)' : "Bâtiments d'OpenStreetMap, dressés autour de l'avion en vol (hauteurs doublées pour être lisibles à côté de l'avion miniature)" })}{(view === 'future' || view === 'connectivity') && checkbox(() => onViewChange(view === 'connectivity' ? 'future' : 'connectivity'), view === 'connectivity', lang === 'EN' ? 'Connectivity' : 'Connectivité', { title: lang === 'EN' ? 'Limit the future map to places the species could reach through the landscape, allowing for barriers such as cities, roads, lakes and poor habitat' : "Limiter la carte future aux lieux que l'espèce pourrait atteindre à travers le paysage, compte tenu d'obstacles comme les villes, les routes, les lacs et les habitats défavorables" })}{view === 'uncertainty' && checkbox(onToggleBiv, biv, lang === 'EN' ? 'Suitability × agreement' : 'Convenance × accord', { title: lang === 'EN' ? 'Bivariate layer: suitability (low, medium, high) crossed with how many of the 4 models agree' : "Couche bivariée : convenance (faible, moyenne, élevée) croisée avec le nombre de modèles sur 4 qui concordent" })}</>} />
       <div className="absolute top-3 right-3 @[600px]:right-[15.25rem] z-20 flex flex-col gap-2 items-center">
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
           title={isExpanded ? (lang === 'EN' ? 'Exit expanded view (Esc)' : 'Quitter le mode plein écran (Échap)') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}

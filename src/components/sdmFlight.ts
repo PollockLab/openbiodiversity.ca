@@ -1,5 +1,6 @@
 import maplibregl from 'maplibre-gl';
 import { startHerd } from './sdmFlightAnimals';
+import { setLimits } from './sdmLimits';
 import { GLTF, M4, move, mul, offset, rad, rot, scale } from './sdmFlightMath';
 
 // Flight mode: a little seaplane flown over the 3D terrain with the model draped on it, seen from behind.
@@ -8,7 +9,7 @@ import { GLTF, M4, move, mul, offset, rad, rot, scale } from './sdmFlightMath';
 
 const SCALE = 136;
 const SPEED = 2600; // m/s along the flight path
-const CLEARANCE = 1300; // m kept between the plane and the ground below and ahead
+const CLEARANCE = 350; // m kept between the plane and the ground below and ahead: just enough that the toy's floats clear the ground and rooftops
 const CEILING = 25000; // m above the ground
 const MAX_BANK = 40, TURN_RATE = 38, BANK_RATE = 90; // degrees, degrees/s at full bank, degrees/s
 const CLIMB = 20, DIVE = -25, CLIMB_RATE = 40; // degrees, degrees, degrees/s
@@ -19,6 +20,7 @@ const CHASE_BACK = 5200, CHASE_UP = 1700, LOOK_AHEAD = 3600, LOOK_UP = 0; // m: 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/seaplane/seaplane.glb`;
 export const MODEL_CREDIT = 'Seaplane model by <a href="https://sketchfab.com/3d-models/seaplane-cessna-172-3924196d2ccf42c0ac8458d8f16a7910" target="_blank" rel="noopener noreferrer">KOG_THORNS</a> (CC BY 4.0)';
 const PROP_RADIUS = 0.95; // m, for the blur disc
+const ROLL_TIME = 1.4, ROLL_RADIUS = 220; // s for one barrel roll; m, the corkscrew's radius
 
 type Prim = { pos: Float32Array; normal: Float32Array; uv: Float32Array; index: Uint16Array | Uint32Array; material: number };
 type Model = { body: Prim[]; prop: Prim[]; hub: number[]; images: ImageBitmap[]; materials: { texture: number; factor: number[]; blend: boolean }[] };
@@ -71,7 +73,7 @@ void main() {
   gl_FragColor = vec4(c.rgb * v_light * c.a, c.a);
 }`;
 
-type Plane = { lng: number; lat: number; alt: number; heading: number; climb: number; bank: number; spin: number };
+type Plane = { lng: number; lat: number; alt: number; heading: number; climb: number; bank: number; spin: number; roll: number };
 type GL = WebGLRenderingContext | WebGL2RenderingContext;
 type Drawable = { buffers: WebGLBuffer[]; count: number; type: number; material: number };
 
@@ -138,8 +140,11 @@ const planeLayer = (map: maplibregl.Map, plane: Plane): maplibregl.CustomLayerIn
       gl.uniform1i(loc.u.u_tex, 0);
       gl.uniform3fv(loc.u.u_light, light);
       // MapLibre's model frame is metres with y up (x east, y up, z south); turn it so z is up and y north, then heading, climb, bank, the enlarged plane, and glTF to flight axes
-      const world = mul(mul(args.defaultProjectionData.mainMatrix as unknown as ArrayLike<number>, map.transform.getMatrixForModel([plane.lng, plane.lat], plane.alt) as unknown as ArrayLike<number>), rot(0, -Math.PI / 2));
-      const attitude = mul(mul(mul(rot(2, -plane.heading * rad), rot(0, plane.climb * rad)), rot(1, plane.bank * rad)), GLTF);
+      const world0 = mul(mul(args.defaultProjectionData.mainMatrix as unknown as ArrayLike<number>, map.transform.getMatrixForModel([plane.lng, plane.lat], plane.alt) as unknown as ArrayLike<number>), rot(0, -Math.PI / 2));
+      // A barrel roll (B) turns the drawn plane once round its nose and swings it along a small corkscrew; the flight path and camera carry on unchanged
+      const h = plane.heading * rad, swing = Math.sin(plane.roll) * ROLL_RADIUS;
+      const world = plane.roll ? mul(world0, move(Math.cos(h) * swing, -Math.sin(h) * swing, (1 - Math.cos(plane.roll)) * ROLL_RADIUS)) : world0;
+      const attitude = mul(mul(mul(rot(2, -plane.heading * rad), rot(0, plane.climb * rad)), rot(1, plane.bank * rad + plane.roll)), GLTF);
       const base = mul(world, mul(attitude, scale(SCALE)));
       const hub = model!.hub, atHub = move(hub[0], hub[1], hub[2]), spin = rot(2, plane.spin);
       const draw = (d: Drawable, matrix: M4, normals: M4, blend: boolean) => {
@@ -187,15 +192,17 @@ const HANDLERS = ['dragPan', 'dragRotate', 'scrollZoom', 'boxZoom', 'keyboard', 
 // Flies from the point the plane was dropped on; returns a stop function (instant skips the ride back to the saved view).
 // herd: the species and suitability layer to scatter animals over, for the species that have a model (see sdmFlightAnimals)
 export const startFlight = (map: maplibregl.Map, start: maplibregl.LngLat, onEnd: () => void, herd?: { slug: string; cog: string }) => {
-  const saved = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), maxPitch: map.getMaxPitch(), clamped: map.getCenterClampedToGround() };
+  const saved = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing(), maxPitch: map.getMaxPitch(), clamped: map.getCenterClampedToGround(), bounds: map.getMaxBounds(), minZoom: map.getMinZoom() };
   const handlers = HANDLERS.filter((h) => map[h].isEnabled());
   for (const h of handlers) map[h].disable();
   (document.activeElement as HTMLElement | null)?.blur?.();
   map.setMaxPitch(85);
+  // The plane may fly off the continent, and its low chase camera sits outside the map's usual limits
+  setLimits(map, null, 0);
   map.setCenterClampedToGround(false);
 
   const ground = (lng: number, lat: number) => map.queryTerrainElevation([lng, lat]) ?? 0;
-  const plane: Plane = { lng: start.lng, lat: start.lat, alt: ground(start.lng, start.lat) + 6000, heading: map.getBearing(), climb: 0, bank: 0, spin: 0 };
+  const plane: Plane = { lng: start.lng, lat: start.lat, alt: ground(start.lng, start.lat) + 6000, heading: map.getBearing(), climb: 0, bank: 0, spin: 0, roll: 0 };
   const animals = herd ? startHerd(map, herd.slug, herd.cog) : null;
   map.addLayer(planeLayer(map, plane));
   // The model's CC BY credit joins the map's attribution while flying: an empty source with a layer, since only sources in use are credited
@@ -219,6 +226,11 @@ export const startFlight = (map: maplibregl.Map, start: maplibregl.LngLat, onEnd
   const onUp = () => { stick = null; };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.preventDefault(); stop(); return; }
+    if (e.code === 'KeyB' || e.key === 'b' || e.key === 'B') {
+      const el = e.target as HTMLElement | null;
+      if (e.type === 'keydown' && !e.repeat && flying && rolling < 0 && !(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) rolling = 0;
+      return;
+    }
     const k = KEYS[e.code] ?? KEYS[e.key];
     if (!k) return;
     e.preventDefault();
@@ -233,13 +245,19 @@ export const startFlight = (map: maplibregl.Map, start: maplibregl.LngLat, onEnd
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onUp);
 
-  let frame = 0, last = 0, flying = false, stopped = false;
+  let frame = 0, last = 0, flying = false, stopped = false, rolling = -1; // rolling: seconds into a barrel roll, or -1
   const approach = (v: number, target: number, rate: number, dt: number) => v + Math.max(-rate * dt, Math.min(rate * dt, target - v));
   const step = (now: number) => {
     frame = requestAnimationFrame(step);
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
     last = now;
     plane.spin = (plane.spin + dt * 28) % (2 * Math.PI);
+    if (rolling >= 0) {
+      rolling += dt;
+      const t = Math.min(1, rolling / ROLL_TIME), eased = t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+      plane.roll = eased * 2 * Math.PI;
+      if (t >= 1) { rolling = -1; plane.roll = 0; }
+    }
     animals?.tick(dt, plane);
     if (!flying) { map.triggerRepaint(); return; }
     const sx = stick ? Math.max(-1, Math.min(1, (stick.x - stick.x0) / 90)) : 0;
@@ -258,7 +276,7 @@ export const startFlight = (map: maplibregl.Map, start: maplibregl.LngLat, onEnd
     for (const ahead of [3000, 7000, 12000]) floor = Math.max(floor, ground(...offset(plane.lng, plane.lat, Math.sin(h) * ahead, Math.cos(h) * ahead)));
     floor += CLEARANCE;
     if (plane.alt < floor) { plane.alt += (floor - plane.alt) * Math.min(1, dt * 3); plane.climb = Math.max(plane.climb, 0); }
-    plane.alt = Math.max(plane.alt, here + 400);
+    plane.alt = Math.max(plane.alt, here + 300);
     plane.alt = Math.min(plane.alt, here + CEILING);
     map.jumpTo(chase());
   };
@@ -284,11 +302,13 @@ export const startFlight = (map: maplibregl.Map, start: maplibregl.LngLat, onEnd
     if (map.getSource('flight-credit')) map.removeSource('flight-credit');
     for (const h of handlers) map[h].enable();
     map.setCenterClampedToGround(saved.clamped);
+    // Limits come back once the camera is home, so they don't snap it there mid-ride
+    const limit = () => setLimits(map, saved.bounds, saved.minZoom);
     onEnd();
-    if (instant) return;
+    if (instant) return limit();
     const back = { center: saved.center, zoom: saved.zoom, pitch: saved.pitch, bearing: saved.bearing };
     map.easeTo({ ...back, duration: 1500 });
-    map.once('moveend', () => map.setMaxPitch(saved.maxPitch));
+    map.once('moveend', () => { map.setMaxPitch(saved.maxPitch); limit(); });
   };
   return stop;
 };
