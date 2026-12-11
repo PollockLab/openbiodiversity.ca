@@ -205,13 +205,15 @@ const HERDS: Record<string, Kind | Kind[]> = {
   'ursus-arctos': BEAR, 'ursus-americanus': BLACKBEAR, 'canis-lupus': WOLF, 'alligator-mississippiensis': GATOR, 'crocodylus-acutus': CROC, 'alces-alces': MOOSE,
   'bison-bison': BISON, 'ovis-canadensis': BIGHORN, 'ursus-maritimus': [POLAR, POLARCUB], 'procyon-lotor': RACCOON, 'lynx-canadensis': LYNX,
   'meleagris-gallopavo': TURKEY, 'turdus-migratorius': ROBIN, 'phoenicopterus-ruber': FLAMINGO, 
-  'anas-platyrhynchos': DUCK, 'odocoileus-virginianus': DEER, 'neogale-vison': MINK, 'dasypus-mexicanus': ARMADILLO,
+  'anas-platyrhynchos': DUCK, 'dasypus-mexicanus': ARMADILLO,
   // the model's own species and its near-identical relatives in the same genus
   ...many(SKUNK, ['mephitis-mephitis', 'mephitis-macroura']), ...many(FOX, ['vulpes-velox', 'vulpes-macrotis']), ...many(TORTOISE, ['gopherus-agassizii', 'gopherus-morafkai', 'gopherus-polyphemus']),
   ...many(PIGEON, ['patagioenas-fasciata', 'patagioenas-flavirostris', 'patagioenas-leucocephala']), ...many(GULL, GULLS), ...many(CHIPMUNK, CHIPMUNKS),
   ...many(ELK, ['cervus-canadensis', 'rangifer-tarandus']), ...many(COYOTE, ['canis-latrans', 'canis-rufus']), ...many(BLUEBIRD, ['sialia-sialis', 'sialia-mexicana']),
   ...many(OWL, ['bubo-virginianus', 'strix-varia', 'strix-occidentalis', 'strix-nebulosa']), ...many(TURTLE, ['emydoidea-blandingii', 'graptemys-gibbonsi', 'graptemys-pearlensis', 'graptemys-pulchra']),
   ...many(EAGLE, ['haliaeetus-leucocephalus', 'aquila-chrysaetos']),
+  ...many(DEER, ['odocoileus-virginianus', 'odocoileus-hemionus']),
+  ...many(MINK, ['neogale-vison', 'neogale-frenata', 'mustela-erminea', 'mustela-nivalis', 'mustela-nigripes', 'martes-americana', 'martes-pennanti']),
   ...many(VULTURE, ['cathartes-aura', 'coragyps-atratus', 'gymnogyps-californianus']),
   // whole groups that look alike from the air
   ...many(WOODPECKER, WOODPECKERS), ...many(HUMMINGBIRD, HUMMINGBIRDS), ...many(GECKO, GECKOS),
