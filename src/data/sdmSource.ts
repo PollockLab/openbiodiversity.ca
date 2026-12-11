@@ -3,7 +3,7 @@ import { AGREEMENT_COLORMAP, BIVARIATE_COLORMAP, UNC_NODATA } from './sdmUncerta
 const ARBUTUS_BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/4903c6264e0c4191a74a54c93b6fe1d9/def-pollock-eckert/vertebrates_NA/ECCC_2026';
 // Model outputs (SDM_1km_fractional run), one folder per species; the expert ranges, protected areas and zones we build stay in ARBUTUS_BASE
 const SDM_BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bda8e2b6b034b580f1f/eckert-pollock-sdms/SDM_1km_fractional/viewer';
-const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${file}`;
+export const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${file}`;
 // Biodiversité Québec's titiler: reprojects the bucket's LAEA COGs on the fly, so no Web Mercator copies are needed
 export const TITILER_BASE = 'https://tiler2.biodiversite-quebec.ca/cog';
 
