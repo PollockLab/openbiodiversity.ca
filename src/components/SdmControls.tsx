@@ -23,9 +23,11 @@ interface Props {
   slug?: string; lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
   showOcc: boolean; onToggleOcc: () => void; occBusy: boolean; occErr: boolean;
   showObs: boolean; span: Span; onSpanChange: (s: Span) => void; extra?: React.ReactNode;
+  // Whether the species has SDM zone files; null while that is being checked
+  zonesOk?: boolean | null;
 }
 
-export default function SdmControls({ slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, occErr, showObs, span, onSpanChange, extra }: Props) {
+export default function SdmControls({ zonesOk, slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, occErr, showObs, span, onSpanChange, extra }: Props) {
   // Read once per mount: the explorer remounts when a new link is opened, and switching views must not hide the button
   const [PROTO] = useState(() => window.location.hash.includes('view=categories'));
   const i = lang === 'EN' ? 0 : 1, t = (a: string, b: string) => (i ? b : a);
@@ -39,7 +41,11 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
     // The connectivity map is a checkbox within Future (view 'connectivity'), so the tab stays pressed and keeps it when re-clicked
     { k: 'future', on: view === 'future' || view === 'connectivity', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce"), go: () => { if (view !== 'connectivity') onViewChange('future'); } },
     { k: 'uncertainty', on: view === 'uncertainty', label: t('Uncertainty', 'Incertitude'), tip: t('How many of the 4 models agree the species is present (1981-2010), current period only', 'Nombre de modèles sur 4 qui prédisent la présence de l\'espèce (1981-2010), période actuelle seulement'), go: () => onViewChange('uncertainty') },
-  ];
+    // Written SDM with "zones" as a subscript; off for species whose zone files are not out yet
+    { k: 'zones', on: view === 'zones', label: 'SDM zones', node: <>SDM<sub className="text-[0.75em]">zones</sub></>, off: zonesOk === false && view !== 'zones',
+      tip: zonesOk === false ? t('No SDM zones for this species yet', 'Pas encore de zones SDM pour cette espèce') : t('Where the species is confirmed, expected or could extend its range today, from the ensemble model cut at a suitability threshold; tick Future zones to add the changes by 2071-2100', "Où l'espèce est confirmée, attendue ou pourrait étendre son aire aujourd'hui, selon le modèle d'ensemble coupé à un seuil de convenance; cochez Zones futures pour ajouter les changements d'ici 2071-2100"),
+      go: () => onViewChange('zones') },
+  ] as { k: string; on: boolean; label: string; tip: string; go: () => void; node?: React.ReactNode; off?: boolean }[];
   // A phone cannot fit every view, so the group scrolls sideways; fade its right edge while more views lie past it
   const row = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
@@ -53,7 +59,7 @@ export default function SdmControls({ slug, lang, left, slot, view, onViewChange
   return (
     <div className={`absolute top-3 ${left} right-16 @[600px]:right-[18.5rem] flex flex-wrap items-start gap-2 text-xs font-sans z-10 transition-all duration-300 pointer-events-none [&>*]:pointer-events-auto`}>
       <div id="sdm-view-buttons" ref={row} onScroll={fits} role="group" aria-label={t('Map view', 'Vue de la carte')} className={`flex max-w-full rounded-lg overflow-x-auto shadow-sm border border-gray-200 ${more ? 'mask-r-from-[calc(100%-2.5rem)]' : ''}`}>
-        {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} {...tip(`v${v.k}`, v.tip)} className={seg(v.on)}>{v.label.replace(/(\d)-(\d)/g, '$1\u2011$2') /* non-breaking hyphen: on a phone the years wrap as one unit */}</button>)}
+        {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} disabled={v.off} {...tip(`v${v.k}`, v.tip)} className={`${seg(v.on)} ${v.off ? 'opacity-50 !cursor-not-allowed' : ''}`}>{v.node ?? v.label.replace(/(\d)-(\d)/g, '$1\u2011$2') /* non-breaking hyphen: on a phone the years wrap as one unit */}</button>)}
         {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 (SSP3-7.0) and sorts every place into zones', "Compare aujourd'hui et 2100 (SSP3-7.0) et classe chaque lieu en zones"))} className={seg(cats)}>
           {t('Zones, current to future', 'Zones, actuel à futur')} <span className="ml-1 text-xs uppercase opacity-70">{t('prototype', 'prototype')}</span>
         </button>}

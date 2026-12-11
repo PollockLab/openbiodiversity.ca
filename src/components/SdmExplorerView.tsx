@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Compass, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
 import { loadSdmSpecies } from '../data/sdmModels';
 import { SDMModel } from '../types';
+import type { ZoneSet } from '../data/sdmZones';
 import SdmMap, { parseAt, View } from './SdmMap';
 import SdmSidebar from './SdmSidebar';
 import { DEFAULT_OCC_BY, occByOf } from './SdmOccColour';
@@ -12,14 +13,14 @@ import type { SpeciesCountryStatuses } from '../data/sdmSpeciesMetadata';
 import { useLanguage } from '../lib/LanguageContext';
 
 const DEFAULT_SPECIES = 'rangifer-tarandus';
-// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|uncertainty>&ev=<none|high>&span=<2016-2020>&train=1&pts=<range|year|basis> (default role, use in model)&obs=1&conn=1&biv=1&at=<zoom/lat/lng>&lang=fr (conn: the future view's connectivity map; biv: the uncertainty view's suitability x agreement layer; the old view=connectivity opens Future with conn on); App.tsx routes on the part before "?"
+// Species, view, GBIF records, map position and language live in the hash as #sdm-explorer?sp=<id>&view=<categories|future|uncertainty|zones>&ev=<none|high>&span=<2016-2020>&train=1&pts=<range|year|basis> (default role, use in model)&obs=1&conn=1&biv=1&zfut=1&zthr=rec&at=<zoom/lat/lng>&lang=fr (conn: the future view's connectivity map; biv: the uncertainty view's suitability x agreement layer; zfut: the SDM zones view's future zones; zthr=rec: its records cut-off; the old view=connectivity opens Future with conn on); App.tsx routes on the part before "?"
 const hashParam = (key: string) => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get(key);
 const speciesFromHash = () => hashParam('sp') || DEFAULT_SPECIES;
 // No view, or an unknown one, is the default clipped current map, so links from before the view existed still work
 const viewFromHash = (): View => {
   const v = hashParam('view');
   if (v === 'connectivity' || (v === 'future' && hashParam('conn') === '1')) return 'connectivity';
-  return v === 'categories' || v === 'future' || v === 'uncertainty' ? v : 'suitability';
+  return v === 'categories' || v === 'future' || v === 'uncertainty' || v === 'zones' ? v : 'suitability';
 };
 // Years are clamped to the timeline; a reversed or unreadable span (including the retired span=model) is the default
 const spanFromHash = (): Span => {
@@ -43,6 +44,10 @@ export default function SdmExplorerView() {
   const [showOcc, setShowOcc] = useState(() => hashParam('train') === '1');
   const [occBy, setOccBy] = useState(() => occByOf(hashParam('pts')));
   const [biv, setBiv] = useState(() => hashParam('biv') === '1');
+  // The SDM zones view's Future zones box
+  const [zfut, setZfut] = useState(() => hashParam('zfut') === '1');
+  // The SDM zones view's cut-off: MaxSSS by default, the records cut-off with zthr=rec
+  const [zthr, setZthr] = useState<ZoneSet>(() => (hashParam('zthr') === 'rec' ? 'records' : 'maxsss'));
   // The Future view's Connectivity box, remembered across tab switches like the bivariate box
   const [conn, setConn] = useState(() => viewFromHash() === 'connectivity');
   const changeView = (v: View) => {
@@ -73,8 +78,8 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = view === 'suitability' ? '' : view === 'connectivity' ? '&view=future&conn=1' : `&view=${view}`;
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
-  }, [selectedSdmId, view, span, showOcc, occBy, showObs, biv, at, lang]);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${view === 'zones' && zfut ? '&zfut=1' : ''}${view === 'zones' && zthr === 'records' ? '&zthr=rec' : ''}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
+  }, [selectedSdmId, view, span, showOcc, occBy, showObs, biv, zfut, zthr, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
   useEffect(() => {
@@ -172,6 +177,10 @@ export default function SdmExplorerView() {
           isSidebarOpen={isSidebarOpen}
           biv={biv}
           onToggleBiv={() => setBiv(v => !v)}
+          zfut={zfut}
+          onToggleZfut={() => setZfut(v => !v)}
+          zthr={zthr}
+          onZthr={setZthr}
         />}
       </section>
 
