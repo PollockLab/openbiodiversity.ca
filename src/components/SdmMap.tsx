@@ -1027,29 +1027,33 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
 const presentAreas = (info: ZonesInfo, set: ZoneSet) => { const a = info.area[set]; return a ? Array.from({ length: 9 }, (_, c) => (c >= 1 && c <= 4 ? a[c] ?? 0 : 0)) : undefined; };
 // A class colour taken 40% toward black, for text that has to read on the light panel
 const deepen = ([r, g, b]: [number, number, number]) => `rgb(${Math.round(r * 0.6)},${Math.round(g * 0.6)},${Math.round(b * 0.6)})`;
-// The zones legend: one row per pair of zones, a bar split between them, and the pair's share of all zoned area on the map
+// The zones legend: one row per pair of zones, a bar split between them by area, and the share of the pair in the darker zone, the part with
+// records nearby (evidence); hovering a zone gives its own area
 function ZoneBars({ lang, areas, future, estimated }: { lang: string; areas?: number[]; future: boolean; estimated: boolean }) {
   const i = lang === 'EN' ? 0 : 1;
-  const total = areas ? areas.reduce((a, b) => a + b, 0) : 0;
   const zone = (code: number) => ZONES.find((z) => z.code === code)!;
+  const fmt = (p: number) => (p > 0 && p < 0.01 ? '<1' : Math.round(100 * p));
+  const km2 = (n: number) => `${Math.round(n).toLocaleString(i ? 'fr-CA' : 'en-CA')} km²`;
   return (
     <div className="mt-1 rounded-lg bg-[#f3f1ec] px-2 py-1.5 space-y-1.5" aria-busy={!areas}>
       {ZONE_GROUPS.filter((g) => future || !g.future).map((g) => {
         const light = zone(g.light), dark = zone(g.dark);
         const nl = areas?.[g.light] ?? 0, nd = areas?.[g.dark] ?? 0, n = nl + nd;
-        const pct = !areas || !total ? null : n / total;
+        const pct = !areas || !n ? null : nd / n;
         // Only the present zones' rows depend on the estimated split
         const approx = estimated && !g.future;
         return (
           <div key={g.label[0]}>
             <div className="flex items-baseline justify-between gap-2 text-xs font-semibold text-gray-800">
               <span>{g.label[i]}</span>
-              <span className="tabular-nums" title={approx ? (i ? 'Estimation : la part cachée par les zones futures est estimée à partir de cartes réduites' : 'Estimate: the part hidden by the future zones is estimated from reduced maps') : undefined}>{pct === null ? '…' : `${approx ? '≈' : ''}${pct > 0 && pct < 0.01 ? '<1' : Math.round(100 * pct)}%`}</span>
+              <span className="tabular-nums" style={pct !== null ? { color: deepen(dark.rgb) } : undefined}
+                title={(i ? `Part en « ${dark.label[1]} », avec des mentions à proximité (preuves)` : `Share that is ${dark.label[0]}, with records nearby (evidence)`) + (approx ? (i ? ' ; estimation : la part cachée par les zones futures est estimée à partir de cartes réduites' : '; estimate: the part hidden by the future zones is estimated from reduced maps') : '')}>
+                {!areas ? '…' : pct === null ? '–' : `${approx ? '≈' : ''}${fmt(pct)}%`}</span>
             </div>
             <div className={`mt-0.5 flex h-2.5 w-full overflow-hidden rounded-sm bg-gray-200 ${areas ? '' : 'animate-pulse'}`}>
               {areas && n > 0 && <>
-                <span style={{ width: `${(100 * nl) / n}%`, background: rgb(light.rgb) }} />
-                <span style={{ width: `${(100 * nd) / n}%`, background: rgb(dark.rgb) }} />
+                <span title={`${light.label[i]}: ${fmt(nl / n)}% (${km2(nl)})`} style={{ width: `${(100 * nl) / n}%`, background: rgb(light.rgb) }} />
+                <span title={`${dark.label[i]}: ${fmt(nd / n)}% (${km2(nd)})`} style={{ width: `${(100 * nd) / n}%`, background: rgb(dark.rgb) }} />
               </>}
             </div>
             <div className="mt-0.5 flex justify-between gap-2 text-[10px] leading-tight">
@@ -1059,6 +1063,7 @@ function ZoneBars({ lang, areas, future, estimated }: { lang: string; areas?: nu
           </div>
         );
       })}
+      <div className="text-[10px] leading-tight text-gray-500">{i ? '% : part de la zone en couleur foncée, avec des mentions à proximité' : '%: share of each zone in the darker colour, with records nearby'}</div>
     </div>
   );
 }
