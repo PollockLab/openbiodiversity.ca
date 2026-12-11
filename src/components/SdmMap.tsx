@@ -13,7 +13,7 @@ import { type YearLegendData, yearColorAtPosition } from '../data/sdmYearStretch
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
-import { continentLimits, setLimits } from './sdmLimits';
+import { continentLimits, FLAT_ZOOM, GLOBE_OUT, onContinent, setLimits } from './sdmLimits';
 import { fetchCells, evidenceCells, evidenceKey, classifyNew, zoneShares, spanSet, Span, LAST_YEAR } from '../data/sdmTemporal';
 
 const SRC = 'sdm-source';
@@ -173,7 +173,7 @@ const clampSeaFloor = async (url: string) => {
 };
 const withRelief = (style: ReturnType<typeof getGreyStyle>): maplibregl.StyleSpecification => ({
   ...style,
-  projection: { type: 'mercator' },
+  projection: GLOBE_OUT,
   sources: { ...style.sources, relief: DEM, terrain: { ...DEM, maxzoom: 7 } },
   // Haze toward the horizon in the frame's own grey, so the far edge of loaded terrain dissolves instead of ending in a seam
   sky: { 'sky-color': '#e8eae8', 'horizon-color': '#f4f5f3', 'fog-color': '#eef0ee', 'fog-ground-blend': 0.35, 'horizon-fog-blend': 0.6, 'sky-horizon-blend': 0.6, 'atmosphere-blend': 0 },
@@ -362,6 +362,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       canvasContextAttributes: { antialias: true },
     });
     mapRef.current = map;
+    // MapLibre's globe ignores the pan limits, so while the map is curved its centre is held on the continent here. Flight mode roams free
+    map.setTransformConstrain((c, z) => map.transform.defaultConstrain(z < FLAT_ZOOM && !flyingRef.current ? new maplibregl.LngLat(...onContinent(c.lng, c.lat, z, map.transform.width, map.transform.height)) : c, z));
     map.setPadding(sidebarPadding(sidebarRef.current, containerRef.current.clientWidth));
     map.on('load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells

@@ -9,6 +9,19 @@ import type maplibregl from 'maplibre-gl';
 const NORTH_AMERICA: [number, number, number, number] = [-188, 10, -48, 84];
 const mercY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
 const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
+// Zoomed out, the map is a globe, so the continent keeps its shape and a wide screen is not filled with the rest of the world.
+// It flattens by FLAT_ZOOM, where the tilted view's terrain starts
+export const FLAT_ZOOM = 4;
+export const GLOBE_OUT: maplibregl.ProjectionSpecification = { type: ['interpolate', ['linear'], ['zoom'], 2.5, 'vertical-perspective', FLAT_ZOOM, 'mercator'] };
+// The nearest globe centre that keeps a width x height view inside the continent's box, as the pan limits do on the flat map.
+// A view that shows more than the box is centred on it. Longitude is read on the side of the antimeridian nearest the continent
+export const onContinent = (lng: number, lat: number, zoom: number, width: number, height: number): [number, number] => {
+  const [w, s, e, n] = NORTH_AMERICA, lo = (w + e) / 2 - 180;
+  // Half of what the view shows of the globe, in degrees
+  const half = (px: number) => (Math.asin(Math.min(1, (px * Math.PI * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** zoom))) * 180) / Math.PI;
+  const clamp = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(Math.max(v, a), b));
+  return [clamp(((((lng - lo) % 360) + 360) % 360) + lo, w + half(width), e - half(width)), clamp(lat, s + half(height), n - half(height))];
+};
 export const continentLimits = (el: { clientWidth: number; clientHeight: number }) => {
   const [w, s, e, n] = NORTH_AMERICA, x0 = (w + 180) / 360, x1 = (e + 180) / 360, y0 = mercY(n), y1 = mercY(s);
   const width = Math.max(el.clientWidth, 1), height = Math.max(el.clientHeight, 1);
