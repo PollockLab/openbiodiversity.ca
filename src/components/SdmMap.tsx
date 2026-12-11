@@ -38,8 +38,15 @@ const BORDERS = 'admin-borders';
 const BORDER_LINE = 'admin-lines';
 const addBorders = (map: maplibregl.Map) => {
   map.addSource(BORDERS, { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a>' });
-  // National and subnational borders share one light style
-  map.addLayer({ id: BORDER_LINE, type: 'line', source: BORDERS, 'source-layer': 'boundary', filter: ['all', ['in', ['get', 'admin_level'], ['literal', [2, 4]]], ['!=', ['get', 'maritime'], 1]], layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#5b6170', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.5, 5, 0.9, 9, 1.6], 'line-opacity': 0.25 } });
+  // National borders: a quiet grey over a soft white halo, which is all but invisible on the pale basemap and lets the line read over the model's
+  // darker colours. Province and state lines: a light grey, about 3/4 as thick, that shows against the model's colours
+  const national = ['==', ['get', 'admin_level'], 2] as maplibregl.ExpressionSpecification;
+  const filter: maplibregl.FilterSpecification = ['all', ['in', ['get', 'admin_level'], ['literal', [2, 4]]], ['!=', ['get', 'maritime'], 1]];
+  const layout: maplibregl.LineLayerSpecification['layout'] = { 'line-join': 'round', 'line-cap': 'round' };
+  // Blur as wide as the halo, so it fades from the line out to fully transparent with no edge
+  const haloWidth: maplibregl.ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 2, ['case', national, 3.4, 2.8], 5, ['case', national, 4.4, 3.6], 9, ['case', national, 5.8, 4.8]];
+  map.addLayer({ id: `${BORDER_LINE}-halo`, type: 'line', source: BORDERS, 'source-layer': 'boundary', filter: ['all', national, ['!=', ['get', 'maritime'], 1]], layout, paint: { 'line-color': '#ffffff', 'line-width': haloWidth, 'line-opacity': 0.55, 'line-blur': haloWidth } });
+  map.addLayer({ id: BORDER_LINE, type: 'line', source: BORDERS, 'source-layer': 'boundary', filter, layout, paint: { 'line-color': ['case', national, '#5b6170', '#d0d3d8'], 'line-width': ['interpolate', ['linear'], ['zoom'], 2, ['case', national, 0.8, 0.6], 5, ['case', national, 1.3, 1], 9, ['case', national, 2.2, 1.6]], 'line-opacity': ['case', national, 0.3, 0.85] } });
 };
 const TERRAIN = { source: 'terrain', exaggeration: 1.6 };
 // Steeper tilt only once zoomed in, so a continental view keeps its land in frame
