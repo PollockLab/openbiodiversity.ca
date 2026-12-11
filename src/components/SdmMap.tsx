@@ -13,7 +13,7 @@ import { type YearLegendData, yearColorAtPosition } from '../data/sdmYearStretch
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
-import { setLimits } from './sdmLimits';
+import { continentLimits, setLimits } from './sdmLimits';
 import { fetchCells, evidenceCells, evidenceKey, classifyNew, zoneShares, spanSet, Span, LAST_YEAR } from '../data/sdmTemporal';
 
 const SRC = 'sdm-source';
@@ -240,25 +240,6 @@ export const parseAt = (at: string | null) => {
 // Shared COG coverage reaches 6 degrees north; include Mexico in both raster tiles and range fitting.
 const DATA_BOUNDS: Box = [-180, 6, -52.6, 83.2];
 const FULL_VIEW = { center: [-96, 58] as [number, number], zoom: 2.6 };
-// The furthest out the map goes is all of Canada, the US and Mexico in view (the Aleutians past the antimeridian to Newfoundland,
-// northern Ellesmere to southern Mexico, Hawaii included),
-// worked out for the map's size so a phone still sees the whole continent. Panning stops 15% past the continent, or at the
-// edges of that furthest view on a screen whose shape leaves room around it
-const NORTH_AMERICA: Box = [-188, 10, -48, 84];
-const mercY = (lat: number) => (1 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / Math.PI) / 2;
-const mercLat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI;
-const continentLimits = (el: HTMLElement) => {
-  const [w, s, e, n] = NORTH_AMERICA, x0 = (w + 180) / 360, x1 = (e + 180) / 360, y0 = mercY(n), y1 = mercY(s);
-  const width = Math.max(el.clientWidth, 1), height = Math.max(el.clientHeight, 1);
-  const zoom = Math.max(0, Math.log2(Math.min(width / (512 * (x1 - x0)), height / (512 * (y1 - y0)))));
-  // Half the furthest view, in world fractions, a hair wide so rounding never pushes the zoom back in
-  const vx = (width / (512 * 2 ** zoom)) * 0.501, vy = (height / (512 * 2 ** zoom)) * 0.501;
-  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hx = Math.max(((x1 - x0) / 2) * 1.15, vx), hy = Math.max(((y1 - y0) / 2) * 1.15, vy);
-  // Mercator ends just past 85°N, so a tall screen's extra room goes south of the continent instead
-  const top = Math.max(cy - hy, 0.001), bottom = Math.min(top + 2 * hy, 0.999);
-  const bounds: Box = [(cx - hx) * 360 - 180, mercLat(bottom), (cx + hx) * 360 - 180, mercLat(top)];
-  return { zoom, bounds };
-};
 type OccWorkerResult = { points: Blob; yearLegend: YearLegendData | null };
 // Box around the range, widened by half its size on each side so a shift by 2100 stays in view, and clamped to the rasters
 const rangeBounds = (fc: GeoJSON.FeatureCollection): Box | null => {
