@@ -14,7 +14,7 @@ import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, u
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
 import { UNSUITABLE_LABEL, ZONES, ZONE_GROUPS, ZONE_SETS, ZoneAreas, zoneAreas, ZoneSet, ZonesInfo, setFor, zoneCogUrl, zoneLabel, zoneTileUrl, zonesInfo } from '../data/sdmZones';
-import { continentLimits, FLAT_ZOOM, GLOBE_OUT, onContinent, setLimits } from './sdmLimits';
+import { FLAT_ZOOM, GLOBE_OUT, MIN_ZOOM, globeMinZoom } from './sdmLimits';
 import { fetchCells, evidenceCells, evidenceKey, classifyNew, zoneShares, spanSet, Span, LAST_YEAR } from '../data/sdmTemporal';
 
 const SRC = 'sdm-source';
@@ -236,10 +236,11 @@ const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: 
 type Box = [number, number, number, number];
 // A map position in the link, as zoom/lat/lng
 export const parseAt = (at: string | null) => {
-  const m = /^(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(at ?? '');
+  const m = /^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(at ?? '');
   if (!m) return null;
   const [zoom, lat, lng] = m.slice(1).map(Number);
-  return zoom <= 22 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { center: [lng, lat] as [number, number], zoom } : null;
+  // A whole-globe view on a phone sits below zoom 0
+  return zoom >= MIN_ZOOM && zoom <= 22 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { center: [lng, lat] as [number, number], zoom } : null;
 };
 // Shared COG coverage reaches 6 degrees north; include Mexico in both raster tiles and range fitting.
 const DATA_BOUNDS: Box = [-180, 6, -52.6, 83.2];
@@ -388,15 +389,17 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       container: containerRef.current,
       style: CLASSIC ? { ...getGreyStyle(isRetina), projection: { type: 'mercator' } } : withRelief(getGreyStyle(isRetina)),
       ...(parseAt(atRef.current) ?? FULL_VIEW),
-      minZoom: continentLimits(containerRef.current).zoom,
-      maxBounds: continentLimits(containerRef.current).bounds,
+      minZoom: MIN_ZOOM,
       attributionControl: false,
       // Smooths the edges of the flight mode's buildings and plane, which otherwise crawl and shimmer as the camera moves
       canvasContextAttributes: { antialias: true },
     });
     mapRef.current = map;
-    // MapLibre's globe ignores the pan limits, so while the map is curved its centre is held on the continent here. Flight mode roams free
-    map.setTransformConstrain((c, z) => map.transform.defaultConstrain(z < FLAT_ZOOM && !flyingRef.current ? new maplibregl.LngLat(...onContinent(c.lng, c.lat, z, map.transform.width, map.transform.height)) : c, z));
+    // The globe turns freely; zooming out stops once all of it is in view, in the part of the map the sidebar leaves free. Flight mode is not held
+    map.setTransformConstrain((c, z) => {
+      const t = map.transform, p = t.padding;
+      return t.defaultConstrain(c, flyingRef.current ? z : Math.max(z, globeMinZoom(t.width - p.left - p.right, t.height - p.top - p.bottom, c.lat)));
+    });
     map.setPadding(sidebarPadding(sidebarRef.current, containerRef.current.clientWidth));
     map.on('load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells
@@ -525,7 +528,6 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     if (!el) return;
     const ro = new ResizeObserver(() => {
       mapRef.current?.resize();
-      if (mapRef.current && !flyingRef.current) { const { zoom, bounds } = continentLimits(el); setLimits(mapRef.current, maplibregl.LngLatBounds.convert(bounds), zoom); }
       mapRef.current?.setPadding(sidebarPadding(sidebarRef.current, el.clientWidth));
     });
     ro.observe(el);
