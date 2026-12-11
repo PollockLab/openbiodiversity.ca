@@ -775,14 +775,6 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
           <Cessna className="w-5 h-5 text-sage-700 rotate-45" />
         </div>
       )}
-      {flying && (
-        <div className="absolute z-30 top-3 left-1/2 -translate-x-1/2 flex items-center gap-2 rounded-full bg-white/95 shadow-md border border-gray-200 pl-3 pr-1 py-1 text-xs font-sans text-gray-700 whitespace-nowrap">
-          <span>{lang === 'EN' ? 'Arrow keys or WASD to fly, or drag on the map · Esc to exit' : 'Flèches ou WASD pour piloter, ou glissez sur la carte · Échap pour quitter'}</span>
-          <button type="button" onClick={() => stopFlight.current?.()} className="rounded-full bg-sage-700 hover:bg-sage-800 text-white px-2.5 py-1 cursor-pointer">
-            {lang === 'EN' ? 'Exit flight' : 'Quitter le vol'}
-          </button>
-        </div>
-      )}
       <SdmControls zonesOk={zonesOk} slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} occErr={occErr} showObs={showObs} span={span} onSpanChange={onSpanChange} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} />{flying && checkbox(() => setShowBuildings(!showBuildings), showBuildings, lang === 'EN' ? '3D buildings' : 'Bâtiments 3D', { title: lang === 'EN' ? 'Buildings from OpenStreetMap, raised around the plane while flying (heights doubled to read beside the toy-sized plane)' : "Bâtiments d'OpenStreetMap, dressés autour de l'avion en vol (hauteurs doublées pour être lisibles à côté de l'avion miniature)" })}{(view === 'future' || view === 'connectivity') && checkbox(() => onViewChange(view === 'connectivity' ? 'future' : 'connectivity'), view === 'connectivity', lang === 'EN' ? 'Connectivity' : 'Connectivité', { title: lang === 'EN' ? 'Limit the future map to places the species could reach through the landscape, allowing for barriers such as cities, roads, lakes and poor habitat' : "Limiter la carte future aux lieux que l'espèce pourrait atteindre à travers le paysage, compte tenu d'obstacles comme les villes, les routes, les lacs et les habitats défavorables" })}{view === 'zones' && zinfo && <div role="group" aria-label={lang === 'EN' ? 'Zone cut-off' : 'Seuil des zones'} className="flex items-center gap-1.5">
         <span>{lang === 'EN' ? 'Cut-off' : 'Seuil'}</span>
         <div className="flex rounded-md border border-gray-200 overflow-hidden">
@@ -817,7 +809,9 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         <div ref={compassRef} className="sdm-compass" />
       </div>
       {/* z-20 and after the zoom buttons in the DOM: the column must stay readable over them. Right column on desktop, bottom sheet on a phone (sections collapsed there) */}
-      <div className="absolute z-20 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2.5 text-xs font-sans text-gray-700 shadow-lg border border-gray-200 overflow-y-auto overflow-x-hidden inset-x-3 bottom-16 max-h-[60%] @[600px]:inset-x-auto @[600px]:bottom-auto @[600px]:top-3 @[600px]:right-3 @[600px]:w-56 @[600px]:max-h-[calc(100%-1.5rem)]">
+      {/* The flight help sits under it, small and see-through */}
+      <div className="absolute z-20 flex flex-col gap-1.5 inset-x-3 bottom-16 max-h-[60%] @[600px]:inset-x-auto @[600px]:bottom-auto @[600px]:top-3 @[600px]:right-3 @[600px]:w-56 @[600px]:max-h-[calc(100%-1.5rem)]">
+      <div className="min-h-0 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2.5 text-xs font-sans text-gray-700 shadow-lg border border-gray-200 overflow-y-auto overflow-x-hidden">
         <details open={!!open?.layers}>
           <summary className="py-1 text-xs uppercase tracking-wide text-gray-500 font-semibold cursor-pointer">{lang === 'EN' ? 'Layers' : 'Calques'}</summary>
           <div ref={setSlot} className="mt-1" />
@@ -1002,6 +996,15 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         )}
         </>)}
         </details>
+      </div>
+      {flying && (
+        <div className="shrink-0 flex items-center gap-2 rounded-lg bg-white/60 backdrop-blur-sm border border-white/40 pl-2 pr-1 py-1 text-[10px] leading-tight font-sans text-gray-700">
+          <span className="flex-1">{lang === 'EN' ? 'Arrows or WASD to fly, or drag the map · Esc to exit' : 'Flèches ou WASD pour piloter, ou glissez la carte · Échap pour quitter'}</span>
+          <button type="button" onClick={() => stopFlight.current?.()} className="shrink-0 rounded-md bg-sage-700/90 hover:bg-sage-800 text-white px-2 py-1.5 text-[11px] cursor-pointer">
+            {lang === 'EN' ? 'Exit' : 'Quitter'}
+          </button>
+        </div>
+      )}
       </div>
       {slug && view === 'zones' && zonesOk === false && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

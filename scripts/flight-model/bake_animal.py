@@ -54,6 +54,7 @@ def sample(times, vals, t, path):
         q = a * (1 - f) + b * f; return q / np.linalg.norm(q)
     return a * (1 - f) + b * f
 def channels(name):
+    if not g.get('animations'): return []  # a model with no animation at all (the armadillo) bakes as one still pose, whatever the clip is called
     anim = next(a for a in g['animations'] if a['name'] == name)
     return [(c['target']['node'], c['target']['path'], acc(anim['samplers'][c['sampler']]['input']).ravel(), acc(anim['samplers'][c['sampler']]['output'])) for c in anim['channels'] if c['target']['path'] != 'weights']  # morph weights (blinks) are dropped
 def worlds(chans, t):

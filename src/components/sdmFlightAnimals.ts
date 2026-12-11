@@ -141,6 +141,17 @@ const SANDMOUSE: Kind = {
   behaviours: [[3, [['SandMouseALL_Walk', 3, 6]]], [1, [['SandMouseALL_Run', 1.5, 3]]], [2, [['SandMouseALL_Idle', 5, 10]]], [1, [['SandMouseALL_Idle2', 7.3, 7.3]]],
     [1, [['SandMouseALL_Idle3', 6.3, 6.3]]], [1, [['SandMouseALL_DigIn'], ['hold', 1, 3], ['SandMouseALL_DigOut']]]],
 };
+const NY = (name: string, url: string) => SK(name, url, 'Nyilonelycompany', 'CC BY-NC 4.0');
+// These three have no walk (the deer only eats; the mink and the armadillo are still), so they stay where they are and turn now and then
+const DEER: Kind = { file: 'deer', length: 1100, credit: NY('Deer', 'deer-non-commercial-211dee27721d4a92874a171b1e7869e0'), behaviours: [[1, [['AnimalArmature|AnimalArmature|Eating', 6, 12]]]] };
+const MINK: Kind = { file: 'mink', length: 800, credit: NY('Mink', 'mink-lowpoly-18b390f0dcc943288cc0971e5328159f'), behaviours: [[1, [['Play', 5, 10]]]] };
+const ARMADILLO: Kind = { file: 'armadillo', length: 900, credit: NY('Armadillo', 'armadillonon-commercial-5c80d7841d924059b8802f5c91af33ae'), behaviours: [[1, [['still', 5, 10]]]] };
+// Now and then an animal turns out to be a yeti running past, about 2.5 m tall on the animals' scale. Its credit shows only while one is out.
+// In development, ?yeti in the address makes every animal one
+const YETI: Kind = {
+  file: 'yeti', length: 1050, credit: SK('Yeti', 'yeti-8ad8a68750904be696ebc2fad26915c9', 'toro ardido modelos 3d', 'CC BY 4.0'), behaviours: [[1, [['yeti_run.anm', 30, 60]]]],
+};
+const YETI_ODDS = import.meta.env.DEV && new URLSearchParams(location.search).has('yeti') ? 1 : 1 / 1000;
 // Generic stand-ins cover look-alikes (any small mouse, any vole); a model of one particular animal covers only that species
 const FROGS = ['lithobates-areolatus', 'lithobates-berlandieri', 'lithobates-blairi', 'lithobates-capito', 'lithobates-chiricahuensis', 'lithobates-kauffeldi', 'lithobates-palustris',
   'lithobates-pipiens', 'lithobates-sphenocephalus', 'lithobates-sylvaticus', 'lithobates-tarahumarae', 'lithobates-yavapaiensis', 'rana-aurora', 'rana-boylii', 'rana-cascadae', 'rana-draytonii',
@@ -194,7 +205,7 @@ const HERDS: Record<string, Kind | Kind[]> = {
   'ursus-arctos': BEAR, 'ursus-americanus': BLACKBEAR, 'canis-lupus': WOLF, 'alligator-mississippiensis': GATOR, 'crocodylus-acutus': CROC, 'alces-alces': MOOSE,
   'bison-bison': BISON, 'ovis-canadensis': BIGHORN, 'ursus-maritimus': [POLAR, POLARCUB], 'procyon-lotor': RACCOON, 'lynx-canadensis': LYNX,
   'meleagris-gallopavo': TURKEY, 'turdus-migratorius': ROBIN, 'phoenicopterus-ruber': FLAMINGO, 
-  'anas-platyrhynchos': DUCK,
+  'anas-platyrhynchos': DUCK, 'odocoileus-virginianus': DEER, 'neogale-vison': MINK, 'dasypus-mexicanus': ARMADILLO,
   // the model's own species and its near-identical relatives in the same genus
   ...many(SKUNK, ['mephitis-mephitis', 'mephitis-macroura']), ...many(FOX, ['vulpes-velox', 'vulpes-macrotis']), ...many(TORTOISE, ['gopherus-agassizii', 'gopherus-morafkai', 'gopherus-polyphemus']),
   ...many(PIGEON, ['patagioenas-fasciata', 'patagioenas-flavirostris', 'patagioenas-leucocephala']), ...many(GULL, GULLS), ...many(CHIPMUNK, CHIPMUNKS),
@@ -285,12 +296,18 @@ type Pilot = { lng: number; lat: number; heading: number };
 export const startHerd = (map: maplibregl.Map, slug: string, cog: string) => {
   const herds: ReturnType<typeof startKind>[] = [];
   const alive = () => herds.reduce((n, h) => n + h.count(), 0);
-  [HERDS[slug]].flat().forEach((kind, i) => herds.push(startKind(map, slug, cog, kind, i ? `-${i}` : '', alive)));
+  const yeti = startKind(map, slug, cog, YETI, '-yeti', alive, { rare: true });
+  const swap = (lng: number, lat: number) => Math.random() < YETI_ODDS && yeti.place(lng, lat);
+  [HERDS[slug]].flat().forEach((kind, i) => herds.push(startKind(map, slug, cog, kind, i ? `-${i}` : '', alive, { swap })));
+  herds.push(yeti);
   return { tick: (dt: number, pilot: Pilot) => herds.forEach((h) => h.tick(dt, pilot)), stop: () => herds.forEach((h) => h.stop()), count: alive };
 };
 
-// Adds a herd's layer and credit under the plane; tick moves it each frame, stop takes it away
-const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, id: string, alive: () => number) => {
+// Adds a herd's layer and credit under the plane; tick moves it each frame, stop takes it away.
+// swap: offered each new animal's place first, and takes it (the yeti) when it returns true. rare: the herd never spawns by itself,
+// only through place, and its credit is added with its first animal
+const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, id: string, alive: () => number,
+  { swap, rare }: { swap?: (lng: number, lat: number) => boolean; rare?: boolean } = {}) => {
   const animals: Animal[] = [];
   let model: Model | null = null, cut = Infinity, spawning = false, stopped = false, wait = 0;
   thresholdOf(slug).then((t) => { cut = Math.max(t, 50); });
@@ -338,13 +355,22 @@ const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, i
     if (stopped || !model) return;
     const i = pts.findIndex(([lng, lat], i) => suitable(values[i]) && !animals.some((a) => metres(a, lng, lat) < SPACING));
     if (i < 0 || alive() >= MAX) return;
-    const n = model.joints * 12;
-    const a: Animal = { lng: pts[i][0], lat: pts[i][1], heading: Math.random() * 360, check: Math.random() * CHECK, turning: false,
+    wait = GAP[0] + Math.random() * (GAP[1] - GAP[0]);
+    if (!swap?.(...pts[i])) add(...pts[i]);
+  };
+  const add = (lng: number, lat: number) => {
+    const n = model!.joints * 12;
+    const a: Animal = { lng, lat, heading: Math.random() * 360, check: Math.random() * CHECK, turning: false,
       behaviour: pick(), step: 0, t: 0, until: 0, clip: null, hold: false, pose: new Float32Array(n), from: new Float32Array(n), fade: 0 };
     begin(a, 0, true);
     animals.push(a);
-    wait = GAP[0] + Math.random() * (GAP[1] - GAP[0]);
     map.triggerRepaint();
+  };
+  const place = (lng: number, lat: number) => {
+    if (stopped || !model || animals.length >= MAX) return false;
+    if (!map.getSource(credit)) showCredit();
+    add(lng, lat);
+    return true;
   };
   // Every so often a moving animal looks at the cell ahead and turns back if the model rates it unsuitable, so it stays in its habitat
   const look = async (a: Animal) => {
@@ -371,7 +397,7 @@ const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, i
       if (d > DROP || (d > NEAR && off > OUT)) animals.splice(i, 1);
     }
     wait -= dt;
-    if (!spawning && wait <= 0 && alive() < MAX && cut !== Infinity && model) spawn(pilot);
+    if (!rare && !spawning && wait <= 0 && alive() < MAX && cut !== Infinity && model) spawn(pilot);
   };
 
   // Linear blend skinning into each animal's own vertex buffers
@@ -494,8 +520,11 @@ const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, i
   map.addLayer(layer);
   // The model's credit joins the map's attribution while flying (only sources in use are credited)
   const credit = `flight-animal-credit${id}`;
-  map.addSource(credit, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: kind.credit });
-  map.addLayer({ id: credit, type: 'circle', source: credit });
+  const showCredit = () => {
+    map.addSource(credit, { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: kind.credit });
+    map.addLayer({ id: credit, type: 'circle', source: credit });
+  };
+  if (!rare) showCredit();
 
   const stop = () => {
     stopped = true;
@@ -504,7 +533,7 @@ const startKind = (map: maplibregl.Map, slug: string, cog: string, kind: Kind, i
     if (map.getLayer(credit)) map.removeLayer(credit);
     if (map.getSource(credit)) map.removeSource(credit);
   };
-  return { tick, stop, count: () => animals.length };
+  return { tick, stop, place, count: () => animals.length };
 };
 
 const metres = (a: { lng: number; lat: number }, lng: number, lat: number) =>
