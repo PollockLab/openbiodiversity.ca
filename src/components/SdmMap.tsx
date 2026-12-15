@@ -1046,7 +1046,7 @@ function ZoneBars({ lang, areas, future, estimated }: { lang: string; areas?: nu
           <span className="text-gray-500">{i ? 'Sans mentions' : 'No records'}</span>
           <span className="font-semibold text-gray-700">{i ? 'Mentions' : 'Records'}</span>
         </div>
-        <div className="mt-0.5 text-[10px] leading-tight text-gray-500">{i ? '% : part de la zone en couleur foncée, avec des mentions à proximité' : '%: share of each zone in the darker colour, with records nearby'}</div>
+        <div className="mt-0.5 text-[10px] leading-tight text-gray-500">{i ? 'Pourcentage de la zone avec des mentions à proximité, indiqué en foncé' : 'Percentage of zone with records nearby indicated in dark'}</div>
       </div>
       {ZONE_GROUPS.filter((g) => future || !g.future).map((g) => {
         const light = zone(g.light), dark = zone(g.dark);
