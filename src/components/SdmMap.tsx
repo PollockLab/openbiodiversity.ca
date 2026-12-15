@@ -3,25 +3,31 @@ import maplibregl from 'maplibre-gl';
 import { Maximize2, Minimize2, Plus, Minus, House, Mountain } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
-import { SUIT_RAMP, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
+import { SUIT_RAMP, rangeOf, SdmPeriod, sdmCogUrl, sdmTileUrl, sdmPointUrl, sdmRangeUrl, sdmOccurrenceUrl } from '../data/sdmSource';
+import { AGREEMENT_COLOURS, AGREEMENT_MODELS, BIVARIATE_AGREEMENT, BIVARIATE_CLEAR, BIVARIATE_COLOURS, BIVARIATE_SUITABILITY, agreementLabel, bivariateLabel, rgb } from '../data/sdmUncertainty';
 import { useLanguage } from '../lib/LanguageContext';
-import { CATEGORIES, Category, categoryAt, hex, registerCategoryProtocol, thresholdOf, USES, shownKey, zonesOf, zonesTileUrl } from '../data/sdmCategories';
-import SdmControls, { CAT_TIPS } from './SdmControls';
+import { CATEGORIES, Category, categoryAt, hex, ownThreshold, registerCategoryProtocol, SUITABLE, USES, shownKey, valuesAt, zonesOf, zonesTileUrl } from '../data/sdmCategories';
+import SdmControls, { CAT_TIPS, checkbox } from './SdmControls';
+import { OCC_BY, OCC_IN, OCC_OUT, OCC_RANGE_IN, OCC_RANGE_OUT, OccBy, OccBySelect, occColour, occPaint } from './SdmOccColour';
+import { type YearLegendData, yearColorAtPosition } from '../data/sdmYearStretch';
 import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, useExpertRanges } from './SdmExpertRanges';
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
+import { UNSUITABLE_LABEL, ZONES, ZONE_GROUPS, ZONE_SETS, ZoneAreas, zoneAreas, ZoneSet, ZonesInfo, setFor, zoneCogUrl, zoneLabel, zoneTileUrl, zonesInfo } from '../data/sdmZones';
+import { FLAT_ZOOM, GLOBE_OUT, MIN_ZOOM, globeMinZoom } from './sdmLimits';
 import { fetchCells, evidenceCells, evidenceKey, classifyNew, zoneShares, spanSet, Span, LAST_YEAR } from '../data/sdmTemporal';
 
 const SRC = 'sdm-source';
 const LAYER = 'sdm-layer';
+// The SDM zones view's future zones, drawn over the present ones (LAYER) when its box is ticked
+const ZFUT_SRC = 'sdm-zones-future-source';
+const ZFUT = 'sdm-zones-future';
 // The models are fit with a ~500 km buffer south of the US border; only Canada and the US are shown. Fill matches the basemap land; a sea-colored coastal band hides raster pixels past the Natural Earth coast.
 const MASK = 'outside-ca-us-mask';
 const RANGE = 'iucn-range';
 const OCC = 'gbif-occurrences';
 const OBS = 'gbif-by-year';
 const NEW = 'new-records';
-const OCC_IN = '#ffffff';
-const OCC_OUT = '#991b1b';
 const CAT_LABELS: Record<Category, [string, string]> = {
   confirmed: ['Stronghold', 'Bastion'], 'in-range': ['Blind spot', 'Angle mort'], 'range-gap': ['Horizon, recorded', 'Horizon, avec mentions'], frontier: ['Horizon', 'Horizon'], 'climate-risk': ['Losing ground', 'En recul'], 'newly-suitable': ['Arrival zone', "Terre d'accueil"], 'climate-risk-recorded': ['Losing ground, recorded', 'En recul, avec mentions'], 'newly-suitable-recorded': ['Arrival zone, recorded', "Terre d'accueil, avec mentions"],
 };
@@ -31,6 +37,21 @@ const UNSUITABLE = '#b9b0a0';
 const LOOK = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('look');
 const CLASSIC = LOOK === 'classic';
 const RELIEF_OVER = 'relief-over';
+// The CARTO basemap's borders are baked into its raster and disappear under the model, so national and state/province/territory lines are redrawn from vector tiles above it (OpenFreeMap, OpenMapTiles schema; maritime lines left out)
+const BORDERS = 'admin-borders';
+const BORDER_LINE = 'admin-lines';
+const addBorders = (map: maplibregl.Map) => {
+  map.addSource(BORDERS, { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a>' });
+  // National borders: a quiet grey over a soft white halo, which is all but invisible on the pale basemap and lets the line read over the model's
+  // darker colours. Province and state lines: a light grey, about 3/4 as thick, that shows against the model's colours
+  const national = ['==', ['get', 'admin_level'], 2] as maplibregl.ExpressionSpecification;
+  const filter: maplibregl.FilterSpecification = ['all', ['in', ['get', 'admin_level'], ['literal', [2, 4]]], ['!=', ['get', 'maritime'], 1]];
+  const layout: maplibregl.LineLayerSpecification['layout'] = { 'line-join': 'round', 'line-cap': 'round' };
+  // Blur as wide as the halo, so it fades from the line out to fully transparent with no edge
+  const haloWidth: maplibregl.ExpressionSpecification = ['interpolate', ['linear'], ['zoom'], 2, ['case', national, 3.4, 2.8], 5, ['case', national, 4.4, 3.6], 9, ['case', national, 5.8, 4.8]];
+  map.addLayer({ id: `${BORDER_LINE}-halo`, type: 'line', source: BORDERS, 'source-layer': 'boundary', filter: ['all', national, ['!=', ['get', 'maritime'], 1]], layout, paint: { 'line-color': '#ffffff', 'line-width': haloWidth, 'line-opacity': 0.55, 'line-blur': haloWidth } });
+  map.addLayer({ id: BORDER_LINE, type: 'line', source: BORDERS, 'source-layer': 'boundary', filter, layout, paint: { 'line-color': ['case', national, '#5b6170', '#d0d3d8'], 'line-width': ['interpolate', ['linear'], ['zoom'], 2, ['case', national, 0.8, 0.6], 5, ['case', national, 1.3, 1], 9, ['case', national, 2.2, 1.6]], 'line-opacity': ['case', national, 0.3, 0.85] } });
+};
 const TERRAIN = { source: 'terrain', exaggeration: 1.6 };
 // Steeper tilt only once zoomed in, so a continental view keeps its land in frame
 // MapLibre renders worse when hillshade and terrain share one source, so each gets its own copy.
@@ -80,6 +101,52 @@ const tidyTerrainEdges = (map: maplibregl.Map) => {
   }
 };
 const pitchFor = (z: number) => Math.min(60, 25 + 6 * z);
+// Flight mode flies low, so it gets its own finer elevation mesh (z11, ~50 m cells) rather than the z7 one the tilted map uses
+const FLIGHT_DEM = 'flight-terrain';
+// Cities in flight mode: OpenFreeMap's building footprints raised as plain grey blocks.
+// The plane is a toy many times life size seen from kilometres away, so heights are stretched to read beside it.
+// Buildings only come in z13+ tiles, and under the steep chase camera MapLibre picks ~z11 tiles near the plane, so the buildings get their own copy of
+// the source that asks for tiles 3.5 zooms deeper and none below z13: the city from under the camera to just past the plane loads (~35 tiles), the
+// distance stays bare. 4.5 reached the horizon but loaded ~135 tiles and more than doubled the draw time
+const FLIGHT_BUILDINGS = 'flight-buildings';
+const BUILDING_SOURCE: maplibregl.VectorSourceSpecification = { type: 'vector', url: 'https://tiles.openfreemap.org/planet', minzoom: 13 };
+type TileZoom = (...a: number[]) => number;
+const addBuildings = (map: maplibregl.Map) => {
+  if (map.getLayer(FLIGHT_BUILDINGS)) return;
+  map.addSource(FLIGHT_BUILDINGS, BUILDING_SOURCE);
+  map.setSourceTileLodParams(9.314, 3, FLIGHT_BUILDINGS); // MapLibre's defaults, to get its tile zoom function onto the source
+  const source = map.getSource(FLIGHT_BUILDINGS) as unknown as { calculateTileZoom: TileZoom };
+  const tileZoom = source.calculateTileZoom;
+  source.calculateTileZoom = (...a) => tileZoom(...a) + 3.5;
+  map.addLayer(buildingsLayer);
+  // A copy, with MapLibre's defaults spelled out: getLight hands back the live object, and properties left out of setLight are not reset
+  savedLight = { anchor: 'viewport', position: [1.15, 210, 30], color: '#ffffff', intensity: 0.5, ...map.getLight() };
+  map.setLight(BUILDING_LIGHT);
+};
+const removeBuildings = (map: maplibregl.Map) => {
+  if (map.getLayer(FLIGHT_BUILDINGS)) map.removeLayer(FLIGHT_BUILDINGS);
+  if (map.getSource(FLIGHT_BUILDINGS)) map.removeSource(FLIGHT_BUILDINGS);
+  if (savedLight) map.setLight(savedLight);
+  savedLight = null;
+};
+// The default light is fixed to the screen, so a building's shading changed every time the plane turned. This one is fixed to the map:
+// a low afternoon sun from the south-west, so those walls are bright and the north and east sides fall into shade
+const BUILDING_LIGHT: maplibregl.LightSpecification = { anchor: 'map', position: [1.15, 215, 55], color: '#fffaf3', intensity: 0.5 };
+let savedLight: maplibregl.LightSpecification | null = null;
+const BUILDING_STRETCH = 2;
+const buildingsLayer: maplibregl.FillExtrusionLayerSpecification = {
+  id: FLIGHT_BUILDINGS, type: 'fill-extrusion', source: FLIGHT_BUILDINGS, 'source-layer': 'building',
+  filter: ['!=', ['get', 'hide_3d'], true],
+  paint: {
+    // Houses and low blocks in warm stone, towers in cooler grey
+    'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 8], 0, '#e2dfd9', 15, '#dcdad6', 45, '#cbced2', 120, '#b6bcc3'],
+    'fill-extrusion-height': ['*', ['coalesce', ['get', 'render_height'], 8], BUILDING_STRETCH],
+    'fill-extrusion-base': ['*', ['coalesce', ['get', 'render_min_height'], 0], BUILDING_STRETCH],
+    // Fully opaque: see-through extrusions show the buildings behind them through the walls, which flickers as the camera moves
+    'fill-extrusion-opacity': 1,
+    'fill-extrusion-vertical-gradient': true,
+  },
+};
 // Terrarium carries the sea floor; in 3D the coast then drops into a cliff and the model's edge pixels smear down it. Clamp below sea level to 0
 // Processed tiles by URL, shared by both DEM sources and the prefetch, so ground scrolled into view is already decoded instead of a 100-250 ms S3 trip away
 const landTiles = new Map<string, Promise<ArrayBuffer>>();
@@ -110,7 +177,7 @@ const clampSeaFloor = async (url: string) => {
 };
 const withRelief = (style: ReturnType<typeof getGreyStyle>): maplibregl.StyleSpecification => ({
   ...style,
-  projection: { type: 'mercator' },
+  projection: GLOBE_OUT,
   sources: { ...style.sources, relief: DEM, terrain: { ...DEM, maxzoom: 7 } },
   // Haze toward the horizon in the frame's own grey, so the far edge of loaded terrain dissolves instead of ending in a seam
   sky: { 'sky-color': '#e8eae8', 'horizon-color': '#f4f5f3', 'fog-color': '#eef0ee', 'fog-ground-blend': 0.35, 'horizon-fog-blend': 0.6, 'sky-horizon-blend': 0.6, 'atmosphere-blend': 0 },
@@ -120,7 +187,7 @@ const withRelief = (style: ReturnType<typeof getGreyStyle>): maplibregl.StyleSpe
 // Records outside the range are a branch of Frontier (Horizon), so it is listed under it, indented
 // Grouped by family, the shade without records nearby first
 const LEGEND_ROWS: Category[][] = [['in-range', 'confirmed'], ['frontier', 'range-gap'], ['climate-risk', 'climate-risk-recorded'], ['newly-suitable', 'newly-suitable-recorded']];
-const RANGE_LINE = '#747c7b';
+const RANGE_LINE = '#555c5b'; // darker than the first #747c7b so the outline reads over the suitability colours
 // Dots take the colour of the zone they fall in
 const ZONE_COLOR = ['match', ['get', 'category'], ...CATEGORIES.flatMap((c) => [c, hex(c)]), UNSUITABLE] as unknown as maplibregl.ExpressionSpecification;
 // One thin stacked bar: how something (area, new cells) splits across the zones
@@ -141,20 +208,44 @@ const Bar = ({ label, parts, whole, wholeLabel }: { label: string; parts: Parts;
     </div>
   );
 };
+// The flight button: a high-wing bush plane seen from above, nose up (long straight wing, nose prop, tailplane)
+const Cessna = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+    <rect x="8.9" y="2.3" width="6.2" height="1" rx="0.5" />
+    <path d="M12 3c1.15 0 1.85.9 1.85 2.2V11l-1.05 9.3h-1.6L10.15 11V5.2C10.15 3.9 10.85 3 12 3z" />
+    <path d="M1.4 7h21.2c.35 0 .6.25.6.6v2.9c0 .35-.25.6-.6.6H1.4a.6.6 0 0 1-.6-.6V7.6c0-.35.25-.6.6-.6z" />
+    <path d="M8.6 18.2 9.4 17h5.2l.8 1.2v1.3c0 .3-.2.5-.5.5H9.1c-.3 0-.5-.2-.5-.5z" />
+  </svg>
+);
 const sciName = (slug: string) => slug.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
-export type View = 'suitability' | 'categories';
+export type View = 'suitability' | 'categories' | 'future' | 'connectivity' | 'uncertainty' | 'zones';
+// The raster each view draws and queries; the zones compose their own tiles from two periods
+const PERIOD: Record<View, SdmPeriod> = { suitability: 'current', categories: 'current', future: '2100-clipped', connectivity: '2100-connectivity', uncertainty: 'uncertainty', zones: 'current' };
+// The uncertainty view draws model agreement, or the suitability x agreement layer when the bivariate box is ticked
+const periodOf = (view: View, biv: boolean): SdmPeriod => (view === 'uncertainty' && biv ? 'bivariate' : PERIOD[view]);
+// Adds each record's present-day suitability as `map_value`, once per loaded set of records
+async function addMapValues(map: maplibregl.Map, slug: string) {
+  const src = map.getSource(OCC) as maplibregl.GeoJSONSource | undefined;
+  const fc = (await src?.getData()) as GeoJSON.FeatureCollection<GeoJSON.Point> | undefined;
+  if (!src || !fc?.features.length || fc.features.some((f) => f.properties?.map_value !== undefined)) return;
+  const vals = await valuesAt(sdmCogUrl(slug, 'current'), fc.features.map((f) => f.geometry.coordinates as [number, number]));
+  if (map.getSource(OCC) !== src) return;
+  src.setData({ ...fc, features: fc.features.map((f, k) => ({ ...f, properties: { ...f.properties, map_value: vals[k] ?? null } })) });
+}
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 type Box = [number, number, number, number];
 // A map position in the link, as zoom/lat/lng
 export const parseAt = (at: string | null) => {
-  const m = /^(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(at ?? '');
+  const m = /^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(at ?? '');
   if (!m) return null;
   const [zoom, lat, lng] = m.slice(1).map(Number);
-  return zoom <= 22 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { center: [lng, lat] as [number, number], zoom } : null;
+  // A whole-globe view on a phone sits below zoom 0
+  return zoom >= MIN_ZOOM && zoom <= 22 && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { center: [lng, lat] as [number, number], zoom } : null;
 };
-// Extent of the rasters, and the view that shows all of it
-const DATA_BOUNDS: Box = [-180, 24.4, -52.6, 83.2];
+// Shared COG coverage reaches 6 degrees north; include Mexico in both raster tiles and range fitting.
+const DATA_BOUNDS: Box = [-180, 6, -52.6, 83.2];
 const FULL_VIEW = { center: [-96, 58] as [number, number], zoom: 2.6 };
+type OccWorkerResult = { points: Blob; yearLegend: YearLegendData | null };
 // Box around the range, widened by half its size on each side so a shift by 2100 stays in view, and clamped to the rasters
 const rangeBounds = (fc: GeoJSON.FeatureCollection): Box | null => {
   const b: Box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -181,9 +272,10 @@ interface SdmMapProps {
   slug?: string;
   showOcc: boolean;
   onToggleOcc: () => void;
+  occBy: OccBy;
+  onOccBy: (b: OccBy) => void;
   // GBIF records by year: the dated GBIF cells in the timeline's span (and, in categories, the new records)
   showObs: boolean;
-  onToggleObs: () => void;
   // Zones view: the GBIF evidence period in inclusive years
   view: View;
   onViewChange: (v: View) => void;
@@ -195,27 +287,48 @@ interface SdmMapProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   isSidebarOpen: boolean;
+  // Uncertainty view only: show the suitability x agreement layer in place of model agreement
+  biv: boolean;
+  onToggleBiv: () => void;
+  // SDM zones view only: draw the 2071-2100 zones over the present ones
+  zfut: boolean;
+  onToggleZfut: () => void;
+  // SDM zones view only: which cut-off's zones to draw
+  zthr: ZoneSet;
+  onZthr: (s: ZoneSet) => void;
 }
 
-export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen }: SdmMapProps) {
+export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, showObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen, biv, onToggleBiv, zfut, onToggleZfut, zthr, onZthr }: SdmMapProps) {
   const { lang } = useLanguage();
   const [from, to] = span;
   const spanKey = spanSet(span);
   // A popup describes the species, view, years and language it was opened in: close it when any of them changes
   const closePopups = useRef(() => {});
-  useEffect(() => closePopups.current(), [slug, view, spanKey, lang]);
+  useEffect(() => closePopups.current(), [slug, view, spanKey, lang, biv, zfut, zthr]);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [occBusy, setOccBusy] = useState(false);
+  const [occErr, setOccErr] = useState(false);
+  const [yearLegend, setYearLegend] = useState<YearLegendData | null>(null);
+  const occByRef = useRef(occBy);
   const [showGap, setShowGap] = useState(true);
   const [showEbar, setShowEbar] = useState(true);
   const [showPa, setShowPa] = useState(false);
+  // 3D buildings in flight mode, off until switched on in the layers panel while flying; nothing is downloaded for them while off
+  const [showBuildings, setShowBuildings] = useState(false);
+  // Every expert range the species has is shown again whenever another species is picked
+  useEffect(() => { setShowGap(true); setShowEbar(true); }, [slug]);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [tilted, setTilted] = useState(LOOK === '3d');
+  // Flight mode (sdmFlight.ts, loaded on first use): drag the plane button onto the map, or click it to take off from the middle of the view
+  const [flying, setFlying] = useState(false);
+  const flyingRef = useRef(false);
+  const stopFlight = useRef<((instant?: boolean) => void) | null>(null);
+  const [planeDrag, setPlaneDrag] = useState<{ x0: number; y0: number; x: number; y: number; moved: boolean } | null>(null);
   const compassRef = useRef<HTMLDivElement>(null);
   // Sections open by default, sized from the map box (not the window, the map is embedded): a narrow map gets a collapsed bottom sheet, a short one only the legend
   const [open, setOpen] = useState<{ layers: boolean; legend: boolean } | null>(null);
-  const [zoneStats, setZoneStats] = useState<{ thr: number; cells: Awaited<ReturnType<typeof fetchCells>>; features: GeoJSON.Feature[] } | null>(null);
+  const [zoneStats, setZoneStats] = useState<{ thr: number; own: boolean | null; cells: Awaited<ReturnType<typeof fetchCells>>; features: GeoJSON.Feature[] } | null>(null);
   // The legend bars describe what is on screen: the map's bounds [west, south, east, north] after each move
   const [box, setBox] = useState<number[] | null>(null);
   const [tipOf, setTipOf] = useState<Category | null>(null);
@@ -223,10 +336,38 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
   const shown = shownKey(use.zones);
   const [inView, setInView] = useState<{ area: number[]; whole: number[]; share: number } | null>(null);
   const slugRef = useRef(slug);
+  const rangeName = rangeOf(slug)[lang === 'EN' ? 1 : 2];
   const langRef = useRef(lang);
   slugRef.current = slug;
   const zoneRef = useRef<Span | null>(null);
   zoneRef.current = view === 'categories' ? span : null;
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const bivRef = useRef(biv);
+  bivRef.current = biv;
+  const zfutRef = useRef(zfut);
+  zfutRef.current = zfut;
+  // The species' zone cut-offs from its metadata: undefined while loading, null when it has no zones
+  const [zinfo, setZinfo] = useState<ZonesInfo | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    setZinfo(undefined);
+    if (slug) zonesInfo(slug).then((z) => { if (live) setZinfo(z); });
+    return () => { live = false; };
+  }, [slug]);
+  const zonesOk = zinfo === undefined ? null : !!zinfo;
+  // The cut-off drawn: the one picked, unless this species lacks it
+  const zset = setFor(zinfo ?? null, zthr);
+  const zsetRef = useRef(zset);
+  zsetRef.current = zset;
+  // Zone areas with the future zones drawn over the present ones, for the legend; the present ones alone come straight from the metadata
+  const [zcombined, setZcombined] = useState<ZoneAreas | null>(null);
+  useEffect(() => {
+    let live = true;
+    setZcombined(null);
+    if (slug && zinfo && zfut && view === 'zones') zoneAreas(slug, zset, zinfo).then((a) => { if (live) setZcombined(a); });
+    return () => { live = false; };
+  }, [slug, zinfo, zset, zfut, view]);
   langRef.current = lang;
   const atRef = useRef(at);
   const rangeBox = useRef<ReturnType<typeof rangeBounds>>(null); // the species range extent, for the reset button
@@ -248,13 +389,22 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       container: containerRef.current,
       style: CLASSIC ? { ...getGreyStyle(isRetina), projection: { type: 'mercator' } } : withRelief(getGreyStyle(isRetina)),
       ...(parseAt(atRef.current) ?? FULL_VIEW),
+      minZoom: MIN_ZOOM,
       attributionControl: false,
+      // Smooths the edges of the flight mode's buildings and plane, which otherwise crawl and shimmer as the camera moves
+      canvasContextAttributes: { antialias: true },
     });
     mapRef.current = map;
+    // The globe turns freely; zooming out stops once all of it is in view, in the part of the map the sidebar leaves free. Flight mode is not held
+    map.setTransformConstrain((c, z) => {
+      const t = map.transform, p = t.padding;
+      return t.defaultConstrain(c, flyingRef.current ? z : Math.max(z, globeMinZoom(t.width - p.left - p.right, t.height - p.top - p.bottom, c.lat)));
+    });
     map.setPadding(sidebarPadding(sidebarRef.current, containerRef.current.clientWidth));
     map.on('load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells
       if (!CLASSIC) map.addLayer({ id: RELIEF_OVER, type: 'hillshade', source: 'relief', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': 'rgba(30, 20, 40, 0.45)', 'hillshade-highlight-color': 'rgba(255, 255, 255, 0.12)', 'hillshade-accent-color': 'rgba(30, 20, 40, 0.2)', 'hillshade-illumination-direction': 315 } });
+      addBorders(map);
       if (LOOK === '3d') map.easeTo({ pitch: pitchFor(map.getZoom()), duration: 0 });
       // Built-in compass: drag it to rotate or tilt, click to face north and flatten. Hosted in our button column, not a map corner
       const compass = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }).onAdd(map);
@@ -265,20 +415,20 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       // Unloaded terrain tiles sit at 0 m, so loaded neighbours stand up as walls: start flat and raise the relief once the first tiles are in
       // Eased over 700 ms on the live mesh rather than a jump, so the relief grows out of the flat map
       const raise = () => { const t0 = performance.now(); const step = (now: number) => { const terrain = map.terrain; if (!terrain) return; const k = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, (now - t0) / 700); terrain.exaggeration = TERRAIN.exaggeration * (1 - (1 - k) ** 3); map.triggerRepaint(); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-      const syncTerrain = () => { const t = map.getPitch() > 5; setTilted(t); const on = !CLASSIC && t && map.getZoom() >= 4; if (!!map.getTerrain() === on) return; map.off('idle', raise); map.setTerrain(on ? { ...TERRAIN, exaggeration: 0 } : null); if (on) { tidyTerrainEdges(map); prefetchTerrain(map); map.once('idle', raise); } };
+      const syncTerrain = () => { if (flyingRef.current) return; const t = map.getPitch() > 5; setTilted(t); const on = !CLASSIC && t && map.getZoom() >= 4; if (!!map.getTerrain() === on) return; map.off('idle', raise); map.setTerrain(on ? { ...TERRAIN, exaggeration: 0 } : null); if (on) { tidyTerrainEdges(map); prefetchTerrain(map); map.once('idle', raise); } };
       map.on('pitchend', syncTerrain);
       // During the drag, not after it: ground the camera backs onto needs its DEM before it is drawn. Cached tiles make repeats free
       let lastPrefetch = 0;
-      map.on('move', () => { const now = performance.now(); if (map.getTerrain() && now - lastPrefetch > 150) { lastPrefetch = now; prefetchTerrain(map); } });
+      map.on('move', () => { const now = performance.now(); if (map.getTerrain() && !flyingRef.current && now - lastPrefetch > 150) { lastPrefetch = now; prefetchTerrain(map); } });
       map.on('zoomend', syncTerrain);
       syncTerrain();
       map.addSource(RANGE, { type: 'geojson', data: EMPTY });
       map.addLayer({ id: RANGE, type: 'line', source: RANGE, paint: rangeLinePaint(RANGE_LINE) });
       addExpertLayers(map);
       addProtectedAreasLayer(map);
-      // Mask over the range outline so it stops at the border like the raster; records sit on top and are filtered instead, since the mask would cut circles in half
+      // Sea-coloured band off the Mexican coast that hides raster pixels leaking past the coastline; records sit on top and are filtered instead, since the band would cut circles in half
       map.addSource(MASK, { type: 'geojson', data: `${import.meta.env.BASE_URL}outside-ca-us.geojson` });
-      map.addLayer({ id: MASK, type: 'fill', source: MASK, paint: { 'fill-color': ['match', ['get', 'id'], 'sea', '#d2d7d9', '#fbfaf8'] } });
+      map.addLayer({ id: MASK, type: 'fill', source: MASK, paint: { 'fill-color': '#d2d7d9' } });
       map.addSource(OCC, { type: 'geojson', data: EMPTY });
       map.addSource(NEW, { type: 'geojson', data: EMPTY });
       map.addSource(OBS, { type: 'geojson', data: EMPTY });
@@ -289,7 +439,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
         'circle-opacity': ['case', ['==', ['get', 'category'], 'unsuitable'], 0, 1],
         'circle-stroke-color': ['case', ['==', ['get', 'category'], 'unsuitable'], '#6b7280', ['get', 'discovery'], '#111827', '#ffffff'],
         'circle-stroke-width': ['case', ['==', ['get', 'category'], 'unsuitable'], 1, ['get', 'discovery'], 1.5, 0.8] } });
-      map.addLayer({ id: OCC, type: 'circle', source: OCC, paint: { 'circle-radius': ['case', ['has', 'evidence'], 2, 2.5], 'circle-color': ['case', ['==', ['get', 'inside'], false], OCC_OUT, OCC_IN], 'circle-stroke-color': '#374151', 'circle-stroke-width': 0.5, 'circle-stroke-opacity': ['case', ['has', 'evidence'], 0.35, 1] } });
+      map.addLayer({ id: OCC, type: 'circle', source: OCC, paint: { 'circle-radius': ['case', ['has', 'evidence'], 2, 2.5], 'circle-color': OCC_BY.range.paint, 'circle-stroke-color': '#374151', 'circle-stroke-width': 0.5, 'circle-stroke-opacity': ['case', ['has', 'evidence'], 0.35, 1] } });
       // Baseline records shrink at country scale so the zones under them stay readable
       map.addLayer({ id: OBS, type: 'circle', source: OBS, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 1.2, 7, 2.5], 'circle-color': ['case', ['has', 'test'], '#fde68a', ['has', 'category'], ZONE_COLOR, OCC_IN], 'circle-stroke-color': ['case', ['has', 'category'], '#ffffff', '#374151'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 3, 0.3, 7, ['case', ['has', 'category'], 0.8, 0.5]] } });
       map.moveLayer(OBS, NEW); // dated records under the new ones
@@ -301,7 +451,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       onMovedRef.current(`${map.getZoom().toFixed(1)}/${c.lat.toFixed(3)}/${c.lng.toFixed(3)}`);
     };
     map.on('moveend', (e: any) => { if (e.originalEvent || e.user) moved(); });
-    map.on('moveend', () => setBox(map.getBounds().toArray().flat()));
+    map.on('moveend', () => { if (!flyingRef.current) setBox(map.getBounds().toArray().flat()); });
     // A shift-drag box zoom ends with a moveend that does not carry the user's event
     map.on('boxzoomend', moved);
 
@@ -325,11 +475,21 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
         const c = await categoryAt(s, e.lngLat.lng, e.lngLat.lat, evidenceKey(s, await fetchCells(sciName(s)).catch(() => []), zoneSpan), 7).catch(() => undefined); // z7: the pixels the map draws
         text = c ? CAT_LABELS[c][fr ? 1 : 0] : c === undefined ? (fr ? 'Aucune prédiction ici' : 'No prediction here') : fr ? "Hors d'atteinte : non favorable aux deux périodes" : 'Out of reach: unsuitable in both periods';
         if (c) { tip = CAT_TIPS[c][fr ? 1 : 0]; colour = hex(c); }
+      } else if (viewRef.current === 'zones') {
+        if (!map.queryRenderedFeatures(e.point, { layers: [MASK] }).length && await zonesInfo(s)) try {
+          // A future zone, where one is drawn, covers the present one under it
+          const at = async (p: 'present' | 'future') => { const r = await fetch(sdmPointUrl(zoneCogUrl(s, p, zsetRef.current), e.lngLat.lng, e.lngLat.lat)); return r.ok ? (await r.json()).values?.[0] : undefined; };
+          const v = (zfutRef.current ? await at('future') : null) ?? await at('present');
+          if (v !== undefined) ({ label: text, colour } = zoneLabel(v, fr ? 'FR' : 'EN'));
+        } catch { /* network failure: keep "No prediction" */ }
       } else if (!map.queryRenderedFeatures(e.point, { layers: [MASK] }).length) try {
-        const res = await fetch(sdmPointUrl(sdmCogUrl(s), e.lngLat.lng, e.lngLat.lat));
+        const period = periodOf(viewRef.current, bivRef.current);
+        const res = await fetch(sdmPointUrl(sdmCogUrl(s, period), e.lngLat.lng, e.lngLat.lat));
         if (res.ok) {
           const v = (await res.json()).values?.[0];
-          if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
+          if (period === 'bivariate' && typeof v === 'number') text = bivariateLabel(v, fr ? 'FR' : 'EN') ?? text;
+          else if (period === 'uncertainty' && typeof v === 'number') text = agreementLabel(v, fr ? 'FR' : 'EN') ?? text;
+          else if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
         } // non-ok (e.g. outside dataset bounds) falls through to "No prediction"
       } catch { /* network failure: keep "No prediction" */ }
       if (mapRef.current !== map) return;
@@ -343,7 +503,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       spot = new maplibregl.Popup({ closeOnMove: true, className: 'sdm-spot', maxWidth: '240px' }).setLngLat(e.lngLat).setDOMContent(card).addTo(map);
     });
 
-    return () => { window.removeEventListener('keydown', esc); unbind(); map.remove(); mapRef.current = null; };
+    return () => { window.removeEventListener('keydown', esc); unbind(); stopFlight.current?.(true); map.remove(); mapRef.current = null; };
   }, []);
 
   // MapLibre labels its canvas "Map" in English only
@@ -355,6 +515,9 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
     const licence = '<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer license">CC BY-NC 4.0</a>';
     const ctrl = new maplibregl.AttributionControl({ compact: true, customAttribution: (lang === 'EN' ? 'Models: Pollock Lab, ' : 'Modèles : Laboratoire Pollock, ') + licence + ' | EBAR © NatureServe Canada 2026 (CC BY 4.0) | USGS Gap Analysis Project 2018, <a href="https://doi.org/10.5066/F7D21WSG" target="_blank" rel="noopener noreferrer">doi:10.5066/F7D21WSG</a>' });
     map.addControl(ctrl);
+    const attrib = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+    attrib?.classList.remove('maplibregl-compact-show');
+    attrib?.removeAttribute('open');
     // On unmount the map teardown above runs first and nulls mapRef
     return () => { if (mapRef.current) map.removeControl(ctrl); };
   }, [lang]);
@@ -380,9 +543,27 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
     if (!map) return;
     let live = true;
     const apply = async () => {
+      if (map.getLayer(ZFUT)) map.removeLayer(ZFUT);
+      if (map.getSource(ZFUT_SRC)) map.removeSource(ZFUT_SRC);
       if (map.getLayer(LAYER)) map.removeLayer(LAYER);
       if (map.getSource(SRC)) map.removeSource(SRC);
       if (!slug) return;
+      if (view === 'zones') {
+        // Species without zone files draw nothing; the map says so
+        const info = await zonesInfo(slug);
+        if (!info || !live || map.getSource(SRC)) return;
+        const set = setFor(info, zthr);
+        const below = map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(BORDER_LINE) ? BORDER_LINE : map.getLayer(RANGE) ? RANGE : undefined;
+        // Classes: no resampling blends two zones into a colour that is neither
+        const paint: maplibregl.RasterLayerSpecification['paint'] = { 'raster-opacity': 0.9, 'raster-resampling': 'nearest' };
+        map.addSource(SRC, { type: 'raster', tiles: [zoneTileUrl(slug, 'present', set)], tileSize: 256, bounds: DATA_BOUNDS, maxzoom: 12 });
+        map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint }, below);
+        if (zfut) {
+          map.addSource(ZFUT_SRC, { type: 'raster', tiles: [zoneTileUrl(slug, 'future', set)], tileSize: 256, bounds: DATA_BOUNDS, maxzoom: 12 });
+          map.addLayer({ id: ZFUT, type: 'raster', source: ZFUT_SRC, paint }, below);
+        }
+        return;
+      }
       const cats = view === 'categories';
       // Precomputed zones (scripts/sdm-zones.py) come straight from titiler; without them they are composed here from the records
       const pre = cats && await zonesOf(slug, spanKey);
@@ -390,13 +571,13 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       if (cats && !pre) evidenceKey(slug, await fetchCells(sciName(slug)).catch(() => []), span);
       if (!live || map.getSource(SRC)) return;
       // Category tiles are composed client-side from two COGs, so cap their zoom (512 px z7 ≈ 600 m pixels at 45°N) and let MapLibre overzoom
-      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(sdmCogUrl(slug), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, ...(cats ? { maxzoom: 7 } : {}) });
+      map.addSource(SRC, { type: 'raster', tiles: [pre ? zonesTileUrl(slug, spanKey, shown) : cats ? `sdmcat://${slug}/${spanKey}/${shown}/{z}/{x}/{y}` : sdmTileUrl(slug, periodOf(view, biv), CLASSIC)], tileSize: cats ? 512 : 256, bounds: DATA_BOUNDS, maxzoom: cats ? 7 : 12 });
       // The suitability ramp carries its own alpha; past its 1 km cells it also fades so the basemap shows when zoomed in
-      map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(RANGE) ? RANGE : undefined);
+      map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': view === 'uncertainty' ? 0.85 : CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats || view === 'uncertainty' ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(BORDER_LINE) ? BORDER_LINE : map.getLayer(RANGE) ? RANGE : undefined);
     };
     if (map.getSource(RANGE)) apply(); else map.once('load', apply); // not isStyleLoaded(): it is false while any tile loads, and 'load' fires once
     return () => { live = false; map.off('load', apply); };
-  }, [slug, view, spanKey, shown]);
+  }, [slug, view, spanKey, shown, biv, zfut, zthr]);
 
   // Records added after the evidence period, coloured by the zone they land in, and the zone shares for the legend bars
   useEffect(() => {
@@ -413,8 +594,10 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       const fresh = span[1] < LAST_YEAR ? await classifyNew(slug, cells, span, [span[1] + 1, LAST_YEAR]) : undefined;
       if (!live || mapRef.current !== map) return;
       src.setData({ type: 'FeatureCollection', features: fresh?.features ?? [] });
-      const thr = await thresholdOf(slug);
-      if (live) setZoneStats({ thr, cells, features: fresh?.features ?? [] });
+      const own = await ownThreshold(slug);
+      // The file did not load: precomputed zones stay on the map, so the legend states the cutoff they were built at
+      const kept = own === null ? await zonesOf(slug, spanKey) : null;
+      if (live) setZoneStats({ thr: own ?? kept?.threshold ?? SUITABLE, own: own === null ? null : own !== undefined, cells, features: fresh?.features ?? [] });
     };
     if (map.getSource(NEW)) apply().catch((e) => console.warn('New GBIF records unavailable', e)); else map.once('load', apply);
     return () => { live = false; map.off('load', apply); };
@@ -466,20 +649,34 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
       const src = map.getSource(OCC) as maplibregl.GeoJSONSource | undefined;
       if (!src) return;
       src.setData(EMPTY);
+      setYearLegend(null);
       if (!slug || !showOcc) return;
-      setOccBusy(true);
+      setOccBusy(true); setOccErr(false);
       worker = new Worker(new URL('../data/sdmOccWorker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data }: MessageEvent<Blob | string>) => {
+      worker.onmessage = ({ data }: MessageEvent<OccWorkerResult | string>) => {
         setOccBusy(false);
-        if (typeof data === 'string') return console.warn('GBIF occurrences unavailable', data);
-        if (mapRef.current === map) src.setData(blobUrl = URL.createObjectURL(data));
+        if (typeof data === 'string') return (setOccErr(true), console.warn('GBIF occurrences unavailable', data));
+        if (live && mapRef.current === map) {
+          setYearLegend(data.yearLegend);
+          src.setData(blobUrl = URL.createObjectURL(data.points));
+          if (occByRef.current === 'value') addMapValues(map, slug);
+        }
       };
-      worker.onerror = (e) => { setOccBusy(false); console.warn('GBIF occurrences unavailable', e.message); };
+      worker.onerror = (e) => { setOccBusy(false); setOccErr(true); console.warn('GBIF occurrences unavailable', e.message); };
       worker.postMessage({ occUrl: sdmOccurrenceUrl(slug), rangeUrl: sdmRangeUrl(slug), maskUrl: new URL(`${import.meta.env.BASE_URL}outside-ca-us.geojson`, location.href).href });
     };
     if (map.getSource(OCC)) apply(); else map.once('load', apply);
-    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); map.off('load', apply); };
+    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); setOccErr(false); map.off('load', apply); };
   }, [slug, showOcc]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    occByRef.current = occBy;
+    const apply = () => { map.setPaintProperty(OCC, 'circle-color', occPaint(occBy, view === 'uncertainty')); if (occBy === 'value' && slug) addMapValues(map, slug); };
+    if (map.getLayer(OCC)) apply(); else map.once('load', apply);
+    return () => { map.off('load', apply); };
+  }, [occBy, view]);
 
   // Dated GBIF cells in the timeline's span (white); in the suitability views the later test-period cells too (amber), in categories those are the coloured new records
   useEffect(() => {
@@ -513,10 +710,84 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
     if (map?.getLayer(NEW)) map.setLayoutProperty(NEW, 'visibility', showObs ? 'visible' : 'none');
   }, [showObs]);
 
+  const fly = async (at?: maplibregl.LngLat) => {
+    const map = mapRef.current;
+    if (!map || flyingRef.current || !map.loaded()) return;
+    flyingRef.current = true;
+    setFlying(true);
+    const [{ startFlight }, { hasHerd }] = await Promise.all([import('./sdmFlight'), import('./sdmFlightAnimals')]);
+    const before = map.getTerrain();
+    if (!map.getSource(FLIGHT_DEM)) map.addSource(FLIGHT_DEM, { ...DEM, maxzoom: 11 });
+    // Relief a little taller than the tilted map's, so mountains still loom under a toy-sized plane
+    map.setTerrain({ source: FLIGHT_DEM, exaggeration: TERRAIN.exaggeration * 1.5 });
+    tidyTerrainEdges(map);
+    // The model fades as the flat map zooms in, so the basemap shows through; in flight it stays solid
+    const opacity = map.getLayer(LAYER) ? map.getPaintProperty(LAYER, 'raster-opacity') : undefined;
+    if (opacity !== undefined) map.setPaintProperty(LAYER, 'raster-opacity', 0.92);
+    // Close to a slope MapLibre asks for z20 basemap tiles, which never arrive at flying speed: cap the basemap and hillshade while flying and stretch coarser tiles instead
+    const caps = ([['carto', 12], ['relief', 12]] as const).flatMap(([id, z]) => { const src = map.getSource(id) as { maxzoom: number } | undefined; if (!src) return []; const was = src.maxzoom; src.maxzoom = z; return [() => { src.maxzoom = was; }]; });
+    // Animals walk the suitable cells of the view's own suitability layer (present day for the views that show something else)
+    const herd = slug && hasHerd(slug) ? { slug, cog: sdmCogUrl(slug, viewRef.current === 'future' || viewRef.current === 'connectivity' ? PERIOD[viewRef.current] : 'current') } : undefined;
+    stopFlight.current = startFlight(map, at ?? map.getCenter(), () => {
+      caps.forEach((undo) => undo());
+      if (opacity !== undefined && map.getLayer(LAYER)) map.setPaintProperty(LAYER, 'raster-opacity', opacity);
+      removeBuildings(map);
+      map.setTerrain(before ?? null);
+      if (before) tidyTerrainEdges(map);
+      flyingRef.current = false;
+      stopFlight.current = null;
+      setFlying(false);
+    }, herd);
+  };
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !flying) return;
+    if (showBuildings) addBuildings(map); else removeBuildings(map);
+  }, [flying, showBuildings]);
+  // The plane button follows the pointer once it has moved a few pixels; let go over the map to take off there
+  const planeUp = (e: React.PointerEvent) => {
+    const d = planeDrag;
+    setPlaneDrag(null);
+    if (!d) return;
+    if (!d.moved) { fly(); return; }
+    const box = containerRef.current?.getBoundingClientRect(), map = mapRef.current;
+    if (!box || !map || e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) return;
+    const at = map.unproject([e.clientX - box.left, e.clientY - box.top]);
+    if (Number.isFinite(at.lat)) fly(at);
+  };
+  const flyLabel = lang === 'EN' ? 'Drag the plane onto the map to fly' : "Faites glisser l'avion sur la carte pour voler";
+
   return (
     <div ref={(el) => { if (el && !open) setOpen({ layers: el.clientWidth >= 600 && el.clientHeight >= 520, legend: el.clientWidth >= 600 }); }} className="@container relative w-full h-full min-h-[480px] overflow-hidden bg-[#e8eae8]">
       <div ref={containerRef} className="w-full h-full" />
-      <SdmControls slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} showObs={showObs} onToggleObs={onToggleObs} span={span} onSpanChange={onSpanChange} extra={<><ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} /></>} />
+      {!flying && slug && (
+        <button type="button" title={flyLabel} aria-label={flyLabel}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setPlaneDrag({ x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false }); }}
+          onPointerMove={(e) => planeDrag && setPlaneDrag({ ...planeDrag, x: e.clientX, y: e.clientY, moved: planeDrag.moved || Math.hypot(e.clientX - planeDrag.x0, e.clientY - planeDrag.y0) > 6 })}
+          onPointerUp={planeUp} onPointerCancel={() => setPlaneDrag(null)}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fly(); } }}
+          className={`absolute ${isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} bottom-3 z-20 w-9 h-9 rounded-full bg-white/95 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none select-none focus:outline-none focus:ring-2 focus:ring-sage-500`}>
+          <Cessna className={`w-5 h-5 text-sage-700 rotate-45 ${planeDrag?.moved ? 'opacity-30' : ''}`} />
+        </button>
+      )}
+      {planeDrag?.moved && (
+        <div className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white shadow-lg border border-sage-500 flex items-center justify-center" style={{ left: planeDrag.x, top: planeDrag.y }}>
+          <Cessna className="w-5 h-5 text-sage-700 rotate-45" />
+        </div>
+      )}
+      <SdmControls zonesOk={zonesOk} slug={slug} slot={slot} lang={lang} left={isSidebarOpen ? LEFT_OPEN : LEFT_CLOSED} view={view} onViewChange={onViewChange} showOcc={showOcc} onToggleOcc={onToggleOcc} occBusy={occBusy} occErr={occErr} showObs={showObs} span={span} onSpanChange={onSpanChange} extra={<>{showOcc && <OccBySelect lang={lang} value={occBy} onChange={onOccBy} />}<ExpertToggles lang={lang} entry={entry} showGap={showGap} onToggleGap={() => setShowGap(!showGap)} showEbar={showEbar} onToggleEbar={() => setShowEbar(!showEbar)} /><ProtectedAreasToggle lang={lang} show={showPa} onToggle={() => setShowPa(!showPa)} busy={paBusy} />{flying && checkbox(() => setShowBuildings(!showBuildings), showBuildings, lang === 'EN' ? '3D buildings' : 'Bâtiments 3D', { title: lang === 'EN' ? 'Buildings from OpenStreetMap, raised around the plane while flying (heights doubled to read beside the toy-sized plane)' : "Bâtiments d'OpenStreetMap, dressés autour de l'avion en vol (hauteurs doublées pour être lisibles à côté de l'avion miniature)" })}{(view === 'future' || view === 'connectivity') && checkbox(() => onViewChange(view === 'connectivity' ? 'future' : 'connectivity'), view === 'connectivity', lang === 'EN' ? 'Connectivity' : 'Connectivité', { title: lang === 'EN' ? 'Limit the future map to places the species could reach through the landscape, allowing for barriers such as cities, roads, lakes and poor habitat' : "Limiter la carte future aux lieux que l'espèce pourrait atteindre à travers le paysage, compte tenu d'obstacles comme les villes, les routes, les lacs et les habitats défavorables" })}{view === 'zones' && zinfo && <div role="group" aria-label={lang === 'EN' ? 'Zone cut-off' : 'Seuil des zones'} className="flex items-center gap-1.5">
+        <span>{lang === 'EN' ? 'Cut-off' : 'Seuil'}</span>
+        <div className="flex rounded-md border border-gray-200 overflow-hidden">
+          {ZONE_SETS.map((k) => {
+            const has = zinfo.cutOff[k] !== undefined, pct = has ? Math.round(100 * zinfo.cutOff[k]!) : 0;
+            const tip = !has ? (lang === 'EN' ? 'Not available for this species: too few records to set a records cut-off' : "Non disponible pour cette espèce : trop peu de mentions pour un seuil fondé sur les mentions")
+              : k === 'maxsss' ? (lang === 'EN' ? `Ensemble MaxSSS: the score that best balances sensitivity and specificity on held-out data (${pct}% for this species)` : `MaxSSS de l'ensemble : le score qui équilibre le mieux sensibilité et spécificité sur les données réservées (${pct} % pour cette espèce)`)
+              : (lang === 'EN' ? `Records: the score that 95% of the species' record cells reach, weighted for survey effort (${pct}% for this species)` : `Mentions : le score atteint par 95 % des cellules avec mentions de l'espèce, pondéré selon l'effort d'observation (${pct} % pour cette espèce)`);
+            return <button key={k} type="button" disabled={!has} onClick={() => onZthr(k)} aria-pressed={zset === k} title={tip}
+              className={`px-2 py-0.5 ${zset === k ? 'bg-sage-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'} ${has ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}`}>{k === 'maxsss' ? 'MaxSSS' : (lang === 'EN' ? 'Records' : 'Mentions')}</button>;
+          })}
+        </div>
+      </div>}{view === 'zones' && zonesOk && checkbox(onToggleZfut, zfut, lang === 'EN' ? 'Future zones (2071-2100)' : 'Zones futures (2071-2100)', { title: lang === 'EN' ? 'Add the zones that change by 2071-2100 under SSP3-7.0: climate risk and watch where suitability is lost, colonization and newly suitable where it is gained' : "Ajouter les zones qui changent d'ici 2071-2100 selon le SSP3-7.0 : risque et veille climatiques là où la convenance se perd, colonisation et nouvellement favorable là où elle se gagne" })}{view === 'uncertainty' && checkbox(onToggleBiv, biv, lang === 'EN' ? 'Suitability × agreement' : 'Convenance × accord', { title: lang === 'EN' ? 'Bivariate layer: suitability (low, medium, high) crossed with how many of the 4 models agree' : "Couche bivariée : convenance (faible, moyenne, élevée) croisée avec le nombre de modèles sur 4 qui concordent" })}</>} />
       <div className="absolute top-3 right-3 @[600px]:right-[15.25rem] z-20 flex flex-col gap-2 items-center">
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
           title={isExpanded ? (lang === 'EN' ? 'Exit expanded view (Esc)' : 'Quitter le mode plein écran (Échap)') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}
@@ -538,7 +809,9 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
         <div ref={compassRef} className="sdm-compass" />
       </div>
       {/* z-20 and after the zoom buttons in the DOM: the column must stay readable over them. Right column on desktop, bottom sheet on a phone (sections collapsed there) */}
-      <div className="absolute z-20 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2.5 text-xs font-sans text-gray-700 shadow-lg border border-gray-200 overflow-y-auto overflow-x-hidden inset-x-3 bottom-16 max-h-[60%] @[600px]:inset-x-auto @[600px]:bottom-auto @[600px]:top-3 @[600px]:right-3 @[600px]:w-56 @[600px]:max-h-[calc(100%-1.5rem)]">
+      {/* The flight help sits under it, small and see-through */}
+      <div className="absolute z-20 flex flex-col gap-1.5 inset-x-3 bottom-16 max-h-[60%] @[600px]:inset-x-auto @[600px]:bottom-auto @[600px]:top-3 @[600px]:right-3 @[600px]:w-56 @[600px]:max-h-[calc(100%-1.5rem)]">
+      <div className="min-h-0 bg-white/95 backdrop-blur-sm rounded-xl px-3 py-2.5 text-xs font-sans text-gray-700 shadow-lg border border-gray-200 overflow-y-auto overflow-x-hidden">
         <details open={!!open?.layers}>
           <summary className="py-1 text-xs uppercase tracking-wide text-gray-500 font-semibold cursor-pointer">{lang === 'EN' ? 'Layers' : 'Calques'}</summary>
           <div ref={setSlot} className="mt-1" />
@@ -574,9 +847,12 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
               <span className="inline-block w-3 h-3 rounded-sm border border-gray-400" />
               <span>{lang === 'EN' ? 'Out of reach (no colour)' : "Hors d'atteinte (sans couleur)"}</span>
             </div>
-            <div className="flex items-center gap-2 mt-0.5 text-xs">
+            {zoneStats && <div className="mt-1 text-xs text-gray-600">{lang === 'EN'
+              ? `Suitable = a model score of ${zoneStats.thr}% or higher.${zoneStats.own === null ? '' : zoneStats.own ? ' 9 in 10 of the records used to train this model score that high.' : ' This is the default threshold: too few records for a species-specific one.'}`
+              : `Favorable\u00a0= score du modèle de ${zoneStats.thr}\u00a0% ou plus.${zoneStats.own === null ? '' : zoneStats.own ? ' 9 mentions sur 10 ayant servi à entraîner ce modèle atteignent ce score.' : " C'est le seuil par défaut\u00a0: trop peu de mentions pour un seuil propre à l'espèce."}`}</div>}
+            <div className="flex items-center gap-2 mt-1.5 pt-1.5 border-t border-gray-200 text-xs">
               {swatch(RANGE_LINE)}
-              <span>{lang === 'EN' ? 'IUCN range' : 'Aire UICN'}</span>
+              <span>{lang === 'EN' ? `${rangeName} range` : `Aire ${rangeName}`}</span>
             </div>
             <ExpertLegend lang={lang} entry={entry} showGap={showGap} showEbar={showEbar} />
             <ProtectedAreasLegend lang={lang} show={showPa} />
@@ -604,7 +880,6 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
                     : <div className="mt-1 text-xs text-gray-600">{en ? 'No zoned area in this view' : 'Aucune superficie classée dans cette vue'}</div>}
                   {!!totals[0] && <Bar label={en ? `New cells since ${to + 1} (${n(0)})` : `Nouvelles cellules depuis ${to + 1} (${n(0)})`} parts={split(sets[0])} {...ref(split(everything[0]))} />}
                   {!!totals[1] && <Bar label={en ? `Discoveries, over 10 km from records (${n(1)})` : `Découvertes, à plus de 10 km des mentions (${n(1)})`} parts={split(sets[1])} {...ref(split(everything[1]))} />}
-                  <div className="mt-1 text-xs text-gray-600">{en ? `Suitable: at least ${zoneStats.thr}%, the level 90% of training records reach` : `Favorable : au moins ${zoneStats.thr} %, le niveau atteint par 90 % des mentions d'entraînement`}</div>
                 </details>
               );
             })()}
@@ -624,32 +899,120 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
         ) : (<>
         {slug && (
           <>
+            {view === 'zones' ? (zonesOk === false
+              ? <div className="text-xs text-gray-600">{lang === 'EN' ? 'No SDM zones for this species yet' : "Pas encore de zones SDM pour cette espèce"}</div>
+              : <>
+              <div className="text-gray-700 text-xs font-semibold">{zfut ? (lang === 'EN' ? 'Zones, 1981-2010 to 2071-2100' : 'Zones, 1981-2010 à 2071-2100') : (lang === 'EN' ? 'Zones, 1981-2010' : 'Zones, 1981-2010')}</div>
+              <ZoneBars lang={lang} areas={zfut ? zcombined?.combined : zinfo ? presentAreas(zinfo, zset) : undefined} future={zfut} estimated={zfut && !!zcombined?.estimated} />
+              {/* Unsuitable cells are left clear so the basemap reads through */}
+              <div className="flex items-center gap-2 mt-1 text-xs">
+                <span className="inline-block w-3 h-3 rounded-sm border border-gray-400" />
+                <span>{lang === 'EN' ? `${UNSUITABLE_LABEL[0]} (no colour)` : `${UNSUITABLE_LABEL[1]} (sans couleur)`}</span>
+              </div>
+              <div className="mt-1 text-xs text-gray-600">{zinfo?.cutOff[zset] !== undefined && (() => { const pct = Math.round(100 * zinfo.cutOff[zset]!); return lang === 'EN'
+                ? `Suitable = a model score of ${pct}% or higher (${zset === 'maxsss' ? 'ensemble MaxSSS cut-off' : "records cut-off: 95% of the species' record cells reach it"}).`
+                : `Favorable\u00a0= score du modèle de ${pct}\u00a0% ou plus (${zset === 'maxsss' ? "seuil MaxSSS de l'ensemble" : "seuil des mentions : 95\u00a0% des cellules avec mentions l'atteignent"}).`; })()}{zfut ? (lang === 'EN' ? ' Future: SSP3-7.0.' : ' Futur : SSP3-7.0.') : ''}</div>
+            </>) : view === 'uncertainty' && biv ? <>
+              <div className="text-gray-700 text-xs font-semibold">{lang === 'EN' ? 'Suitability × model agreement' : 'Convenance × accord entre les modèles'}</div>
+              <table className="mt-1 text-[10px] text-gray-600 border-separate" style={{ borderSpacing: 2 }}>
+                <tbody>
+                  {BIVARIATE_AGREEMENT.map(([en, fr], row) => (
+                    <tr key={en}>
+                      <th scope="row" className="pr-1 text-left font-normal whitespace-nowrap">{lang === 'EN' ? en : fr}</th>
+                      {[1, 2, 3].map((col) => {
+                        const k = row * 3 + col;
+                        // A clear class shows as an outlined empty swatch: it is not drawn on the map
+                        return BIVARIATE_CLEAR.has(k)
+                          ? <td key={col} className="w-6 h-3.5 rounded-sm border border-dashed border-gray-400" title={lang === 'EN' ? 'Not shown on the map' : 'Non affiché sur la carte'} />
+                          : <td key={col} className="w-6 h-3.5 rounded-sm" style={{ background: rgb(BIVARIATE_COLOURS[k]), opacity: 0.85 }} />;
+                      })}
+                    </tr>
+                  ))}
+                  <tr>
+                    <td />
+                    {BIVARIATE_SUITABILITY.map(([en, fr]) => <td key={en} className="text-center">{lang === 'EN' ? en : fr}</td>)}
+                  </tr>
+                  <tr>
+                    <td />
+                    <th scope="col" colSpan={3} className="text-center font-normal">{lang === 'EN' ? 'Suitability' : 'Convenance'}</th>
+                  </tr>
+                </tbody>
+              </table>
+            </> : view === 'uncertainty' ? <>
+              <div className="text-gray-700 text-xs font-semibold">{lang === 'EN' ? 'Model agreement' : 'Accord entre les modèles'}</div>
+              <div className="flex gap-0.5 mt-1 w-40">
+                {Array.from({ length: AGREEMENT_MODELS }, (_, i) => i + 1).map((n) => (
+                  <div key={n} className="flex-1 text-center">
+                    <div className="h-3 rounded-sm" style={{ background: rgb(AGREEMENT_COLOURS[n]), opacity: 0.85 }} />
+                    <div className="text-gray-500 text-xs">{n}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="text-gray-500 text-xs">{lang === 'EN' ? 'Number of models that agree the species is present' : "Nombre de modèles qui s'accordent sur la présence de l'espèce"}</div>
+              <div className="mt-1 text-xs text-gray-600">{lang === 'EN' ? `Out of ${AGREEMENT_MODELS} models. Current period only.` : `Sur ${AGREEMENT_MODELS} modèles. Période actuelle seulement.`}</div>
+            </> : <>
             <div className="h-2 w-40 rounded-sm" style={{ background: CLASSIC ? 'linear-gradient(to right, #440154, #3b528b, #21918c, #5ec962, #fde725)' : `linear-gradient(to right, transparent 10%, ${SUIT_RAMP.map(([lo, r, g, b, a]) => `rgba(${r},${g},${b},${a / 255}) ${lo + 5}%`).join(', ')})` }} />
             <div className="flex justify-between w-40 mt-0.5 text-gray-500 text-xs">
               <span>0</span>
               <span>{lang === 'EN' ? 'Suitability (%)' : 'Convenance (%)'}</span>
               <span>100</span>
             </div>
+            </>}
             <div className="flex items-center gap-2 mt-1.5 pt-1 border-t border-gray-100 text-xs">
               {swatch(RANGE_LINE)}
-              <span>{lang === 'EN' ? 'IUCN range' : 'Aire de répartition UICN'}</span>
+              <span>{lang === 'EN' ? `${rangeName} range` : `Aire de répartition ${rangeName}`}</span>
             </div>
             <ExpertLegend lang={lang} entry={entry} showGap={showGap} showEbar={showEbar} />
             <ProtectedAreasLegend lang={lang} show={showPa} />
+            {/* Ranges and areas above the line, record dots below it */}
+            {(showObs || showOcc) && <div className="mt-1.5 border-t border-gray-100" />}
             {([
               ...(showObs ? [[OCC_IN, lang === 'EN' ? `GBIF records ${from}–${to}` : `Observations GBIF ${from}–${to}`], ['#fde68a', lang === 'EN' ? `GBIF records since ${to + 1}` : `Observations GBIF depuis ${to + 1}`]] : []),
-              ...(showOcc ? [[OCC_IN, lang === 'EN' ? 'Records inside IUCN range' : "Observations dans l'aire UICN"], [OCC_OUT, lang === 'EN' ? 'Records outside IUCN range' : "Observations hors de l'aire UICN"]] : []),
+              ...(showOcc && occBy !== 'year' && OCC_BY[occBy].legend ? OCC_BY[occBy].legend.map(([c, a, b]) => [occColour(c, view === 'uncertainty'), lang === 'EN' ? a : b]) : showOcc && occBy !== 'year' ? [[OCC_RANGE_IN, lang === 'EN' ? `Records inside ${rangeName} range` : `Observations dans l'aire ${rangeName}`], [OCC_RANGE_OUT, lang === 'EN' ? `Records outside ${rangeName} range` : `Observations hors de l'aire ${rangeName}`]] : []),
             ] as [string, string][]).map(([c, label]) => (
               <div key={label} className="flex items-center gap-2 mt-1 text-xs">
                 <span className="inline-block w-5 text-center"><span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: c, border: '0.5px solid #374151' }} /></span>
                 <span>{label}</span>
               </div>
             ))}
+            {showOcc && occBy === 'year' && (
+              yearLegend ? (
+                <div className="mt-1 space-y-1">
+                  {yearLegend.stops.map(({ quantile, year, position }) => {
+                    const kind = quantile === 0 ? (lang === 'EN' ? 'minimum year' : 'année minimale') : quantile === 0.5 ? (lang === 'EN' ? 'median year' : 'année médiane') : (lang === 'EN' ? 'maximum year' : 'année maximale');
+                    return (
+                      <div key={quantile} className="flex items-center gap-2 text-xs">
+                        <span className="inline-block w-5 text-center"><span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: yearColorAtPosition(position), border: '0.5px solid #374151' }} /></span>
+                        <span>{`q=${quantile} (${kind} ${year})`}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="mt-1 text-xs text-gray-500">{occBusy ? (lang === 'EN' ? 'Loading year distribution…' : 'Chargement des années…') : occErr ? (lang === 'EN' ? 'Year distribution unavailable' : 'Répartition des années indisponible') : (lang === 'EN' ? 'No dated GBIF records' : 'Aucune mention GBIF datée')}</div>
+              )
+            )}
           </>
         )}
         </>)}
         </details>
       </div>
+      {flying && (
+        <div className="shrink-0 flex items-center gap-2 rounded-lg bg-white/60 backdrop-blur-sm border border-white/40 pl-2 pr-1 py-1 text-[10px] leading-tight font-sans text-gray-700">
+          <span className="flex-1">{lang === 'EN' ? 'Arrows or WASD to fly, or drag the map · Esc to exit' : 'Flèches ou WASD pour piloter, ou glissez la carte · Échap pour quitter'}</span>
+          <button type="button" onClick={() => stopFlight.current?.()} className="shrink-0 rounded-md bg-sage-700/90 hover:bg-sage-800 text-white px-2 py-1.5 text-[11px] cursor-pointer">
+            {lang === 'EN' ? 'Exit' : 'Quitter'}
+          </button>
+        </div>
+      )}
+      </div>
+      {slug && view === 'zones' && zonesOk === false && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <p className="bg-white px-4 py-2 rounded-lg shadow text-sm text-wood-900 font-sans">
+            {lang === 'EN' ? 'No SDM zones for this species yet' : "Pas encore de zones SDM pour cette espèce"}
+          </p>
+        </div>
+      )}
       {!slug && (
         <div className="absolute inset-0 flex items-center justify-center bg-white/50 pointer-events-none">
           <p className="bg-white px-4 py-2 rounded-lg shadow text-sm text-wood-900 font-sans">
@@ -657,6 +1020,50 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, showObs, onToggleOb
           </p>
         </div>
       )}
+    </div>
+  );
+}
+
+const presentAreas = (info: ZonesInfo, set: ZoneSet) => { const a = info.area[set]; return a ? Array.from({ length: 9 }, (_, c) => (c >= 1 && c <= 4 ? a[c] ?? 0 : 0)) : undefined; };
+// A class colour taken 40% toward black, for text that has to read on the light panel
+const deepen = ([r, g, b]: [number, number, number]) => `rgb(${Math.round(r * 0.6)},${Math.round(g * 0.6)},${Math.round(b * 0.6)})`;
+// The zones legend: one row per pair of zones, a bar split between them by area, and the share of the pair in the darker zone, the part with
+// records nearby (evidence); hovering a zone gives its own area
+function ZoneBars({ lang, areas, future, estimated }: { lang: string; areas?: number[]; future: boolean; estimated: boolean }) {
+  const i = lang === 'EN' ? 0 : 1;
+  const zone = (code: number) => ZONES.find((z) => z.code === code)!;
+  const fmt = (p: number) => (p > 0 && p < 0.01 ? '<1' : Math.round(100 * p));
+  const km2 = (n: number) => `${Math.round(n).toLocaleString(i ? 'fr-CA' : 'en-CA')} km²`;
+  return (
+    <div className="mt-1 rounded-lg bg-[#f3f1ec] px-2 py-1.5 space-y-1.5" aria-busy={!areas}>
+      {ZONE_GROUPS.filter((g) => future || !g.future).map((g) => {
+        const light = zone(g.light), dark = zone(g.dark);
+        const nl = areas?.[g.light] ?? 0, nd = areas?.[g.dark] ?? 0, n = nl + nd;
+        const pct = !areas || !n ? null : nd / n;
+        // Only the present zones' rows depend on the estimated split
+        const approx = estimated && !g.future;
+        return (
+          <div key={g.label[0]}>
+            <div className="flex items-baseline justify-between gap-2 text-xs font-semibold text-gray-800">
+              <span>{g.label[i]}</span>
+              <span className="tabular-nums" style={pct !== null ? { color: deepen(dark.rgb) } : undefined}
+                title={(i ? `Part en « ${dark.label[1]} », avec des mentions à proximité (preuves)` : `Share that is ${dark.label[0]}, with records nearby (evidence)`) + (approx ? (i ? ' ; estimation : la part cachée par les zones futures est estimée à partir de cartes réduites' : '; estimate: the part hidden by the future zones is estimated from reduced maps') : '')}>
+                {!areas ? '…' : pct === null ? '–' : `${approx ? '≈' : ''}${fmt(pct)}%`}</span>
+            </div>
+            <div className={`mt-0.5 flex h-2.5 w-full overflow-hidden rounded-sm bg-gray-200 ${areas ? '' : 'animate-pulse'}`}>
+              {areas && n > 0 && <>
+                <span title={`${light.label[i]}: ${fmt(nl / n)}% (${km2(nl)})`} style={{ width: `${(100 * nl) / n}%`, background: rgb(light.rgb) }} />
+                <span title={`${dark.label[i]}: ${fmt(nd / n)}% (${km2(nd)})`} style={{ width: `${(100 * nd) / n}%`, background: rgb(dark.rgb) }} />
+              </>}
+            </div>
+            <div className="mt-0.5 flex justify-between gap-2 text-[10px] leading-tight">
+              <span className="text-gray-500 cursor-help" title={light.tip[i]}>{light.label[i]}</span>
+              <span className="font-semibold text-right cursor-help" style={{ color: deepen(dark.rgb) }} title={dark.tip[i]}>{dark.label[i]}</span>
+            </div>
+          </div>
+        );
+      })}
+      <div className="text-[10px] leading-tight text-gray-500">{i ? '% : part de la zone en couleur foncée, avec des mentions à proximité' : '%: share of each zone in the darker colour, with records nearby'}</div>
     </div>
   );
 }

@@ -7,11 +7,11 @@ import { checkbox } from './SdmControls';
 type Entry = { gap?: { name?: string; shared?: true; agree?: [number, number] }; ebar?: { scope: 'N' | 'G'; name?: string; low?: true; agree?: [number, number] } };
 const GAP = 'gap-range';
 const EBAR = 'ebar-range';
-export const GAP_LINE = '#a0703c';
-export const EBAR_LINE = '#2f5d8a';
+export const GAP_LINE = '#B7791F';
+export const EBAR_LINE = '#6A4C93';
 const EMPTY: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
 // One outline style for the IUCN, EBAR and GAP ranges, they differ only by colour
-export const rangeLinePaint = (color: string) => ({ 'line-color': color, 'line-width': 1.5, 'line-dasharray': [3, 2] });
+export const rangeLinePaint = (color: string) => ({ 'line-color': color, 'line-width': 1.5, 'line-opacity': 0.5 });
 
 let index: Promise<Record<string, Entry>> | undefined;
 const loadIndex = () => (index ??= fetch(`${import.meta.env.BASE_URL}sdm-expert-ranges.json`).then((r) => r.json()).catch((e) => { index = undefined; console.warn('Expert range index unavailable', e); return {}; }));
@@ -62,32 +62,24 @@ type Props = { lang: string; entry: Entry; showGap: boolean; onToggleGap: () => 
 export function ExpertToggles({ lang, entry, showGap, onToggleGap, showEbar, onToggleEbar }: Props) {
   const t = (a: string, b: string) => (lang === 'EN' ? a : b);
   return <>
-    {entry.gap && checkbox(onToggleGap, showGap, t('USGS GAP range outline', 'Contour de l\'aire USGS GAP'), { title: t('Expert range outline from USGS GAP 2018', 'Contour de l\'aire d\'expert USGS GAP 2018') })}
-    {entry.ebar && checkbox(onToggleEbar, showEbar, t('EBAR range outline', 'Contour de l\'aire EBAR'), { title: t('Expert range outline from NatureServe Canada EBAR', 'Contour de l\'aire d\'expert EBAR de NatureServe Canada') })}
+    {entry.ebar && checkbox(onToggleEbar, showEbar, t('EBAR range (Canada only)', 'Aire EBAR (Canada seulement)'), { title: t('Expert range outline from NatureServe Canada EBAR', 'Contour de l\'aire d\'expert EBAR de NatureServe Canada') })}
+    {entry.gap && checkbox(onToggleGap, showGap, t('USGS GAP range (USA only)', 'Aire USGS GAP (États-Unis seulement)'), { title: t('Expert range outline from USGS GAP 2018, contiguous US', 'Contour de l\'aire d\'expert USGS GAP 2018, États-Unis contigus') })}
   </>;
 }
 
-export const swatch = (color: string) => <span className="inline-block w-5 shrink-0 border-t-2 border-dashed" style={{ borderColor: color }} />;
+export const swatch = (color: string) => <span className="inline-block w-5 shrink-0 border-t-2 border-solid" style={{ borderColor: color, opacity: 0.5 }} />;
 
+// Listed right under the IUCN (or BirdLife/WCVP) range in the legend, in the same row style
 export function ExpertLegend({ lang, entry, showGap, showEbar }: Omit<Props, 'onToggleGap' | 'onToggleEbar'>) {
   const t = (a: string, b: string) => (lang === 'EN' ? a : b);
   const gap = entry.gap && showGap, ebar = entry.ebar && showEbar;
   if (!gap && !ebar) return null;
-  return (
-    <div className="mt-1.5 pt-1 border-t border-gray-100 text-xs">
-      <div className="text-gray-500 italic">{t('Expert range comparison, prototype', 'Comparaison des aires d\'experts, prototype')}</div>
-      {entry.gap?.agree && <div className="mt-1 text-gray-600" title={t('Share of the combined area that both maps cover (1 minus Jaccard distance), contiguous US, USGS GAP matched to the season', 'Part de la surface combinée couverte par les deux cartes (1 moins la distance de Jaccard), États-Unis contigus, USGS GAP selon la saison')}>{t(`Expert maps overlap: IUCN–GAP ${entry.gap.agree[0]}%, model–IUCN ${entry.gap.agree[1]}% (US)`, `Chevauchement des cartes d'experts : UICN–GAP ${entry.gap.agree[0]} %, modèle–UICN ${entry.gap.agree[1]} % (É.-U.)`)}</div>}
-      {entry.ebar?.agree && <div className="mt-1 text-gray-600" title={t('Share of the combined area that both maps cover (1 minus Jaccard distance), Canada, EBAR presence', 'Part de la surface combinée couverte par les deux cartes (1 moins la distance de Jaccard), Canada, présence EBAR')}>{entry.gap?.agree ? '' : t('Expert maps overlap: ', 'Chevauchement des cartes d\'experts : ')}{t(`IUCN–EBAR ${entry.ebar.agree[0]}%, model–IUCN ${entry.ebar.agree[1]}% (Canada)`, `UICN–EBAR ${entry.ebar.agree[0]} %, modèle–UICN ${entry.ebar.agree[1]} % (Canada)`)}</div>}
-      {gap && <div className="flex items-start gap-2 mt-1" title={t('Outside the contiguous US this means not mapped, never absent', 'Hors des États-Unis contigus, cela veut dire non cartographié, jamais absent')}>
-        <span className="mt-1.5">{swatch(GAP_LINE)}</span>
-        <span>{t('USGS GAP range (2018), contiguous US only', 'Aire USGS GAP (2018), États-Unis contigus seulement')}
-          {entry.gap!.name && t(`, mapped as ${entry.gap!.name}`, `, cartographié sous ${entry.gap!.name}`)}
-          {entry.gap!.shared && t('. This range also covers species since split from it', '. Cette aire couvre aussi les espèces qui en ont été séparées depuis')}
-          <span className="block text-gray-500">{t('Elsewhere: not mapped, not absent', 'Ailleurs : non cartographié, pas absent')}</span></span>
-      </div>}
-      {ebar && <div className="mt-1">
-        <div className="flex items-center gap-2">{swatch(EBAR_LINE)}<span>{t('EBAR range (NatureServe Canada)', 'Aire EBAR (NatureServe Canada)')}{entry.ebar!.scope === 'N' && t(', Canada only, not mapped elsewhere', ', Canada seulement, non cartographié ailleurs')}{entry.ebar!.low && <details className="inline"><summary className="inline cursor-pointer text-gray-500 list-none" title={t('Low-confidence map', 'Carte à faible confiance')}>*</summary><span className="block text-gray-500">{t('Low-confidence map (NatureServe rating)', 'Carte à faible confiance (cote NatureServe)')}</span></details>}</span></div>
-      </div>}
-    </div>
-  );
+  return <>
+    {ebar && <div className="flex items-center gap-2 mt-1 text-xs" title={t(`NatureServe Canada EBAR${entry.ebar!.low ? '; low-confidence map (NatureServe rating)' : ''}`, `EBAR de NatureServe Canada${entry.ebar!.low ? '; carte à faible confiance (cote NatureServe)' : ''}`)}>
+      {swatch(EBAR_LINE)}<span>{t('EBAR range (Canada only)', 'Aire EBAR (Canada seulement)')}</span>
+    </div>}
+    {gap && <div className="flex items-center gap-2 mt-1 text-xs" title={t(`USGS GAP 2018, contiguous US; elsewhere not mapped, not absent${entry.gap!.name ? `; mapped as ${entry.gap!.name}` : ''}`, `USGS GAP 2018, États-Unis contigus; ailleurs non cartographié, pas absent${entry.gap!.name ? `; cartographié sous ${entry.gap!.name}` : ''}`)}>
+      {swatch(GAP_LINE)}<span>{t('USGS GAP range (USA only)', 'Aire USGS GAP (États-Unis seulement)')}</span>
+    </div>}
+  </>;
 }

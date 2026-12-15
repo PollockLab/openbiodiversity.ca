@@ -8,8 +8,9 @@ Usage: uv run scripts/render_useful_layers.py [id ...]   (needs gdalwarp on PATH
 
 Grid: the 300 m LAEA grid of the KBA / land cover / footprint COGs
 (UL -2145000,4276000, 18270 x 14980 px) resampled to 1405 x 1152 (overview) and
-2283 x 1872 (hi). Same extent for both, so every layer overlays the others exactly. Continuous layers use viridis between the
-2nd and 98th percentile of valid pixels, nodata transparent.
+2283 x 1872 (hi). Same extent for both, so every layer overlays the others exactly.
+Continuous layers use viridis between the 2nd and 98th percentile of valid pixels,
+nodata transparent.
 """
 import colorsys, csv, io, json, os, subprocess, sys, tempfile, urllib.request
 import numpy as np
@@ -71,8 +72,8 @@ ECOZONE_NAMES = {1: "Arctic Cordillera", 2: "Northern Arctic", 3: "Southern Arct
 
 def cluster_classes(item):
     """Names (cluster -> dominant official unit; the viewer groups clusters sharing one) and well-separated colours for an SDM cluster layer."""
-    text = urllib.request.urlopen(BASE.replace("/vsicurl/", "") + item["lookup"]).read().decode()
-    rows = list(csv.DictReader(io.StringIO(text)))
+    url = BASE.replace("/vsicurl/", "") + item["lookup"]
+    rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url).read().decode())))
     lvl = item["level"]
     names = {}
     for r in rows:
@@ -119,10 +120,9 @@ ITEMS = [{"id": "richness", "key": k, "title": RICHNESS_TITLES[k],
 def warp(path, size, resampling, dtype, tmp):
     out = os.path.join(tmp, "w.bin")
     nodata = "nan" if dtype == np.float32 else "255"
-    # Class ids must come from the full-resolution cells: overviews can be built with an
-    # interpolating resampling (the bioregion COGs use cubic), which invents ids along class borders.
+    # class ids: read full resolution, the bioregion COGs carry cubic overviews that blend ids along borders
     ovr = [] if dtype == np.float32 else ["-ovr", "NONE"]
-    subprocess.run(["gdalwarp", "-q", "-overwrite", "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE), *ovr,
+    subprocess.run(["gdalwarp", "-q", "-overwrite", *ovr, "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
                     "-ts", *map(str, size), "-r", resampling, "-b", "1", "-dstnodata", nodata,
                     "-ot", "Float32" if dtype == np.float32 else "Byte",
                     "--config", "GDAL_NUM_THREADS", "ALL_CPUS", path if path.startswith("/vsicurl") else BASE + path, out], check=True)

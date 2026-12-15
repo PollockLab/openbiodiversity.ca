@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '../data/sdmCategories';
 import { Span } from '../data/sdmTemporal';
@@ -20,12 +20,14 @@ export const CAT_TIPS: Record<Category, L> = {
 };
 
 interface Props {
-  lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
-  showOcc: boolean; onToggleOcc: () => void; occBusy: boolean;
-  showObs: boolean; onToggleObs: () => void; span: Span; onSpanChange: (s: Span) => void; extra?: React.ReactNode;
+  slug?: string; lang: string; left: string; slot: HTMLElement | null; view: View; onViewChange: (v: View) => void;
+  showOcc: boolean; onToggleOcc: () => void; occBusy: boolean; occErr: boolean;
+  showObs: boolean; span: Span; onSpanChange: (s: Span) => void; extra?: React.ReactNode;
+  // Whether the species has SDM zone files; null while that is being checked
+  zonesOk?: boolean | null;
 }
 
-export default function SdmControls({ lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, showObs, onToggleObs, span, onSpanChange, extra }: Props) {
+export default function SdmControls({ zonesOk, slug, lang, left, slot, view, onViewChange, showOcc, onToggleOcc, occBusy, occErr, showObs, span, onSpanChange, extra }: Props) {
   // Read once per mount: the explorer remounts when a new link is opened, and switching views must not hide the button
   const [PROTO] = useState(() => window.location.hash.includes('view=categories'));
   const i = lang === 'EN' ? 0 : 1, t = (a: string, b: string) => (i ? b : a);
@@ -35,33 +37,42 @@ export default function SdmControls({ lang, left, slot, view, onViewChange, show
   const seg = (on: boolean) => `px-3 py-1.5 cursor-pointer ${on ? 'bg-sage-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
   const cats = view === 'categories';
   const views = [
-    { k: 'current', on: view === 'suitability', label: t('Current (1980-2010)', 'Actuel (1980-2010)'), tip: t('Where conditions are suitable today, from 1980-2010 climate', "Où les conditions sont favorables aujourd'hui, selon le climat 1980-2010"), go: () => onViewChange('suitability') },
-  ];
+    { k: 'current', on: view === 'suitability', label: t('Current (1981-2010)', 'Actuel (1981-2010)'), tip: t('Where conditions are suitable today, from 1981-2010 climate', "Où les conditions sont favorables aujourd'hui, selon le climat 1981-2010"), go: () => onViewChange('suitability') },
+    // The connectivity map is a checkbox within Future (view 'connectivity'), so the tab stays pressed and keeps it when re-clicked
+    { k: 'future', on: view === 'future' || view === 'connectivity', label: t('Future (2071-2100)', 'Futur (2071-2100)'), tip: t("Predicted suitability for 2071-2100 under SSP3-7.0, kept to areas near the species' records and range", "Convenance prédite pour 2071-2100 selon le SSP3-7.0, limitée aux zones proches des mentions et de l'aire de l'espèce"), go: () => { if (view !== 'connectivity') onViewChange('future'); } },
+    { k: 'uncertainty', on: view === 'uncertainty', label: t('Uncertainty', 'Incertitude'), tip: t('How many of the 4 models agree the species is present (1981-2010), current period only', 'Nombre de modèles sur 4 qui prédisent la présence de l\'espèce (1981-2010), période actuelle seulement'), go: () => onViewChange('uncertainty') },
+    // Written SDM with "zones" as a subscript; off for species whose zone files are not out yet
+    { k: 'zones', on: view === 'zones', label: 'SDM zones', node: <>SDM<sub className="text-[0.75em]">zones</sub></>, off: zonesOk === false && view !== 'zones',
+      tip: zonesOk === false ? t('No SDM zones for this species yet', 'Pas encore de zones SDM pour cette espèce') : t('Where the species is confirmed, expected or could extend its range today, from the ensemble model cut at a suitability threshold; tick Future zones to add the changes by 2071-2100', "Où l'espèce est confirmée, attendue ou pourrait étendre son aire aujourd'hui, selon le modèle d'ensemble coupé à un seuil de convenance; cochez Zones futures pour ajouter les changements d'ici 2071-2100"),
+      go: () => onViewChange('zones') },
+  ] as { k: string; on: boolean; label: string; tip: string; go: () => void; node?: React.ReactNode; off?: boolean }[];
+  // A phone cannot fit every view, so the group scrolls sideways; fade its right edge while more views lie past it
+  const row = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  const fits = () => { const r = row.current; if (r) setMore(r.scrollLeft + r.clientWidth < r.scrollWidth - 1); };
+  useEffect(() => {
+    fits();
+    const ro = new ResizeObserver(fits);
+    if (row.current) ro.observe(row.current);
+    return () => ro.disconnect();
+  }, [lang]);
   return (
     <div className={`absolute top-3 ${left} right-16 @[600px]:right-[18.5rem] flex flex-wrap items-start gap-2 text-xs font-sans z-10 transition-all duration-300 pointer-events-none [&>*]:pointer-events-auto`}>
-      <div id="sdm-view-buttons" role="group" aria-label={t('Map view', 'Vue de la carte')} className="flex rounded-lg overflow-hidden shadow-sm border border-gray-200">
-        {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} {...tip(`v${v.k}`, v.tip)} className={seg(v.on)}>{v.label}</button>)}
-        {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 and sorts every place into zones', "Compare aujourd'hui et 2100 et classe chaque lieu en zones"))} className={seg(cats)}>
+      <div id="sdm-view-buttons" ref={row} onScroll={fits} role="group" aria-label={t('Map view', 'Vue de la carte')} className={`flex max-w-full rounded-lg overflow-x-auto shadow-sm border border-gray-200 ${more ? 'mask-r-from-[calc(100%-2.5rem)]' : ''}`}>
+        {views.map((v) => <button key={v.k} onClick={v.go} aria-pressed={v.on} disabled={v.off} {...tip(`v${v.k}`, v.tip)} className={`${seg(v.on)} ${v.off ? 'opacity-50 !cursor-not-allowed' : ''}`}>{v.node ?? v.label.replace(/(\d)-(\d)/g, '$1\u2011$2') /* non-breaking hyphen: on a phone the years wrap as one unit */}</button>)}
+        {PROTO && <button onClick={() => onViewChange('categories')} aria-pressed={cats} {...tip('vcat', t('Compares today with 2100 (SSP3-7.0) and sorts every place into zones', "Compare aujourd'hui et 2100 (SSP3-7.0) et classe chaque lieu en zones"))} className={seg(cats)}>
           {t('Zones, current to future', 'Zones, actuel à futur')} <span className="ml-1 text-xs uppercase opacity-70">{t('prototype', 'prototype')}</span>
         </button>}
       </div>
       {/* The layers live in the right-hand column that SdmMap owns */}
       {slot && createPortal(<fieldset className="min-w-0 text-gray-700 flex flex-col gap-1.5">
         <legend className="sr-only">{t('Dots on the map', 'Points sur la carte')}</legend>
-        {checkbox(onToggleObs, showObs, t('Observations by year', 'Observations par année'), tip('obs', t('GBIF observations as dots: baseline ones small, new ones larger', 'Observations GBIF en points : celles de référence petites, les nouvelles plus grosses')))}
         {/* The zones depend on the baseline years, so the slider stays when the dots are hidden */}
         {(showObs || cats) && <Timeline from={span[0]} to={span[1]} onChange={onSpanChange} lang={lang} />}
         {/* A different set from the dated observations above: fixed, undated, and not moved by the slider */}
-        {checkbox(onToggleOcc, showOcc, t('Model training records', "Mentions d'entraînement du modèle"), tip('train', t('The GBIF records the model was trained on, mapped where they fall', "Les mentions GBIF utilisées pour entraîner le modèle, là où elles se trouvent")), occBusy)}
+        {checkbox(onToggleOcc, showOcc, t('GBIF records for the model', 'Mentions GBIF pour le modèle'), tip('train', t('The GBIF records gathered for the model, used or not; colour them by use, year, record type, source or precision', 'Les mentions GBIF rassemblées pour le modèle, utilisées ou non; colorez-les selon leur usage, leur année, leur type, leur source ou leur précision')), occBusy)}
+        {showOcc && occErr && <p role="alert" className="text-xs text-red-700">{t('Could not load GBIF records. Try again later.', 'Impossible de charger les observations GBIF. Réessayez plus tard.')}</p>}
         {extra}
-        <details className="min-w-0 text-xs leading-snug text-gray-600">
-          <summary className="cursor-pointer text-sage-700">{t('How does this work?', 'Comment ça marche?')}</summary>
-          <p className="mt-1">{t('The map is a model ensemble for 1980-2010 at 1 km, clipped to the IUCN range plus areas with records.', "La carte est un ensemble de modèles pour 1980-2010 à 1 km, découpé selon l'aire UICN et les zones avec observations.")}</p>
-          <p className="mt-1">{t('Pick the baseline years with the two handles. Observations from those years are what is taken as already known about where the species lives.', 'Choisissez les années de référence avec les deux poignées. Les observations de ces années représentent ce que l\'on sait déjà de la répartition de l\'espèce.')}</p>
-            {cats && <p className="mt-1">{t('A place counts as a Stronghold when a baseline observation lies within 40 km.', 'Un lieu est un Bastion si une observation de référence se trouve à moins de 40 km.')}</p>}
-            <p className="mt-1">{t('Observations made after the baseline are new. They show as larger dots and test the map: did the species turn up where the model said it could?', 'Les observations faites après la référence sont nouvelles. Elles apparaissent en plus gros points et mettent la carte à l\'épreuve : l\'espèce est-elle apparue là où le modèle le prévoyait?')}</p>
-          <p className="mt-1"><span className="inline-block w-2 h-2 rounded-full bg-white border border-gray-700 align-middle" /> {t('Training records are the fixed set the model learned from; the slider does not change them.', "Les mentions d'entraînement sont l'ensemble fixe dont le modèle a appris; le curseur ne les change pas.")} <span className="inline-block w-2 h-2 rounded-full border border-gray-700 align-middle" style={{ background: '#991b1b' }} /> {t('Outside the IUCN range.', "Hors de l'aire UICN.")}</p>
-        </details>
       </fieldset>, slot)}
       {tips.map(([id, text]) => <span key={id} id={`sdm-tip-${id}`} className="sr-only">{text}</span>)}
     </div>

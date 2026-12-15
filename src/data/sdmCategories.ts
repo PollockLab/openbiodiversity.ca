@@ -17,9 +17,11 @@ export const SUITABLE = 50;
 // Per species: the suitability that 90% of the model's training records reach (scripts/sdm-thresholds.py). The same value
 // is used for today and 2100, so a cell changes status only when its suitability crosses it.
 // A failed load is not kept: the next call asks again, so one network error does not put every species on the fallback
-let thresholds: Promise<Record<string, number>> | undefined;
-export const thresholdOf = (slug: string): Promise<number> =>
-  (thresholds ??= fetch(`${import.meta.env.BASE_URL}sdm-thresholds.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { thresholds = undefined; return {} as Record<string, number>; })).then((t) => t[slug] ?? SUITABLE);
+let thresholds: Promise<Record<string, number> | null> | undefined;
+// undefined: the species has none (too few training records); null: the file did not load
+export const ownThreshold = (slug: string): Promise<number | undefined | null> =>
+  (thresholds ??= fetch(`${import.meta.env.BASE_URL}sdm-thresholds.json`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))).catch(() => { thresholds = undefined; return null; })).then((t) => t && t[slug]);
+export const thresholdOf = (slug: string): Promise<number> => ownThreshold(slug).then((v) => v ?? SUITABLE);
 // shortcut: fixed distance and a hard range edge, not yet the paper's per-species decay (tau); replace once that kernel is settled
 export const NEAR_KM = 40; // a record this close counts as "near"
 
@@ -63,6 +65,15 @@ function raw(cog: string, z: number, x: number, y: number): Promise<Raw> {
   }
   return rawCache.get(k)!;
 }
+// Suitability % at each point from z5 raw tiles (about 1-2 km pixels in Canada), so thousands of records need only the few tiles they fall in; undefined where the map has no value
+export async function valuesAt(cog: string, pts: [number, number][], z = 5): Promise<(number | undefined)[]> {
+  const n = 2 ** z;
+  return Promise.all(pts.map(async ([lon, lat]) => {
+    const fx = (lon + 180) / 360 * n, fy = (1 - Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) / Math.PI) / 2 * n;
+    const x = Math.floor(fx), y = Math.floor(fy), v = (await raw(cog, z, x, y))?.v[Math.floor((fy - y) * T) * T + Math.floor((fx - x) * T)];
+    return v === undefined || v === NODATA ? undefined : v;
+  }));
+}
 // Unclipped present-day and 2100 suitability: the categories compare the two
 const pair = (slug: string, z: number, x: number, y: number) =>
   Promise.all([raw(sdmCogUrl(slug, 'current-model'), z, x, y), raw(sdmCogUrl(slug, '2100'), z, x, y)]);
@@ -74,7 +85,9 @@ const zonesCache = new Map<string, Promise<Zones | null>>();
 export const zonesOf = (slug: string, set: string): Promise<Zones | null> => {
   const k = `${slug}|${set}`;
   // A network error is not kept, so the next call asks again; a 404 is
-  if (!zonesCache.has(k)) zonesCache.set(k, fetch(sdmZonesUrl(slug, set, 'json')).then((r) => (r.ok ? r.json() : null), () => { zonesCache.delete(k); return null; }));
+  if (!zonesCache.has(k)) zonesCache.set(k, fetch(sdmZonesUrl(slug, set, 'json')).then((r) => (r.ok ? r.json() : null), () => { zonesCache.delete(k); return null; })
+    // Zones built at an older threshold count as missing, so the map follows sdm-thresholds.json until sdm-zones.py rebuilds them
+    .then(async (z: Zones | null) => { const thr = z && await ownThreshold(slug); if (z && thr === null) zonesCache.delete(k); return z && (thr === null || z.threshold === (thr ?? SUITABLE)) ? z : null; }));
   return zonesCache.get(k)!;
 };
 // Titiler paints the codes directly; a hidden zone has no colormap entry, so it is clear like 0 and nodata
