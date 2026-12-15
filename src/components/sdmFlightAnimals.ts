@@ -209,7 +209,7 @@ const HERDS: Record<string, Kind | Kind[]> = {
   // the model's own species and its near-identical relatives in the same genus
   ...many(SKUNK, ['mephitis-mephitis', 'mephitis-macroura']), ...many(FOX, ['vulpes-velox', 'vulpes-macrotis']), ...many(TORTOISE, ['gopherus-agassizii', 'gopherus-morafkai', 'gopherus-polyphemus']),
   ...many(PIGEON, ['patagioenas-fasciata', 'patagioenas-flavirostris', 'patagioenas-leucocephala']), ...many(GULL, GULLS), ...many(CHIPMUNK, CHIPMUNKS),
-  ...many(ELK, ['cervus-canadensis', 'rangifer-tarandus']), ...many(COYOTE, ['canis-latrans', 'canis-rufus']), ...many(BLUEBIRD, ['sialia-sialis', 'sialia-mexicana']),
+  ...many(ELK, ['cervus-canadensis']), ...many(COYOTE, ['canis-latrans', 'canis-rufus']), ...many(BLUEBIRD, ['sialia-sialis', 'sialia-mexicana']),
   ...many(OWL, ['bubo-virginianus', 'strix-varia', 'strix-occidentalis', 'strix-nebulosa']), ...many(TURTLE, ['emydoidea-blandingii', 'graptemys-gibbonsi', 'graptemys-pearlensis', 'graptemys-pulchra']),
   ...many(EAGLE, ['haliaeetus-leucocephalus', 'aquila-chrysaetos']),
   ...many(DEER, ['odocoileus-virginianus', 'odocoileus-hemionus']),
