@@ -2387,5 +2387,79 @@
    "src": "layers/ecoregions_ecoregions.png",
    "srcHi": "layers/ecoregions_ecoregions_hi.png"
   }
+ },
+ "richness": {
+  "vertebrate": {
+   "title": "All vertebrates",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 19.3,
+   "vmax": 150.0,
+   "src": "layers/richness_vertebrate.png",
+   "srcHi": "layers/richness_vertebrate_hi.png"
+  },
+  "birds": {
+   "title": "Birds",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 15.2,
+   "vmax": 117.0,
+   "src": "layers/richness_birds.png",
+   "srcHi": "layers/richness_birds_hi.png"
+  },
+  "mammals": {
+   "title": "Mammals",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 3.89,
+   "vmax": 28.0,
+   "src": "layers/richness_mammals.png",
+   "srcHi": "layers/richness_mammals_hi.png"
+  },
+  "amphibians": {
+   "title": "Amphibians",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 0.0,
+   "vmax": 8.8,
+   "src": "layers/richness_amphibians.png",
+   "srcHi": "layers/richness_amphibians_hi.png"
+  },
+  "reptiles": {
+   "title": "Reptiles",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 0.0,
+   "vmax": 5.11,
+   "src": "layers/richness_reptiles.png",
+   "srcHi": "layers/richness_reptiles_hi.png"
+  },
+  "plants": {
+   "title": "Vascular plants",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 35.4,
+   "vmax": 591.0,
+   "src": "layers/richness_plants.png",
+   "srcHi": "layers/richness_plants_hi.png"
+  },
+  "cosewic": {
+   "title": "Species at risk (COSEWIC)",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 4.12,
+   "vmax": 31.8,
+   "src": "layers/richness_cosewic.png",
+   "srcHi": "layers/richness_cosewic_hi.png"
+  },
+  "iucn": {
+   "title": "Species at risk (IUCN)",
+   "w": 1405,
+   "h": 1152,
+   "vmin": 2.22,
+   "vmax": 9.18,
+   "src": "layers/richness_iucn.png",
+   "srcHi": "layers/richness_iucn_hi.png"
+  }
  }
 }

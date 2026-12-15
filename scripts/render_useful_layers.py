@@ -2,15 +2,15 @@
 # requires-python = ">=3.9"
 # dependencies = ["numpy", "pillow", "matplotlib"]
 # ///
-"""Render the extra "10 useful layers" rasters to PNGs on the richness grid.
+"""Render the "10 useful layers" rasters to PNGs on one shared display grid.
 
 Usage: uv run scripts/render_useful_layers.py [id ...]   (needs gdalwarp on PATH)
 
-Grid (derived from the embedded richness PNGs): the 300 m LAEA grid of the KBA /
-land cover / footprint COGs (UL -2145000,4276000, 18270 x 14980 px) resampled to
-1405 x 1152 (overview) and 2283 x 1872 (hi). Same extent for both, so every layer
-overlays the richness images exactly. Continuous layers use viridis between the
-2nd and 98th percentile of valid pixels, nodata transparent.
+Grid: the 300 m LAEA grid of the KBA / land cover / footprint COGs
+(UL -2145000,4276000, 18270 x 14980 px) resampled to 1405 x 1152 (overview) and
+2283 x 1872 (hi). Same extent for both, so every layer overlays the others exactly.
+Continuous layers use viridis between the 2nd and 98th percentile of valid pixels,
+nodata transparent.
 """
 import colorsys, csv, io, json, os, subprocess, sys, tempfile, urllib.request
 import numpy as np
@@ -22,6 +22,13 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "public", "
 SRS = "+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
 TE = (-2145000, -218000, 3336000, 4276000)  # xmin ymin xmax ymax
 SIZES = {"src": (1405, 1152), "srcHi": (2283, 1872)}
+
+# Richness: expected species per 1 km cell (SDM ensemble suitability clipped to range, 1981-2010), key -> file taxon.
+RICHNESS = {"vertebrate": "vertebrates", "birds": "birds", "mammals": "mammals", "amphibians": "amphibians",
+            "reptiles": "reptiles", "plants": "plants", "cosewic": "cosewic-at-risk", "iucn": "iucn-at-risk"}
+RICHNESS_TITLES = {"vertebrate": "All vertebrates", "birds": "Birds", "mammals": "Mammals", "amphibians": "Amphibians",
+                   "reptiles": "Reptiles", "plants": "Vascular plants", "cosewic": "Species at risk (COSEWIC)",
+                   "iucn": "Species at risk (IUCN)"}
 
 ENDEMISM = {"vertebrate": "Vertebrate", "birds": "Birds", "mammals": "Mammals",
             "amphibians": "Amphibians", "reptiles": "Reptiles", "threatened": "Threatened"}
@@ -80,9 +87,13 @@ def cluster_classes(item):
 
 
 # id, key, title, eyebrow, desc, src path, kind, resampling, class names
-ITEMS = [{"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
-          "path": f"02_endemism/{n}_endemism_sett2_300m.COG.tif", "kind": "continuous", "r": "average"}
-         for k, n in ENDEMISM.items()] + [
+ITEMS = [{"id": "richness", "key": k, "title": RICHNESS_TITLES[k],
+          "path": f"01_richness/canada_richness_{n}_sdm-ensemble-clipped_1km_1981-2010.tif",
+          "kind": "continuous", "r": "average"}
+         for k, n in RICHNESS.items()] + [
+    {"id": "endemism", "key": k, "title": ENDEMISM_TITLES[k],
+     "path": f"02_endemism/{n}_endemism_sett2_300m.COG.tif", "kind": "continuous", "r": "average"}
+    for k, n in ENDEMISM.items()] + [
     {"id": "kba", "key": None, "title": "KBA", "path": "03_kba/KBACanada_raster_2026-08-21.tif",
      "kind": "categorical", "r": "max", "names": {1: "Key Biodiversity Area"}, "colors": {1: (217, 83, 30)}},
     {"id": "landcover", "key": None, "title": "Land cover", "path": "07_land_cover/CEC_300m.tif",
