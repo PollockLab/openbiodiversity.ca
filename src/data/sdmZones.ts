@@ -9,8 +9,10 @@ export type ZonePeriod = 'present' | 'future';
 // Two cut-offs ship side by side: 'maxsss' (the ensemble's max sensitivity + specificity threshold, the default) and 'records'
 // (the suitability that 95% of the species' record cells reach, effort-weighted); species with too few records have only maxsss
 export type ZoneSet = 'maxsss' | 'records';
-export const ZONE_SET: ZoneSet = 'maxsss';
-export const ZONE_SETS: ZoneSet[] = ['maxsss', 'records'];
+// For now only the records zones are shown, with no cut-off switch, and a species without them has no zones.
+// To bring MaxSSS back: ZONE_SETS = ['maxsss', 'records'] (the switch returns with it) and ZONE_SET = 'maxsss' to make it the default again
+export const ZONE_SET: ZoneSet = 'records';
+export const ZONE_SETS: ZoneSet[] = ['records'];
 
 const ZONE_FILES: Record<ZonePeriod, string> = { present: '1km_1981-2010', future: '1km_2071-2100-ssp370' };
 // The tiler caches COGs by URL; bump this whenever the zone files are overwritten under the same names
