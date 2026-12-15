@@ -902,7 +902,6 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
             {view === 'zones' ? (zonesOk === false
               ? <div className="text-xs text-gray-600">{lang === 'EN' ? 'No SDM zones for this species yet' : "Pas encore de zones SDM pour cette espèce"}</div>
               : <>
-              <div className="text-gray-700 text-xs font-semibold">{zfut ? (lang === 'EN' ? 'Zones, 1981-2010 to 2071-2100' : 'Zones, 1981-2010 à 2071-2100') : (lang === 'EN' ? 'Zones, 1981-2010' : 'Zones, 1981-2010')}</div>
               <ZoneBars lang={lang} areas={zfut ? zcombined?.combined : zinfo ? presentAreas(zinfo, zset) : undefined} future={zfut} estimated={zfut && !!zcombined?.estimated} />
               {/* Unsuitable cells are left clear so the basemap reads through */}
               <div className="flex items-center gap-2 mt-1 text-xs">
@@ -1036,6 +1035,19 @@ function ZoneBars({ lang, areas, future, estimated }: { lang: string; areas?: nu
   const km2 = (n: number) => `${Math.round(n).toLocaleString(i ? 'fr-CA' : 'en-CA')} km²`;
   return (
     <div className="mt-1 rounded-lg bg-[#f3f1ec] px-2 py-1.5 space-y-1.5" aria-busy={!areas}>
+      {/* How to read a row: the lighter part has no records nearby, the darker part has, and the % is the darker part's share */}
+      <div className="pb-1.5 border-b border-black/10">
+        <div className="text-[10px] uppercase tracking-wide font-semibold text-gray-500">{i ? 'Comment lire' : 'How to read'}</div>
+        <div className="mt-0.5 flex h-2.5 w-full overflow-hidden rounded-sm">
+          <span className="w-1/2 bg-gray-300" />
+          <span className="w-1/2 bg-gray-500" />
+        </div>
+        <div className="mt-0.5 flex justify-between gap-2 text-[10px] leading-tight">
+          <span className="text-gray-500">{i ? 'Sans mentions' : 'No records'}</span>
+          <span className="font-semibold text-gray-700">{i ? 'Mentions' : 'Records'}</span>
+        </div>
+        <div className="mt-0.5 text-[10px] leading-tight text-gray-500">{i ? '% : part de la zone en couleur foncée, avec des mentions à proximité' : '%: share of each zone in the darker colour, with records nearby'}</div>
+      </div>
       {ZONE_GROUPS.filter((g) => future || !g.future).map((g) => {
         const light = zone(g.light), dark = zone(g.dark);
         const nl = areas?.[g.light] ?? 0, nd = areas?.[g.dark] ?? 0, n = nl + nd;
@@ -1063,7 +1075,6 @@ function ZoneBars({ lang, areas, future, estimated }: { lang: string; areas?: nu
           </div>
         );
       })}
-      <div className="text-[10px] leading-tight text-gray-500">{i ? '% : part de la zone en couleur foncée, avec des mentions à proximité' : '%: share of each zone in the darker colour, with records nearby'}</div>
     </div>
   );
 }
