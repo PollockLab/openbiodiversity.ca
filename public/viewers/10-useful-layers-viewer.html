@@ -515,6 +515,125 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 
+/* French when opened with ?lang=fr (the site's FR toggle sets it). Ecoregion proper names stay in English. */
+const LANG = new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en";
+const FR = {
+"10 Useful Layers": "10 couches utiles",
+"Select a layer to begin": "Choisissez une couche pour commencer",
+"Choose a layer in the sidebar.": "Choisissez une couche dans le panneau latéral.",
+"Compare split": "Séparation de la comparaison",
+"Save figure (PNG)": "Enregistrer la figure (PNG)",
+"Borders": "Frontières",
+"KBA outlines": "Contours des ZCB",
+"Compare": "Comparer",
+"None": "Aucune",
+"Soon": "Bientôt",
+"Collapse sidebar": "Réduire le panneau",
+"Key Biodiversity Area outline ·": "Contour de zone clé pour la biodiversité ·",
+"borders: Natural Earth": "frontières : Natural Earth",
+"10 Useful Layers (Pollock Lab)": "10 couches utiles (Laboratoire Pollock)",
+"Richness": "Richesse",
+"Endemism": "Endémisme",
+"KBA": "ZCB",
+"Connectivity": "Connectivité",
+"Biodiversity knowledge index": "Indice de connaissance de la biodiversité",
+"Bioregions": "Biorégions",
+"Land cover": "Couverture terrestre",
+"Human footprint": "Empreinte humaine",
+"Carbon": "Carbone",
+"Land tenure protection": "Régime foncier et protection",
+"Richness of vertebrate species per 1 km cell, by taxon.": "Richesse en espèces de vertébrés par cellule de 1 km, par taxon.",
+"Richness of bird species per 1 km cell, by taxon.": "Richesse en espèces d'oiseaux par cellule de 1 km, par taxon.",
+"Richness of mammal species per 1 km cell, by taxon.": "Richesse en espèces de mammifères par cellule de 1 km, par taxon.",
+"Richness of amphibian species per 1 km cell, by taxon.": "Richesse en espèces d'amphibiens par cellule de 1 km, par taxon.",
+"Richness of reptile species per 1 km cell, by taxon.": "Richesse en espèces de reptiles par cellule de 1 km, par taxon.",
+"Richness of vascular plant species per 1 km cell, by taxon.": "Richesse en espèces de plantes vasculaires par cellule de 1 km, par taxon.",
+"Richness of species at risk per 1 km cell: 332 animals and plants assessed by COSEWIC as Endangered, Threatened or Special Concern.": "Richesse en espèces en péril par cellule de 1 km : 332 animaux et plantes évalués par le COSEPAC comme en voie de disparition, menacés ou préoccupants.",
+"Richness of species at risk per 1 km cell: 44 animals and plants on the IUCN Red List as Critically Endangered, Endangered or Vulnerable.": "Richesse en espèces en péril par cellule de 1 km : 44 animaux et plantes inscrits sur la Liste rouge de l'UICN comme en danger critique, en danger ou vulnérables.",
+"Richness per cell": "Richesse par cellule",
+"Low → high richness": "Faible → forte richesse",
+"Endemism per 300m grid cell, by taxon.": "Endémisme par cellule de 300 m, par taxon.",
+"Endemism per cell": "Endémisme par cellule",
+"Low → high endemism": "Faible → fort endémisme",
+"Key Biodiversity Areas, resampled to the display grid (a cell is shown if any KBA falls in it).": "Zones clés pour la biodiversité, rééchantillonnées sur la grille d'affichage (une cellule est affichée si une ZCB s'y trouve).",
+"Key Biodiversity Areas": "Zones clés pour la biodiversité",
+"Key Biodiversity Area": "Zone clé pour la biodiversité",
+"Modelled current density, 300m grid cells. Higher values mean more of the modelled movement flows through the cell.": "Densité de courant modélisée, cellules de 300 m. Plus la valeur est élevée, plus le mouvement modélisé traverse la cellule.",
+"Current density": "Densité de courant",
+"Low → high connectivity": "Faible → forte connectivité",
+"How well iNaturalist records cover each hexagonal cell's species (biodiversity coverage) and its climate (climate coverage), by taxon group. Each axis has three classes, low to high.": "Dans quelle mesure les observations iNaturalist couvrent les espèces (couverture de la biodiversité) et le climat (couverture climatique) de chaque cellule hexagonale, par groupe taxonomique. Chaque axe compte trois classes, de faible à élevée.",
+"Coverage": "Couverture",
+"Biodiversity coverage": "Couverture de la biodiversité",
+"Climate coverage": "Couverture climatique",
+"Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.": "Biorégions issues du regroupement de modèles de distribution d'espèces, à trois niveaux emboîtés. Chaque groupe porte le nom de l'écozone, de l'écoprovince ou de l'écorégion officielle qu'il recoupe le plus.",
+"Cluster": "Groupe",
+"Clusters by main region": "Groupes par région principale",
+"Land cover classes, mode of 300m cells.": "Classes de couverture terrestre, mode des cellules de 300 m.",
+"Land cover class": "Classe de couverture terrestre",
+"Cumulative human pressure, 300m grid cells.": "Pression humaine cumulée, cellules de 300 m.",
+"Human footprint index": "Indice d'empreinte humaine",
+"Low → high pressure": "Faible → forte pression",
+"Total carbon stock (soil to 1 m plus forest), kg/m². Source: Canadian carbon stocks, Sothe et al. 2022.": "Stock total de carbone (sol jusqu'à 1 m et forêt), kg/m². Source : stocks de carbone du Canada, Sothe et al. 2022.",
+"Carbon stock (kg/m²)": "Stock de carbone (kg/m²)",
+"Low → high carbon": "Faible → fort stock de carbone",
+"Land tenure and protection classes, mode of 300m cells.": "Classes de régime foncier et de protection, mode des cellules de 300 m.",
+"Tenure class": "Classe de régime foncier",
+"All taxa": "Tous les taxons",
+"All vertebrates": "Tous les vertébrés",
+"Amphibians": "Amphibiens",
+"Animals": "Animaux",
+"Arthropods": "Arthropodes",
+"Birds": "Oiseaux",
+"Chordates": "Cordés",
+"Ecoprovinces": "Écoprovinces",
+"Ecoregions": "Écorégions",
+"Ecozones": "Écozones",
+"Fungi": "Champignons",
+"Mammals": "Mammifères",
+"Plants": "Plantes",
+"Species at risk (COSEWIC)": "Espèces en péril (COSEPAC)",
+"Species at risk (IUCN)": "Espèces en péril (UICN)",
+"Threatened species": "Espèces menacées",
+"Vascular plants": "Plantes vasculaires",
+"Temperate or sub-polar needleleaf forest": "Forêt de conifères tempérée ou subpolaire",
+"Sub-polar taiga needleleaf forest": "Forêt de conifères de la taïga subpolaire",
+"Temperate or sub-polar broadleaf deciduous forest": "Forêt de feuillus tempérée ou subpolaire",
+"Mixed forest": "Forêt mixte",
+"Temperate or sub-polar shrubland": "Arbustaie tempérée ou subpolaire",
+"Temperate or sub-polar grassland": "Prairie tempérée ou subpolaire",
+"Sub-polar or polar shrubland-lichen-moss": "Arbustaie-lichen-mousse subpolaire ou polaire",
+"Sub-polar or polar grassland-lichen-moss": "Prairie-lichen-mousse subpolaire ou polaire",
+"Sub-polar or polar barren-lichen-moss": "Terrain stérile-lichen-mousse subpolaire ou polaire",
+"Wetland": "Milieu humide",
+"Cropland": "Terres cultivées",
+"Barren land": "Terrain stérile",
+"Urban": "Zone urbaine",
+"Water": "Eau",
+"Snow and ice": "Neige et glace",
+"Indigenous": "Autochtone",
+"Private": "Privé",
+"Protected": "Protégé",
+"Public": "Public",
+"Other": "Autre",
+"Boreal Cordillera": "Cordillère boréale",
+"Boreal Plains": "Plaines boréales",
+"Boreal Shield": "Bouclier boréal",
+"Hudson Plains": "Plaines hudsoniennes",
+"Montane Cordillera": "Cordillère montagnarde",
+"Northern Arctic": "Haut-Arctique",
+"Southern Arctic": "Bas-Arctique",
+"Pacific Maritime": "Maritime du Pacifique",
+"Prairies": "Prairies",
+"Taiga Shield": "Taïga du Bouclier"
+};
+const t = s => LANG === "fr" ? FR[s] || (/^Ecoprovince \d+$/.test(s) ? s.replace("Ecoprovince", "Écoprovince") : s) : s;
+if (LANG === "fr") {
+  document.documentElement.lang = "fr";
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const n = walk.currentNode, k = n.textContent.trim(); if (FR[k]) n.textContent = n.textContent.replace(k, FR[k]); }
+  document.querySelectorAll("[title],[aria-label]").forEach(el => ["title", "aria-label"].forEach(a => el.hasAttribute(a) && el.setAttribute(a, t(el.getAttribute(a)))));
+}
+
 const SUBLAYER_ORDER = ["vertebrate","birds","mammals","amphibians","reptiles","threatened"];
 
 /* Top-level project layers. Expandable ones have a per-taxon dict in LAYER_DATA. */
@@ -563,6 +682,11 @@ const PROJECT_LAYERS = [
     label: "Tenure class" },
 ];
 
+PROJECT_LAYERS.forEach(l => {
+  ["name", "eyebrow", "desc", "label", "unit", "legendTitle", "xLabel", "yLabel"].forEach(f => l[f] && (l[f] = t(l[f])));
+  if (l.descs) for (const k in l.descs) l.descs[k] = t(l.descs[k]);
+});
+
 /* id -> data (single layers) or id -> { taxon: data } (expandable), loaded from
    layers/layers.json (see scripts/render_useful_layers.py). */
 const LAYER_DATA = {};
@@ -601,7 +725,7 @@ PROJECT_LAYERS.forEach(layer => {
   if (!layer.available) {
     const tag = document.createElement("span");
     tag.className = "soon-tag";
-    tag.textContent = "Soon";
+    tag.textContent = t("Soon");
     row.appendChild(tag);
   } else if (layer.expandable) {
     const chev = document.createElement("span");
@@ -943,9 +1067,9 @@ async function exportFigure() {
   let sx = 40;
   if (map.hasLayer(kbaLine)) {
     Object.assign(ctx, { strokeStyle: "rgb(224,33,138)", lineWidth: 3 }).strokeRect(sx + 1.5, H + F - 36, 18, 15);
-    sx += 28 + text("Key Biodiversity Area outline ·", sx + 28, H + F - 22, 16, "#686c63") + 6;
+    sx += 28 + text(t("Key Biodiversity Area outline ·"), sx + 28, H + F - 22, 16, "#686c63") + 6;
   }
-  text(`openbiodiversity.ca · 10 Useful Layers (Pollock Lab) · borders: Natural Earth · ${new Date().toISOString().slice(0, 10)}`, sx, H + F - 22, 16, "#686c63");
+  text(`openbiodiversity.ca · ${t("10 Useful Layers (Pollock Lab)")} · ${t("borders: Natural Earth")} · ${new Date().toISOString().slice(0, 10)}`, sx, H + F - 22, 16, "#686c63");
   const name = shownHash + (compareValue ? "-vs-" + compareValue : "");
   const a = Object.assign(document.createElement("a"), { download: name.replaceAll("/", "-") + ".png" });
   ctx.canvas.toBlob(blob => { a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
@@ -1023,6 +1147,10 @@ fetch("layers/layers.json").then(r => r.json()).catch(err => {
   addBase(extra.base);
   delete extra.base;
   Object.assign(LAYER_DATA, extra);
+  for (const v of Object.values(LAYER_DATA)) for (const d of v.src ? [v] : Object.values(v)) {
+    d.title = t(d.title);
+    (d.classes || []).forEach(c => c.label = t(c.label));
+  }
   buildSidebar();
   buildCompare();
   const [shown, query] = location.hash.slice(1).split("?");
