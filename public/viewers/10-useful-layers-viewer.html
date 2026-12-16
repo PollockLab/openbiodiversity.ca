@@ -277,6 +277,9 @@
     font-size:11px; color:var(--text-muted);
     cursor:pointer;
   }
+  .figure-btn{ margin-top:8px; width:100%; font:inherit; font-size:11px; color:var(--text); background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 0; cursor:pointer; }
+  .figure-btn:hover{ background:var(--accent-soft, #eef4ee); }
+  .figure-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
   .compare-row{ display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--text-muted); }
   .compare-row select{ flex:1; min-width:0; font:inherit; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 4px; background:#fff; }
   .swipe{ position:absolute; top:0; bottom:0; width:0; z-index:999; display:none; }
@@ -501,6 +504,7 @@
       <label class="legend-borders"><input type="checkbox" id="bordersToggle" checked> Borders</label>
       <label class="legend-borders legend-kba"><input type="checkbox" id="kbaToggle"> KBA outlines</label>
       <label class="compare-row">Compare <select id="compareSelect"><option value="">None</option></select></label>
+      <button type="button" class="figure-btn" id="figureBtn">Save figure (PNG)</button>
     </div>
   </main>
 </div>
@@ -856,6 +860,71 @@ function selectLayer(layer, key, rowEl) {
 map.on("zoomend", () => {
   applyTier(tierForZoom(map.getZoom()));
 });
+
+/* ---------------- Figure export ---------------- */
+/* The shown layer over water, land, and the borders and KBA outlines that are switched on, at the high-res tier,
+   with its title, key and sources underneath: a map ready for a report, without the viewer's chrome. */
+const loadImg = src => new Promise((ok, fail) => Object.assign(new Image(), { onload() { ok(this); }, onerror: fail, src }));
+async function exportFigure() {
+  const data = currentLayerData;
+  const [img, landImg, kbaImg] = await Promise.all([data.srcHi, base.srcHi, base.kbaHi].map(loadImg));
+  const k = img.naturalWidth / data.w, W = img.naturalWidth, H = img.naturalHeight;
+  const ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = "400 18px Inter, system-ui, sans-serif";
+  /* categorical keys wrap; lay the swatches out first so the footer can grow to fit them */
+  const key = document.getElementById("legendLabel").textContent, keyX = 40 + ctx.measureText(key).width * 20 / 18 + 24;
+  const swatches = [];
+  let sx = keyX, row = 0;
+  for (const c of data.classes || []) {
+    const w = 26 + ctx.measureText(c.label).width + 18;
+    if (sx + w > W - 40 && sx > keyX) { sx = keyX; row++; }
+    swatches.push([c, sx, row]);
+    sx += w;
+  }
+  const F = 150 + row * 30;
+  Object.assign(ctx.canvas, { width: W, height: H + F });
+  const at = ([y, x]) => [x * k, H - y * k];
+  ctx.fillStyle = "#d7dcde";
+  ctx.fillRect(0, 0, W, H);
+  const [[y0, x0], [y1, x1]] = base.bounds;
+  ctx.drawImage(landImg, x0 * k, H - y1 * k, (x1 - x0) * k, (y1 - y0) * k);
+  ctx.drawImage(img, 0, 0, W, H);
+  if (map.hasLayer(kbaLine)) ctx.drawImage(kbaImg, 0, 0, W, H);
+  if (map.hasLayer(borders)) [[base.provincial, "rgba(138,144,153,.6)", 1.2], [base.national, "rgba(91,97,112,.7)", 2]].forEach(([lines, color, width]) => {
+    ctx.beginPath();
+    lines.forEach(l => l.forEach((p, i) => ctx[i ? "lineTo" : "moveTo"](...at(p))));
+    Object.assign(ctx, { strokeStyle: color, lineWidth: width, lineJoin: "round", lineCap: "round" }).stroke();
+  });
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, H, W, F);
+  const text = (t, x, y, size, color = "#1f2320", weight = 400) => {
+    Object.assign(ctx, { font: `${weight} ${size}px Inter, system-ui, sans-serif`, fillStyle: color, textBaseline: "alphabetic" });
+    ctx.fillText(t, x, y);
+    return ctx.measureText(t).width;
+  };
+  const eyebrow = document.getElementById("topbarEyebrow").textContent, title = document.getElementById("topbarTitle").textContent;
+  text([...new Set([eyebrow, title])].filter(t => t && t !== "—").join(": "), 40, H + 48, 30, "#1f2320", 600);
+  let x = keyX;
+  text(key, 40, H + 92, 20, "#686c63");
+  if (data.classes) {
+    for (const [c, cx, r] of swatches) {
+      ctx.fillStyle = c.color;
+      ctx.fillRect(cx, H + 76 + r * 30, 18, 18);
+      text(c.label, cx + 26, H + 92 + r * 30, 18);
+    }
+  } else {
+    const g = ctx.createLinearGradient(x, 0, x + 360, 0);
+    ["#440154", "#414487", "#2a788e", "#22a884", "#7ad151", "#fde725"].forEach((c, i) => g.addColorStop(i / 5, c));
+    x += text(fmt(data.vmin), x, H + 92, 18) + 10;
+    ctx.fillStyle = g;
+    ctx.fillRect(x, H + 78, 360, 14);
+    text(fmt(data.vmax), x + 370, H + 92, 18);
+  }
+  text(`openbiodiversity.ca · 10 Useful Layers (Pollock Lab) · borders: Natural Earth · ${new Date().toISOString().slice(0, 10)}`, 40, H + F - 22, 16, "#686c63");
+  const a = Object.assign(document.createElement("a"), { download: shownHash.replace("/", "-") + ".png" });
+  ctx.canvas.toBlob(blob => { a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+}
+document.getElementById("figureBtn").addEventListener("click", () => exportFigure().catch(err => console.warn("figure export failed", err)));
 
 /* ---------------- Value under the cursor ---------------- */
 /* Each shown layer's overview image is drawn to a canvas. Categorical: the pixel colour maps back to its class.
