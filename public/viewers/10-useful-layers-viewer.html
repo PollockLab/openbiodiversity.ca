@@ -386,6 +386,16 @@
     color:var(--text-dim);
     margin-top:4px;
   }
+  .legend-gap{
+    margin-top:8px;
+    padding-top:7px;
+    border-top:1px solid var(--line);
+    font-size:10.5px;
+    line-height:1.45;
+    color:var(--text-muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .legend-gap b{ color:var(--text); font-weight:600; }
   .legend-classes{
     max-height:min(300px, 45vh);
     overflow-y:auto;
@@ -501,6 +511,7 @@
           <span id="legendMax">0</span>
         </div>
         <div class="legend-unit" id="legendUnit"></div>
+        <div class="legend-gap" id="legendGap" hidden></div>
       </div>
       <div class="legend-classes" id="legendClasses" style="display:none;"></div>
       <div class="legend-bivar" id="legendBivar" style="display:none;"></div>
@@ -686,6 +697,23 @@ PROJECT_LAYERS.forEach(l => {
   ["name", "eyebrow", "desc", "label", "unit", "legendTitle", "xLabel", "yLabel"].forEach(f => l[f] && (l[f] = t(l[f])));
   if (l.descs) for (const k in l.descs) l.descs[k] = t(l.descs[k]);
 });
+
+/* Share of the layer's top 5 % cells inside KBAs vs the KBA share of all cells (scripts/kba_hotspots.py).
+   p comes from 199 random shifts of the KBA map, which keep both maps' clumping. */
+function showGap(k) {
+  const el = document.getElementById("legendGap");
+  el.hidden = !k;
+  if (!k) return;
+  const h = k.top5, pct = x => (100 * x).toLocaleString(LANG, { maximumFractionDigits: 1 }) + " %";
+  const ratio = h.ratio.toLocaleString(LANG, { maximumFractionDigits: 1 }) + "×";
+  const sig = h.p <= 0.05;
+  el.innerHTML = LANG === "fr"
+    ? `<b>Points chauds (5 % supérieurs) dans les ZCB : ${pct(h.share)}</b><br>contre ${pct(k.expected)} attendu, soit ${ratio}, ${sig ? "plus que des ZCB déplacées au hasard" : "dans la marge de ZCB déplacées au hasard"} (p = ${h.p})`
+    : `<b>Top 5 % hotspots inside KBAs: ${pct(h.share)}</b><br>vs ${pct(k.expected)} expected, so ${ratio}, ${sig ? "more than randomly shifted KBAs give" : "within what randomly shifted KBAs give"} (p = ${h.p})`;
+  el.title = LANG === "fr"
+    ? "Part des cellules de 900 m du 5 % supérieur couvertes par une ZCB, comparée à la part de toutes les cellules. p : 199 déplacements aléatoires de la carte des ZCB, qui gardent leur regroupement spatial."
+    : "Share of the top 5 % of 900 m cells covered by a KBA, against the share of all cells. p: 199 random shifts of the KBA map, which keep its spatial clumping.";
+}
 
 /* id -> data (single layers) or id -> { taxon: data } (expandable), loaded from
    layers/layers.json (see scripts/render_useful_layers.py). */
@@ -950,6 +978,7 @@ function selectLayer(layer, key, rowEl) {
   document.getElementById("topbarTitle").textContent = data.title;
   document.getElementById("topbarDesc").textContent = (layer.descs && layer.descs[key]) || layer.desc;
   document.getElementById("legendLabel").textContent = layer.legendTitle || layer.label;
+  showGap(data.kba);
 
   /* Categorical layers get a swatch list, continuous ones the gradient bar */
   const classesEl = document.getElementById("legendClasses");

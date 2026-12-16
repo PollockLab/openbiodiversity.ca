@@ -2396,7 +2396,28 @@
    "vmin": 19.3,
    "vmax": 150.0,
    "src": "layers/richness_vertebrate.png",
-   "srcHi": "layers/richness_vertebrate_hi.png"
+   "srcHi": "layers/richness_vertebrate_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0521,
+     "ratio": 2.96,
+     "null95": [
+      0.04,
+      3.54
+     ],
+     "p": 0.04
+    },
+    "top10": {
+     "share": 0.0442,
+     "ratio": 2.51,
+     "null95": [
+      0.06,
+      3.21
+     ],
+     "p": 0.065
+    }
+   }
   },
   "birds": {
    "title": "Birds",
@@ -2405,7 +2426,28 @@
    "vmin": 15.2,
    "vmax": 117.0,
    "src": "layers/richness_birds.png",
-   "srcHi": "layers/richness_birds_hi.png"
+   "srcHi": "layers/richness_birds_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0494,
+     "ratio": 2.8,
+     "null95": [
+      0.05,
+      3.22
+     ],
+     "p": 0.07
+    },
+    "top10": {
+     "share": 0.0426,
+     "ratio": 2.42,
+     "null95": [
+      0.09,
+      2.94
+     ],
+     "p": 0.065
+    }
+   }
   },
   "mammals": {
    "title": "Mammals",
@@ -2414,7 +2456,28 @@
    "vmin": 3.89,
    "vmax": 28.0,
    "src": "layers/richness_mammals.png",
-   "srcHi": "layers/richness_mammals_hi.png"
+   "srcHi": "layers/richness_mammals_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.047,
+     "ratio": 2.67,
+     "null95": [
+      0.01,
+      4.33
+     ],
+     "p": 0.07
+    },
+    "top10": {
+     "share": 0.043,
+     "ratio": 2.44,
+     "null95": [
+      0.02,
+      3.41
+     ],
+     "p": 0.075
+    }
+   }
   },
   "amphibians": {
    "title": "Amphibians",
@@ -2423,7 +2486,28 @@
    "vmin": 0.0,
    "vmax": 8.8,
    "src": "layers/richness_amphibians.png",
-   "srcHi": "layers/richness_amphibians_hi.png"
+   "srcHi": "layers/richness_amphibians_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0556,
+     "ratio": 3.16,
+     "null95": [
+      0.0,
+      4.03
+     ],
+     "p": 0.075
+    },
+    "top10": {
+     "share": 0.0437,
+     "ratio": 2.48,
+     "null95": [
+      0.0,
+      5.03
+     ],
+     "p": 0.095
+    }
+   }
   },
   "reptiles": {
    "title": "Reptiles",
@@ -2432,7 +2516,28 @@
    "vmin": 0.0,
    "vmax": 5.11,
    "src": "layers/richness_reptiles.png",
-   "srcHi": "layers/richness_reptiles_hi.png"
+   "srcHi": "layers/richness_reptiles_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0848,
+     "ratio": 4.82,
+     "null95": [
+      0.0,
+      4.15
+     ],
+     "p": 0.01
+    },
+    "top10": {
+     "share": 0.0565,
+     "ratio": 3.21,
+     "null95": [
+      0.0,
+      3.45
+     ],
+     "p": 0.04
+    }
+   }
   },
   "plants": {
    "title": "Vascular plants",
@@ -2441,7 +2546,28 @@
    "vmin": 35.4,
    "vmax": 591.0,
    "src": "layers/richness_plants.png",
-   "srcHi": "layers/richness_plants_hi.png"
+   "srcHi": "layers/richness_plants_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0526,
+     "ratio": 2.99,
+     "null95": [
+      0.0,
+      5.35
+     ],
+     "p": 0.085
+    },
+    "top10": {
+     "share": 0.0396,
+     "ratio": 2.25,
+     "null95": [
+      0.01,
+      3.85
+     ],
+     "p": 0.14
+    }
+   }
   },
   "cosewic": {
    "title": "Species at risk (COSEWIC)",
@@ -2450,7 +2576,28 @@
    "vmin": 4.12,
    "vmax": 31.8,
    "src": "layers/richness_cosewic.png",
-   "srcHi": "layers/richness_cosewic_hi.png"
+   "srcHi": "layers/richness_cosewic_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0752,
+     "ratio": 4.28,
+     "null95": [
+      0.0,
+      8.16
+     ],
+     "p": 0.06
+    },
+    "top10": {
+     "share": 0.0551,
+     "ratio": 3.13,
+     "null95": [
+      0.01,
+      5.11
+     ],
+     "p": 0.07
+    }
+   }
   },
   "iucn": {
    "title": "Species at risk (IUCN)",
@@ -2459,7 +2606,28 @@
    "vmin": 2.22,
    "vmax": 9.18,
    "src": "layers/richness_iucn.png",
-   "srcHi": "layers/richness_iucn_hi.png"
+   "srcHi": "layers/richness_iucn_hi.png",
+   "kba": {
+    "expected": 0.0176,
+    "top5": {
+     "share": 0.0613,
+     "ratio": 3.48,
+     "null95": [
+      0.05,
+      4.16
+     ],
+     "p": 0.08
+    },
+    "top10": {
+     "share": 0.0483,
+     "ratio": 2.74,
+     "null95": [
+      0.16,
+      3.56
+     ],
+     "p": 0.09
+    }
+   }
   }
  },
  "base": {
