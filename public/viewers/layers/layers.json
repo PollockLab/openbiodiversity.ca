@@ -2473,8 +2473,20 @@
     1917.7
    ]
   ],
+  "grid": [
+   [
+    0,
+    0
+   ],
+   [
+    1152,
+    1405
+   ]
+  ],
   "src": "layers/land.png",
   "srcHi": "layers/land_hi.png",
+  "kba": "layers/kba_outline.png",
+  "kbaHi": "layers/kba_outline_hi.png",
   "national": [
    [
     [

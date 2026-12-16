@@ -210,7 +210,7 @@ def render_base(out_dir):
     # Pixel space is the data grid's overview tier; the base map spills past it
     sx, sy = SIZES["src"][0] / (TE[2] - TE[0]), SIZES["src"][1] / (TE[3] - TE[1])
     px = lambda x, y: [round((y - TE[1]) * sy, 1), round((x - TE[0]) * sx, 1)]
-    entry = {"bounds": [px(*BASE_TE[:2]), px(*BASE_TE[2:])]}
+    entry = {"bounds": [px(*BASE_TE[:2]), px(*BASE_TE[2:])], "grid": [[0, 0], [SIZES["src"][1], SIZES["src"][0]]]}
     scale = (BASE_TE[2] - BASE_TE[0]) / (TE[2] - TE[0]), (BASE_TE[3] - BASE_TE[1]) / (TE[3] - TE[1])
     with tempfile.TemporaryDirectory() as tmp:
         land, lakes = ne_laea("physical/ne_10m_land", tmp), ne_laea("physical/ne_10m_lakes", tmp)
@@ -223,6 +223,17 @@ def render_base(out_dir):
             fn = f"land{'_hi' if tier == 'srcHi' else ''}.png"
             palette_png(np.fromfile(out, np.uint8).reshape(size[1], size[0]), [LAND], os.path.join(out_dir, fn))
             entry[tier] = "layers/" + fn
+        # KBA outlines, to overlay on any layer: KBA cells with a non-KBA 4-neighbour, on the data grid
+        for tier, size in SIZES.items():
+            k = warp("03_kba/KBACanada_raster_2026-08-21.tif", size, "max", np.uint8, tmp) == 1
+            p = np.pad(k, 1)
+            inner = p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+            edge = k & ~inner
+            edge |= np.pad(edge, 1)[2:, 1:-1] | np.pad(edge, 1)[1:-1, 2:]  # 2 px, to read at the overview zoom
+            fn = f"kba_outline{'_hi' if tier == 'srcHi' else ''}.png"
+            # magenta, apart from viridis and the class palettes
+            palette_png(np.where(edge, 0, 255).astype(np.uint8), [(224, 33, 138)], os.path.join(out_dir, fn))
+            entry["kba" + tier[3:]] = "layers/" + fn
         # Lines in the viewer's pixel space ([y up from the bottom, x], the Leaflet CRS.Simple order), simplified to ~1 km
         for kind, name in BORDERS.items():
             path = ne_laea(name, tmp, "-simplify", "1000", "-clipdst", *map(str, BASE_TE))

@@ -277,6 +277,7 @@
     font-size:11px; color:var(--text-muted);
     cursor:pointer;
   }
+  .legend-kba{ margin-top:0; border-top:0; padding-top:4px; }
   .legend-borders input{ margin:0; accent-color:var(--accent); }
 
   .map-topbar{
@@ -478,6 +479,7 @@
       <div class="legend-classes" id="legendClasses" style="display:none;"></div>
       <div class="legend-bivar" id="legendBivar" style="display:none;"></div>
       <label class="legend-borders"><input type="checkbox" id="bordersToggle" checked> Borders</label>
+      <label class="legend-borders legend-kba"><input type="checkbox" id="kbaToggle"> KBA outlines</label>
     </div>
   </main>
 </div>
@@ -648,7 +650,7 @@ function tierForZoom(zoom) {
 }
 
 /* Land (Natural Earth, minus lakes) under every layer on the water-coloured map, and country / province lines over it */
-let base = null, land = null, landHi = false;
+let base = null, land = null, landHi = false, kbaLine = null;
 const borders = L.layerGroup();
 function addBase(b) {
   if (!b) return;
@@ -661,6 +663,10 @@ function addBase(b) {
   L.polyline(b.provincial, { ...line, color: "#8a9099", weight: 0.7, opacity: 0.6 }).addTo(borders);
   L.polyline(b.national, { ...line, color: "#5b6170", weight: 1.1, opacity: 0.7 }).addTo(borders);
   borders.addTo(map);
+  /* KBA edges on the data grid, so any layer's hotspots can be read against them */
+  kbaLine = L.imageOverlay(landHi ? b.kbaHi : b.kba, b.grid, { interactive: false, pane: "borders" });
+  const kbaToggle = document.getElementById("kbaToggle");
+  kbaToggle.addEventListener("change", () => kbaToggle.checked ? kbaLine.addTo(map) : kbaLine.remove());
   const toggle = document.getElementById("bordersToggle");
   toggle.addEventListener("change", () => toggle.checked ? borders.addTo(map) : borders.remove());
 }
@@ -669,6 +675,7 @@ function applyTier(tier) {
   if (land && landHi !== (tier === "hi")) {
     landHi = tier === "hi";
     land.setUrl(landHi ? base.srcHi : base.src);
+    kbaLine.setUrl(landHi ? base.kbaHi : base.kba);
   }
   if (!currentOverlay || !currentLayerData) return;
   const wantHi = tier === "hi";
