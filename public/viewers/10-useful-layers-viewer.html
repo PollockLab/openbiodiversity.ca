@@ -277,6 +277,13 @@
     font-size:11px; color:var(--text-muted);
     cursor:pointer;
   }
+  .compare-row{ display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--text-muted); }
+  .compare-row select{ flex:1; min-width:0; font:inherit; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 4px; background:#fff; }
+  .swipe{ position:absolute; top:0; bottom:0; width:0; z-index:999; display:none; }
+  .swipe::before{ content:""; position:absolute; top:0; bottom:0; left:-1px; width:2px; background:#fff; box-shadow:0 0 0 1px rgba(32,36,31,.25); }
+  .swipe-grip{ position:absolute; top:50%; left:-14px; width:28px; height:28px; margin-top:-14px; border-radius:50%; background:#fff; border:1px solid var(--line); box-shadow:0 1px 4px rgba(0,0,0,.2); cursor:ew-resize; touch-action:none; display:grid; place-items:center; color:var(--text-muted); font-size:13px; }
+  .swipe-grip:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .swipe-label{ position:absolute; top:132px; left:10px; white-space:nowrap; background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:6px; padding:3px 7px; font-size:11px; color:var(--text); pointer-events:none; }
   .legend-kba{ margin-top:0; border-top:0; padding-top:4px; }
   .legend-borders input{ margin:0; accent-color:var(--accent); }
 
@@ -466,6 +473,8 @@
 
     <div class="hover-tip" id="hoverTip" hidden></div>
 
+    <div class="swipe" id="swipe"><div class="swipe-grip" id="swipeGrip" tabindex="0" role="slider" aria-label="Compare split" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">&#8596;</div><div class="swipe-label" id="swipeLabel"></div></div>
+
     <div class="legend" id="legend" style="display:none;">
       <div class="legend-label" id="legendLabel"></div>
       <div id="legendContinuous">
@@ -480,6 +489,7 @@
       <div class="legend-bivar" id="legendBivar" style="display:none;"></div>
       <label class="legend-borders"><input type="checkbox" id="bordersToggle" checked> Borders</label>
       <label class="legend-borders legend-kba"><input type="checkbox" id="kbaToggle"> KBA outlines</label>
+      <label class="compare-row">Compare <select id="compareSelect"><option value="">None</option></select></label>
     </div>
   </main>
 </div>
@@ -671,12 +681,67 @@ function addBase(b) {
   toggle.addEventListener("change", () => toggle.checked ? borders.addTo(map) : borders.remove());
 }
 
+/* Swipe compare: a second layer to the right of a draggable split, clipped in layer space so it stays put while panning */
+const swipeEl = document.getElementById("swipe"), swipeGrip = document.getElementById("swipeGrip");
+let compareOverlay = null, compareData = null, split = 0.5;
+map.createPane("compare").style.zIndex = 401;
+function clipCompare() {
+  if (!compareOverlay) return;
+  const size = map.getSize(), x = Math.round(size.x * split);
+  const nw = map.containerPointToLayerPoint([x, 0]), se = map.containerPointToLayerPoint(size);
+  map.getPane("compare").style.clip = `rect(${nw.y}px, ${se.x}px, ${se.y}px, ${nw.x}px)`;
+  swipeEl.style.left = x + "px";
+  swipeGrip.setAttribute("aria-valuenow", Math.round(split * 100));
+}
+function setCompare(value) {
+  if (compareOverlay) { compareOverlay.remove(); compareOverlay = null; }
+  const [id, key] = value.split("/");
+  compareData = value ? (key ? LAYER_DATA[id][key] : LAYER_DATA[id]) : null;
+  swipeEl.style.display = compareData ? "block" : "none";
+  if (!compareData) return;
+  compareOverlay = L.imageOverlay(usingHiRes ? compareData.srcHi : compareData.src, [[0, 0], [compareData.h, compareData.w]],
+    { interactive: false, pane: "compare" }).addTo(map);
+  const layer = PROJECT_LAYERS.find(l => l.id === id);
+  document.getElementById("swipeLabel").textContent = (key && layer.eyebrow !== compareData.title ? layer.eyebrow + ": " : "") + compareData.title;
+  clipCompare();
+}
+function buildCompare() {
+  const sel = document.getElementById("compareSelect");
+  PROJECT_LAYERS.filter(l => l.available).forEach(l => {
+    const keys = l.expandable ? (l.order || SUBLAYER_ORDER).filter(k => LAYER_DATA[l.id][k]) : [null];
+    const parent = keys.length > 1 ? sel.appendChild(Object.assign(document.createElement("optgroup"), { label: l.name })) : sel;
+    keys.forEach(k => parent.appendChild(new Option(k ? LAYER_DATA[l.id][k].title : l.name, k ? `${l.id}/${k}` : l.id)));
+  });
+  sel.addEventListener("change", () => setCompare(sel.value));
+}
+map.on("move zoom resize", clipCompare);
+swipeGrip.addEventListener("pointerdown", e => {
+  swipeGrip.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const r = map.getContainer().getBoundingClientRect();
+    split = Math.min(0.98, Math.max(0.02, (ev.clientX - r.left) / r.width));
+    clipCompare();
+  };
+  swipeGrip.addEventListener("pointermove", move);
+  swipeGrip.addEventListener("pointerup", () => swipeGrip.removeEventListener("pointermove", move), { once: true });
+  L.DomEvent.stop(e);
+});
+swipeGrip.addEventListener("keydown", e => {
+  const step = { ArrowLeft: -0.05, ArrowRight: 0.05 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  split = Math.min(0.98, Math.max(0.02, split + step));
+  clipCompare();
+});
+L.DomEvent.disableClickPropagation(swipeEl);
+
 function applyTier(tier) {
   if (land && landHi !== (tier === "hi")) {
     landHi = tier === "hi";
     land.setUrl(landHi ? base.srcHi : base.src);
     kbaLine.setUrl(landHi ? base.kbaHi : base.kba);
   }
+  if (compareOverlay) compareOverlay.setUrl(tier === "hi" ? compareData.srcHi : compareData.src);
   if (!currentOverlay || !currentLayerData) return;
   const wantHi = tier === "hi";
   if (wantHi === usingHiRes) return;
@@ -813,6 +878,7 @@ fetch("layers/layers.json").then(r => r.json()).catch(err => {
   delete extra.base;
   Object.assign(LAYER_DATA, extra);
   buildSidebar();
+  buildCompare();
   const [id, key] = location.hash.slice(1).split("/");
   const layer = PROJECT_LAYERS.find(l => l.id === id && l.available) || PROJECT_LAYERS[0];
   const row = document.querySelector(`.layer-row[data-id="${layer.id}"]`);
