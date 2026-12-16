@@ -940,7 +940,12 @@ async function exportFigure() {
       text(fmt(data.vmax), x + 370, H + 92, 18);
     }
   });
-  text(`openbiodiversity.ca · 10 Useful Layers (Pollock Lab) · borders: Natural Earth · ${new Date().toISOString().slice(0, 10)}`, 40, H + F - 22, 16, "#686c63");
+  let sx = 40;
+  if (map.hasLayer(kbaLine)) {
+    Object.assign(ctx, { strokeStyle: "rgb(224,33,138)", lineWidth: 3 }).strokeRect(sx + 1.5, H + F - 36, 18, 15);
+    sx += 28 + text("Key Biodiversity Area outline ·", sx + 28, H + F - 22, 16, "#686c63") + 6;
+  }
+  text(`openbiodiversity.ca · 10 Useful Layers (Pollock Lab) · borders: Natural Earth · ${new Date().toISOString().slice(0, 10)}`, sx, H + F - 22, 16, "#686c63");
   const name = shownHash + (compareValue ? "-vs-" + compareValue : "");
   const a = Object.assign(document.createElement("a"), { download: name.replaceAll("/", "-") + ".png" });
   ctx.canvas.toBlob(blob => { a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
