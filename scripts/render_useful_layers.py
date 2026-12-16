@@ -190,12 +190,57 @@ def render(item, out_dir):
     return entry
 
 
+# Base map under every layer: Natural Earth land minus lakes in the SDM explorer's land colour (CARTO light at 0.85
+# over the map's #e8eae8; the viewer's background is its water colour), and country / province lines as vectors.
+NE = "/vsizip//vsicurl/https://naciscdn.org/naturalearth/10m/"
+LAND = (247, 248, 246)
+BASE_TE = (TE[0] - 2_500_000, TE[1] - 1_500_000, TE[2] + 2_000_000, TE[3] + 1_000_000)  # past the grid, so land has no hard edge in view
+BORDERS = {"national": "cultural/ne_10m_admin_0_boundary_lines_land", "provincial": "cultural/ne_10m_admin_1_states_provinces_lines"}
+
+
+def ne_laea(name, tmp, *extra):
+    """A Natural Earth layer cut to North America and projected to the display grid's LAEA (a whole-globe LAEA folds the far side)."""
+    out = os.path.join(tmp, os.path.basename(name) + ".gpkg")
+    subprocess.run(["ogr2ogr", "-q", "-overwrite", "-spat", "-180", "10", "-20", "90", "-clipsrc", "spat_extent",
+                    "-t_srs", SRS, "-nlt", "PROMOTE_TO_MULTI", *extra, out, f"{NE}{name}.zip"], check=True)
+    return out
+
+
+def render_base(out_dir):
+    # Pixel space is the data grid's overview tier; the base map spills past it
+    sx, sy = SIZES["src"][0] / (TE[2] - TE[0]), SIZES["src"][1] / (TE[3] - TE[1])
+    px = lambda x, y: [round((y - TE[1]) * sy, 1), round((x - TE[0]) * sx, 1)]
+    entry = {"bounds": [px(*BASE_TE[:2]), px(*BASE_TE[2:])]}
+    scale = (BASE_TE[2] - BASE_TE[0]) / (TE[2] - TE[0]), (BASE_TE[3] - BASE_TE[1]) / (TE[3] - TE[1])
+    with tempfile.TemporaryDirectory() as tmp:
+        land, lakes = ne_laea("physical/ne_10m_land", tmp), ne_laea("physical/ne_10m_lakes", tmp)
+        for tier, (w, h) in SIZES.items():
+            size = round(w * scale[0]), round(h * scale[1])
+            out = os.path.join(tmp, "land.bin")
+            subprocess.run(["gdal_rasterize", "-q", "-of", "ENVI", "-ot", "Byte", "-init", "255", "-burn", "0", "-te", *map(str, BASE_TE),
+                            "-ts", *map(str, size), "-a_srs", SRS, land, out], check=True)
+            subprocess.run(["gdal_rasterize", "-q", "-burn", "255", lakes, out], check=True)
+            fn = f"land{'_hi' if tier == 'srcHi' else ''}.png"
+            palette_png(np.fromfile(out, np.uint8).reshape(size[1], size[0]), [LAND], os.path.join(out_dir, fn))
+            entry[tier] = "layers/" + fn
+        # Lines in the viewer's pixel space ([y up from the bottom, x], the Leaflet CRS.Simple order), simplified to ~1 km
+        for kind, name in BORDERS.items():
+            path = ne_laea(name, tmp, "-simplify", "1000", "-clipdst", *map(str, BASE_TE))
+            gj = json.loads(subprocess.run(["ogr2ogr", "-f", "GeoJSON", "/vsistdout/", path], check=True, capture_output=True, text=True).stdout)
+            entry[kind] = [[px(x, y) for x, y, *_ in line]
+                           for f in gj["features"] if f["geometry"] for line in f["geometry"]["coordinates"]]
+    return entry
+
+
 def main():
     out_dir = os.path.normpath(OUT)
     os.makedirs(out_dir, exist_ok=True)
     only = set(sys.argv[1:])
     meta_path = os.path.join(out_dir, "layers.json")
     meta = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
+    if not only or "base" in only:
+        meta["base"] = render_base(out_dir)
+        print("done base", flush=True)
     for item in ITEMS:
         if only and item["id"] not in only:
             continue

@@ -10,6 +10,7 @@
 <style>
   :root{
     --bg-deep:#eef0ed;
+    --water:#d7dcde; /* the SDM explorer's sea, land is drawn in layers/land.png */
     --bg-panel:#ffffff;
     --bg-panel-raised:#f1f2f0;
     --bg-panel-hover:#e6e8e4;
@@ -264,11 +265,19 @@
   }
   #map{
     width:100%; height:100%;
-    background:var(--bg-deep);
+    background:var(--water);
   }
   .leaflet-container{
-    background:var(--bg-deep);
+    background:var(--water);
   }
+  .legend-borders{
+    display:flex; align-items:center; gap:6px;
+    margin-top:8px; padding-top:8px;
+    border-top:1px solid var(--line);
+    font-size:11px; color:var(--text-muted);
+    cursor:pointer;
+  }
+  .legend-borders input{ margin:0; accent-color:var(--accent); }
 
   .map-topbar{
     position:absolute;
@@ -468,6 +477,7 @@
       </div>
       <div class="legend-classes" id="legendClasses" style="display:none;"></div>
       <div class="legend-bivar" id="legendBivar" style="display:none;"></div>
+      <label class="legend-borders"><input type="checkbox" id="bordersToggle" checked> Borders</label>
     </div>
   </main>
 </div>
@@ -637,7 +647,29 @@ function tierForZoom(zoom) {
   return zoom >= HI_RES_ZOOM_THRESHOLD ? "hi" : "overview";
 }
 
+/* Land (Natural Earth, minus lakes) under every layer on the water-coloured map, and country / province lines over it */
+let base = null, land = null, landHi = false;
+const borders = L.layerGroup();
+function addBase(b) {
+  if (!b) return;
+  base = b;
+  landHi = map.getZoom() >= HI_RES_ZOOM_THRESHOLD;
+  land = L.imageOverlay(landHi ? b.srcHi : b.src, b.bounds,
+    { interactive: false, pane: "tilePane" }).addTo(map);
+  map.createPane("borders").style.zIndex = 450;
+  const line = { pane: "borders", interactive: false, lineCap: "round", lineJoin: "round" };
+  L.polyline(b.provincial, { ...line, color: "#8a9099", weight: 0.7, opacity: 0.6 }).addTo(borders);
+  L.polyline(b.national, { ...line, color: "#5b6170", weight: 1.1, opacity: 0.7 }).addTo(borders);
+  borders.addTo(map);
+  const toggle = document.getElementById("bordersToggle");
+  toggle.addEventListener("change", () => toggle.checked ? borders.addTo(map) : borders.remove());
+}
+
 function applyTier(tier) {
+  if (land && landHi !== (tier === "hi")) {
+    landHi = tier === "hi";
+    land.setUrl(landHi ? base.srcHi : base.src);
+  }
   if (!currentOverlay || !currentLayerData) return;
   const wantHi = tier === "hi";
   if (wantHi === usingHiRes) return;
@@ -770,6 +802,8 @@ fetch("layers/layers.json").then(r => r.json()).catch(err => {
   console.warn("layers.json not loaded, no layers available", err);
   return {};
 }).then(extra => {
+  addBase(extra.base);
+  delete extra.base;
   Object.assign(LAYER_DATA, extra);
   buildSidebar();
   const [id, key] = location.hash.slice(1).split("/");
