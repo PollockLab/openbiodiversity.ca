@@ -683,7 +683,9 @@ function addBase(b) {
 
 /* Swipe compare: a second layer to the right of a draggable split, clipped in layer space so it stays put while panning */
 const swipeEl = document.getElementById("swipe"), swipeGrip = document.getElementById("swipeGrip");
-let compareOverlay = null, compareData = null, split = 0.5;
+let compareOverlay = null, compareData = null, split = 0.5, shownHash = "", compareValue = "";
+/* #layer/key, plus ?vs=layer/key when comparing, so a comparison can be shared as a link */
+const writeHash = () => history.replaceState(null, "", "#" + shownHash + (compareValue ? "?vs=" + compareValue : ""));
 map.createPane("compare").style.zIndex = 401;
 function clipCompare() {
   if (!compareOverlay) return;
@@ -695,6 +697,8 @@ function clipCompare() {
 }
 function setCompare(value) {
   if (compareOverlay) { compareOverlay.remove(); compareOverlay = null; }
+  compareValue = value;
+  writeHash();
   const [id, key] = value.split("/");
   compareData = value ? (key ? LAYER_DATA[id][key] : LAYER_DATA[id]) : null;
   swipeEl.style.display = compareData ? "block" : "none";
@@ -783,7 +787,8 @@ function selectLayer(layer, key, rowEl) {
     { interactive: false }
   ).addTo(map);
   if (first) map.fitBounds(bounds, { padding: [20, 20] });
-  history.replaceState(null, "", "#" + layer.id + (key ? "/" + key : ""));
+  shownHash = layer.id + (key ? "/" + key : "");
+  writeHash();
   loadProbe(layer, data);
 
   document.getElementById("emptyState").classList.add("hidden");
@@ -879,7 +884,10 @@ fetch("layers/layers.json").then(r => r.json()).catch(err => {
   Object.assign(LAYER_DATA, extra);
   buildSidebar();
   buildCompare();
-  const [id, key] = location.hash.slice(1).split("/");
+  const [shown, query] = location.hash.slice(1).split("?");
+  const [id, key] = shown.split("/");
+  const vs = new URLSearchParams(query).get("vs"), sel = document.getElementById("compareSelect");
+  if (vs && [...sel.options].some(o => o.value === vs)) { sel.value = vs; setCompare(vs); }
   const layer = PROJECT_LAYERS.find(l => l.id === id && l.available) || PROJECT_LAYERS[0];
   const row = document.querySelector(`.layer-row[data-id="${layer.id}"]`);
   if (!layer.expandable) return selectLayer(layer, null, row);
