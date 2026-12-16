@@ -470,6 +470,8 @@
 
     
   </aside>
+  <!-- phones start with the list closed; set before the Leaflet script blocks, so it never paints open -->
+  <script>if (matchMedia("(max-width:640px)").matches) document.getElementById("sidebar").classList.add("collapsed");</script>
 
   <main class="map-area">
     <div id="map"></div>
@@ -647,7 +649,6 @@ PROJECT_LAYERS.forEach(layer => {
 const sidebar = document.getElementById("sidebar");
 const collapseBtn = document.getElementById("collapseBtn");
 const phone = matchMedia("(max-width:640px)");
-if (phone.matches) sidebar.classList.add("collapsed");
 collapseBtn.addEventListener("click", () => {
   sidebar.classList.toggle("collapsed");
   setTimeout(() => map.invalidateSize(), 300);
