@@ -283,6 +283,8 @@
   .swipe::before{ content:""; position:absolute; top:0; bottom:0; left:-1px; width:2px; background:#fff; box-shadow:0 0 0 1px rgba(32,36,31,.25); }
   .swipe-grip{ position:absolute; top:50%; left:-14px; width:28px; height:28px; margin-top:-14px; border-radius:50%; background:#fff; border:1px solid var(--line); box-shadow:0 1px 4px rgba(0,0,0,.2); cursor:ew-resize; touch-action:none; display:grid; place-items:center; color:var(--text-muted); font-size:13px; }
   .swipe-grip:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .swipe-key{ display:flex; align-items:center; gap:4px; margin-top:3px; font-size:10px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .swipe-key i{ width:64px; height:6px; border-radius:2px; background:linear-gradient(to right, #440154, #414487, #2a788e, #22a884, #7ad151, #fde725); }
   .swipe-label{ position:absolute; top:132px; left:10px; white-space:nowrap; background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:6px; padding:3px 7px; font-size:11px; color:var(--text); pointer-events:none; }
   /* Phones: the layer list opens over the map instead of squeezing it, and starts closed */
   @media (max-width:640px){
@@ -717,7 +719,13 @@ function setCompare(value) {
   compareOverlay = L.imageOverlay(usingHiRes ? compareData.srcHi : compareData.src, [[0, 0], [compareData.h, compareData.w]],
     { interactive: false, pane: "compare" }).addTo(map);
   const layer = PROJECT_LAYERS.find(l => l.id === id);
-  document.getElementById("swipeLabel").textContent = (key && layer.eyebrow !== compareData.title ? layer.eyebrow + ": " : "") + compareData.title;
+  const label = document.getElementById("swipeLabel");
+  label.textContent = (key && layer.eyebrow !== compareData.title ? layer.eyebrow + ": " : "") + compareData.title;
+  /* continuous layers get their own scale, categorical ones are read through the hover tip */
+  if (!compareData.classes) {
+    const scale = label.appendChild(Object.assign(document.createElement("span"), { className: "swipe-key" }));
+    scale.append(fmt(compareData.vmin), document.createElement("i"), fmt(compareData.vmax));
+  }
   clipCompare();
 }
 function buildCompare() {
