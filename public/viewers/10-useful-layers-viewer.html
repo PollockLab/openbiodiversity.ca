@@ -337,7 +337,7 @@
     font-size:11.5px;
     padding:4px 8px;
     border-radius:6px;
-    white-space:nowrap;
+    white-space:pre;
   }
 
   .legend{
@@ -713,6 +713,7 @@ function setCompare(value) {
   compareData = value ? (key ? LAYER_DATA[id][key] : LAYER_DATA[id]) : null;
   swipeEl.style.display = compareData ? "block" : "none";
   if (!compareData) return;
+  loadProbe(PROJECT_LAYERS.find(l => l.id === id), compareData);
   compareOverlay = L.imageOverlay(usingHiRes ? compareData.srcHi : compareData.src, [[0, 0], [compareData.h, compareData.w]],
     { interactive: false, pane: "compare" }).addTo(map);
   const layer = PROJECT_LAYERS.find(l => l.id === id);
@@ -847,36 +848,61 @@ map.on("zoomend", () => {
   applyTier(tierForZoom(map.getZoom()));
 });
 
-/* ---------------- Class under the cursor ---------------- */
-/* Categorical layers: the overview image is drawn to a canvas, the pixel colour maps back to its class. */
-const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+/* ---------------- Value under the cursor ---------------- */
+/* Each shown layer's overview image is drawn to a canvas. Categorical: the pixel colour maps back to its class.
+   Continuous: the nearest of the 255 viridis entries the renderer used maps back to a value between vmin and vmax. */
 const hoverTip = document.getElementById("hoverTip");
-let probeClasses = null;
+const VIRIDIS = ["#440154", "#482475", "#414487", "#355f8d", "#2a788e", "#21918c", "#22a884", "#44bf70", "#7ad151", "#bddf26", "#fde725"]
+  .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const VIRIDIS_LUT = Array.from({ length: 255 }, (_, i) => {
+  const t = i / 254 * 10, k = Math.min(9, Math.floor(t)), f = t - k;
+  return VIRIDIS[k].map((c, j) => c + (VIRIDIS[k + 1][j] - c) * f);
+});
+const hex = (r, g, b) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+const probes = new Map(); // data -> { ctx, read(r, g, b) -> text } once its image has loaded
 
 function loadProbe(layer, data) {
-  probeClasses = null;
-  hoverTip.hidden = true;
-  if (!data.classes) return;
+  if (probes.has(data)) return;
   const img = new Image();
   img.onload = () => {
-    if (currentLayerData !== data) return; // another layer was picked meanwhile
-    probe.canvas.width = data.w;
-    probe.canvas.height = data.h;
-    probe.drawImage(img, 0, 0, data.w, data.h);
-    const shared = new Set(data.classes.map(c => c.label)).size < data.classes.length;
-    probeClasses = new Map(data.classes.map(c =>
-      [c.color, shared ? `${c.label} · ${layer.label.toLowerCase()} ${c.value}` : c.label]));
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    ctx.canvas.width = data.w;
+    ctx.canvas.height = data.h;
+    ctx.drawImage(img, 0, 0, data.w, data.h);
+    let read;
+    if (data.classes) {
+      const shared = new Set(data.classes.map(c => c.label)).size < data.classes.length;
+      const names = new Map(data.classes.map(c => [c.color, shared ? `${c.label} · ${layer.label.toLowerCase()} ${c.value}` : c.label]));
+      read = (r, g, b) => names.get(hex(r, g, b));
+    } else {
+      read = (r, g, b) => {
+        let best = 0, dist = Infinity;
+        VIRIDIS_LUT.forEach((c, i) => { const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < dist) { dist = d; best = i; } });
+        const v = data.vmin + best / 254 * (data.vmax - data.vmin);
+        const edge = best === 0 ? "≤ " : best === 254 ? "≥ " : "≈ ";
+        return edge + fmt(Number(v.toPrecision(3)));
+      };
+    }
+    probes.set(data, { ctx, read, unit: data.classes ? "" : layer.label + " " });
   };
   img.src = data.src;
 }
 
+function probeAt(data, latlng, named) {
+  const p = probes.get(data);
+  const x = Math.floor(latlng.lng), y = Math.floor(data.h - latlng.lat);
+  if (!p || x < 0 || y < 0 || x >= data.w || y >= data.h) return null;
+  const [r, g, b, a] = p.ctx.getImageData(x, y, 1, 1).data;
+  const v = a && p.read(r, g, b);
+  return v ? (named ? `${data.title}: ${v}` : p.unit + v) : null;
+}
+
 map.on("mousemove click", e => {
   hoverTip.hidden = true;
-  if (!probeClasses) return;
-  const x = Math.floor(e.latlng.lng), y = Math.floor(currentLayerData.h - e.latlng.lat);
-  if (x < 0 || y < 0 || x >= currentLayerData.w || y >= currentLayerData.h) return;
-  const [r, g, b, a] = probe.getImageData(x, y, 1, 1).data;
-  const label = a && probeClasses.get("#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join(""));
+  if (!currentLayerData) return;
+  const label = compareData
+    ? [probeAt(currentLayerData, e.latlng, true), probeAt(compareData, e.latlng, true)].filter(Boolean).join("\n")
+    : probeAt(currentLayerData, e.latlng);
   if (!label) return;
   hoverTip.textContent = label;
   hoverTip.style.left = e.containerPoint.x + "px";
