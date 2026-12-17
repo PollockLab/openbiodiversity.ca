@@ -192,8 +192,8 @@ export default function UsefulLayersView() {
     setBusy(true); setStatus(t('Preparing…', 'Préparation…'));
     if (zipLink) { URL.revokeObjectURL(zipLink.url); setZipLink(null); }
     try { await cropAllBody(); }
-    // A tab opened before a deploy asks for chunk names that no longer exist
-    catch { setStatus(t('The site was updated since this page opened. Reload the page and try again.', 'Le site a été mis à jour depuis l’ouverture de cette page. Rechargez la page et réessayez.')); }
+    // A tab opened before a deploy asks for chunk names that no longer exist (Chrome, Firefox, Safari wording); anything else, likely memory, is not fixed by a reload
+    catch (e) { setStatus(/dynamically imported|module script/i.test(String(e)) ? t('The site was updated since this page opened. Reload the page and try again.', 'Le site a été mis à jour depuis l’ouverture de cette page. Rechargez la page et réessayez.') : t('Could not build the download. Try a smaller area or fewer layers.', 'Impossible de préparer le téléchargement. Essayez une zone plus petite ou moins de couches.')); }
     finally { setBusy(false); }
   };
   const cropAllBody = async () => {

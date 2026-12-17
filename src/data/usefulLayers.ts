@@ -1,5 +1,5 @@
 import { TILER_TILES, TITILER_BASE } from './sdmSource';
-import { GAP_BREAKS } from './samplingGapBreaks';
+import { GAP_BREAKS, GAP_VERSION } from './samplingGapBreaks';
 
 // The 10 useful layers in the lab's Arbutus bucket: map tiles come through titiler, area crops read the files straight from the bucket when its CORS rules list the site's origin, else through titiler
 export const TEN_BASE = 'https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/';
@@ -7,7 +7,7 @@ export const TEN_BASE = 'https://object-arbutus.alliancecan.ca/4903c6264e0c4191a
 const GAPS_BASE = 'https://openbiodiversity.ca/data/sampling-gaps/';
 
 type Text = [string, string];
-export type Variant = { key: string; name: Text; url: string; mb: number; range?: [number, number]; breaks?: number[] };
+export type Variant = { key: string; name: Text; url: string; ver?: string; mb: number; range?: [number, number]; breaks?: number[] };
 export type Klass = { value: number; label: string; color: string };
 export type LayerDef = {
   id: string; name: Text; desc: Text; kind: 'continuous' | 'classes' | 'gaps';
@@ -45,9 +45,9 @@ export const LAYERS: LayerDef[] = [
     desc: ['Modelled current density: higher values mean more of the modelled movement across Canada flows through the cell.', 'Densité de courant modélisée : plus la valeur est élevée, plus le déplacement modélisé passe par la cellule.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'], variants: [v('connectivity', ['Current density', 'Densité de courant'], '04_connectivity/connectivity_current_density_300m.tif', 590)] },
   { id: 'gaps', kind: 'gaps', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, unit: ['GBIF records per 10 km cell', 'Observations GBIF par cellule de 10 km'],
-    desc: ['Where GBIF records are missing or scarce. Records are counted per 10 km cell and split at the quartiles of the sampled cells in Canada, so each taxon has its own classes; the top quarter is left clear as well sampled.', 'Là où les observations GBIF manquent ou sont rares. Les observations sont comptées par cellule de 10 km et réparties selon les quartiles des cellules échantillonnées au Canada, donc chaque taxon a ses propres classes; le quart supérieur reste transparent.'],
+    desc: ['Where GBIF records are missing or scarce. Records are counted per 10 km cell and classed by the half-ignorance score of Ruete 2015 (doi:10.3897/BDJ.3.e5361), with the taxon’s median of sampled cells as the half point; cells with three times that are left clear as well sampled.', 'Là où les observations GBIF manquent ou sont rares. Les observations sont comptées par cellule de 10 km et classées selon le score de demi-ignorance de Ruete 2015 (doi:10.3897/BDJ.3.e5361), avec la médiane des cellules échantillonnées du taxon comme point milieu; les cellules qui en ont trois fois plus restent transparentes.'],
     source: ['GBIF.org (17 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.gzqugk, CC BY-NC 4.0', 'GBIF.org (17 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.gzqugk, CC BY-NC 4.0'],
-    variants: GBIF.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}gbif_${k}_gaps_10km.tif`, mb: 0.05, breaks: GAP_BREAKS[k] })) },
+    variants: GBIF.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}gbif_${k}_gaps_10km.tif`, ver: GAP_VERSION, mb: 0.05, breaks: GAP_BREAKS[k] })) },
   { id: 'ecoregions', kind: 'classes', name: ['Bioregions', 'Biorégions'], variantLabel: ['Level', 'Niveau'],
     desc: ['Clusters of species distribution models at three nested levels, each named after the official unit it overlaps most.', 'Regroupements de MDE à trois niveaux emboîtés, chacun nommé d’après l’unité officielle qu’il recouvre le plus.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'],
@@ -57,11 +57,10 @@ export const LAYERS: LayerDef[] = [
     source: ['CEC NALCMS', 'CCE NALCMS'], variants: [v('landcover', ['Land cover', 'Couverture terrestre'], '07_land_cover/CEC_300m.tif', 30)] },
   { id: 'footprint', kind: 'continuous', name: ['Human footprint', 'Empreinte humaine'], variantLabel: ['Version', 'Version'], unit: ['Human footprint index', "Indice d'empreinte humaine"],
     desc: ['Cumulative human pressure on the land: settlements, roads, agriculture, industry.', 'Pression humaine cumulée : habitations, routes, agriculture, industrie.'],
-    source: ['Hirsh-Pearson et al. 2022 (300 m); Nature Conservancy of Canada (NCC) 2024, human footprint as modified cumulative threat (1 km)', 'Hirsh-Pearson et al. 2022 (300 m); Conservation de la nature Canada (CNC) 2024, empreinte humaine en menace cumulative modifiée (1 km)'],
-    variants: [v('footprint', ['Hirsh-Pearson 2022, 300 m', 'Hirsh-Pearson 2022, 300 m'], '08_human_footprint/human_footprint_300m.tif', 148, [0, 13.5]),
-      // Ranges inline: layers.json keeps one flat footprint stretch, from before the second version
-      // shortcut: NCC's 1 km file is served from the site until their 300 m version is on Arbutus
-      { key: 'ncc', name: ['NCC 2024, 1 km', 'CNC 2024, 1 km'], url: 'https://openbiodiversity.ca/data/footprint/ncc_human_footprint_2024_1km.tif', mb: 16, range: [0, 17.24] }] },
+    source: ['Nature Conservancy of Canada (NCC) 2024, Canadian Human Footprint updated with the 2023 Annual Crop Inventory and the Canada Roads Merged dataset (1 km); Hirsh-Pearson et al. 2022 (300 m)', 'Conservation de la nature Canada (CNC) 2024, empreinte humaine canadienne mise à jour avec l’Inventaire annuel des cultures 2023 et le jeu de données Canada Roads Merged (1 km); Hirsh-Pearson et al. 2022 (300 m)'],
+    // NCC's 1 km update first: the version the ten-layers paper uses. Ranges inline, as layers.json keeps one flat footprint stretch
+    variants: [{ key: 'ncc', name: ['NCC 2024, 1 km', 'CNC 2024, 1 km'], url: 'https://openbiodiversity.ca/data/footprint/ncc_human_footprint_2024_1km.tif', mb: 16, range: [0, 17.24] },
+      v('footprint', ['Hirsh-Pearson 2022, 300 m', 'Hirsh-Pearson 2022, 300 m'], '08_human_footprint/human_footprint_300m.tif', 148, [0, 13.5])] },
   { id: 'carbon', kind: 'continuous', name: ['Carbon', 'Carbone'], variantLabel: ['Pool', 'Réservoir'], unit: ['Carbon stock, kg/m²', 'Stock de carbone, kg/m²'],
     desc: ['Carbon stored in soil (to 1 m) and in forest biomass.', 'Carbone stocké dans le sol (jusqu’à 1 m) et dans la biomasse forestière.'],
     source: ['Sothe et al. 2022', 'Sothe et al. 2022'],
@@ -80,7 +79,7 @@ const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 export const GAP_CLASSES: { value: number; color: string }[] = [
   { value: 1, color: '#4b4759' }, { value: 2, color: '#84718a' }, { value: 3, color: '#bf9fad' }, { value: 4, color: '#edd2be' },
 ];
-// Class 1 is no records, 2 to 4 the ranges between the variant's cut-offs, 5 the clear top quarter
+// Class 1 is no records, 2 to 4 the ranges between the variant's cut-offs, 5 the clear well-sampled cells
 export const gapLabel = (variant: Variant, value: number, lang: 0 | 1): string => {
   const b = variant.breaks!;
   if (value === 1) return lang ? 'Aucune observation' : 'No records';
@@ -99,14 +98,16 @@ const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
   return JSON.stringify(RAMP.map((h, i) => [[i ? lo + i * step : -1e30, i < RAMP.length - 1 ? lo + (i + 1) * step : 1e30], [...rgb(h), ALPHA[i]]]));
 };
 
+// The tiler keeps a file's size and blocks for a while, so a file rebuilt under the same name is asked for with its version
+const tilerSrc = (variant: Variant) => encodeURIComponent(variant.ver ? `${variant.url}?v=${variant.ver}` : variant.url);
 // bidx=1: the carbon COGs carry an uncertainty band 2, and a colormap needs a single band
 export const tileUrl = (def: LayerDef, variant: Variant, classes?: Klass[]) =>
-  `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&bidx=1&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
-export const pointUrl = (variant: Variant, lon: number, lat: number) => `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(variant.url)}`;
+  `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${tilerSrc(variant)}&bidx=1&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
+export const pointUrl = (variant: Variant, lon: number, lat: number) => `${TITILER_BASE}/point/${lon},${lat}?url=${tilerSrc(variant)}`;
 // Fallback crop when the bucket refuses the browser: titiler warps to LAEA and caps the longer side at CROP_MAX pixels, so values may be resampled
 const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
 const CROP_MAX = 4096;
-export const cropUrl = (variant: Variant) => `${TITILER_BASE}/feature.tif?url=${encodeURIComponent(variant.url)}&dst_crs=${encodeURIComponent(LAEA)}&max_size=${CROP_MAX}`;
+export const cropUrl = (variant: Variant) => `${TITILER_BASE}/feature.tif?url=${tilerSrc(variant)}&dst_crs=${encodeURIComponent(LAEA)}&max_size=${CROP_MAX}`;
 
 // French for the generic class names in layers.json; place names (bioregions) stay as published
 const CLASS_FR: Record<string, string> = {
