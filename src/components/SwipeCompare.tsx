@@ -1,9 +1,9 @@
 import React, { useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import { MIN_ZOOM } from './sdmLimits';
-import type { Shown } from './UsefulLayersMap';
+import { addBorders } from './SdmMap';
+import { LAYER_BOUNDS, type Shown } from './UsefulLayersMap';
 
-const LAYER_BOUNDS: [number, number, number, number] = [-142, 41, -52, 84];
 const ID = 'swipe-layer';
 const STEP = 5;
 
@@ -13,19 +13,21 @@ type Props = { main: React.MutableRefObject<maplibregl.Map | null>; layer: Shown
 export default function SwipeCompare({ main, layer, name, label, pos, onPos }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const ready = useRef(false);
   const latest = useRef(layer);
   latest.current = layer;
 
   const apply = () => {
     const m = mapRef.current;
-    if (!m || !m.isStyleLoaded()) return;
+    // Not isStyleLoaded(): it stays false while the border sources load
+    if (!m || !ready.current) return;
     const { tiles, opacity } = latest.current;
     const src = m.getSource(ID) as (maplibregl.RasterTileSource & { tiles: string[] }) | undefined;
     if (src && src.tiles[0] !== tiles) { m.removeLayer(ID); m.removeSource(ID); }
     if (!m.getSource(ID)) {
       m.addSource(ID, { type: 'raster', tiles: [tiles], tileSize: 256, maxzoom: 12, bounds: LAYER_BOUNDS });
       // No fade under reduced motion
-      m.addLayer({ id: ID, type: 'raster', source: ID, paint: { 'raster-opacity': opacity, 'raster-resampling': 'nearest', 'raster-fade-duration': matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150 } });
+      m.addLayer({ id: ID, type: 'raster', source: ID, paint: { 'raster-opacity': opacity, 'raster-resampling': 'nearest', 'raster-fade-duration': matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150 } }, 'admin-lines-halo');
     } else m.setPaintProperty(ID, 'raster-opacity', opacity);
   };
 
@@ -38,11 +40,12 @@ export default function SwipeCompare({ main, layer, name, label, pos, onPos }: P
     });
     mapRef.current = m;
     const follow = () => m.jumpTo({ center: base.getCenter(), zoom: base.getZoom(), bearing: base.getBearing(), pitch: base.getPitch() });
-    m.on('load', apply);
+    // Its own copy of the borders, so the left layer doesn't cover them
+    m.on('load', () => { addBorders(m); ready.current = true; apply(); });
     base.on('move', follow);
     const resize = new ResizeObserver(() => { m.resize(); follow(); });
     resize.observe(host.current);
-    return () => { resize.disconnect(); base.off('move', follow); m.remove(); mapRef.current = null; };
+    return () => { resize.disconnect(); base.off('move', follow); m.remove(); mapRef.current = null; ready.current = false; };
   }, []);
   useEffect(apply, [layer.tiles, layer.opacity]);
 

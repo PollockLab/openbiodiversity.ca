@@ -11,7 +11,7 @@ export type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
 const AREA = 'crop-area';
 const KBA = 'kba-outlines';
 // Every layer is a Canada grid; tiles outside it are titiler 404s
-const LAYER_BOUNDS: [number, number, number, number] = [-142, 41, -52, 84];
+export const LAYER_BOUNDS: [number, number, number, number] = [-142, 41, -52, 84];
 const CANADA: maplibregl.LngLatBoundsLike = [[-141, 41.7], [-52.6, 70]];
 
 const box = (a: maplibregl.LngLat, b: maplibregl.LngLat): Area => {
