@@ -33,6 +33,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
   const containerRef = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const { lang } = useLanguage();
   const latest = useRef({ shown, area, drawing, kbaOutline, onArea, onPick });
   latest.current = { shown, area, drawing, kbaOutline, onArea, onPick };
@@ -108,6 +109,9 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     // titiler takes seconds per tile; say so instead of showing an empty map
     map.on('dataloading', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setLoading(true); });
     map.on('idle', () => setLoading(false));
+    // A tile server outage otherwise leaves a silently empty map
+    map.on('error', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setFailed(true); });
+    map.on('sourcedata', (e) => { if (e.tile && e.sourceId.startsWith('ul-')) setFailed(false); });
     map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
     const resize = new ResizeObserver(() => map.resize());
     resize.observe(containerRef.current);
@@ -125,7 +129,8 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
   return (
     <>
       <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
-      {loading && <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 rounded-full shadow border border-gray-200 px-3 py-1 text-xs text-gray-600 pointer-events-none">{lang === 'FR' ? 'Chargement des couches…' : 'Loading layers…'}</div>}
+      {failed && <div role="alert" className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 rounded-full shadow border border-amber-300 px-3 py-1 text-xs text-amber-800 pointer-events-none">{lang === 'FR' ? 'La couche n’a pas pu être chargée. Réessayez plus tard.' : 'The layer could not load. Try again later.'}</div>}
+      {loading && !failed && <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 rounded-full shadow border border-gray-200 px-3 py-1 text-xs text-gray-600 pointer-events-none">{lang === 'FR' ? 'Chargement des couches…' : 'Loading layers…'}</div>}
     </>
   );
 }
