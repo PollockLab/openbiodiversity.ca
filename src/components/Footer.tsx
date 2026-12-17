@@ -39,34 +39,34 @@ export default function Footer({ setActiveTab }: FooterProps) {
             <h4 className="text-xs font-semibold uppercase tracking-wider text-wood-900 mb-3">
               {lang === 'EN' ? "Explore" : "Explorer"} 
             </h4>
-            <ul className="space-y-1.5 text-xs text-gray-600">
+            <ul className="text-xs text-gray-600">
               <li>
-                <button onClick={() => setActiveTab('blitz-gap')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                <button onClick={() => setActiveTab('blitz-gap')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
                   Blitz the Gap 2026
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('useful-layers')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                <button onClick={() => setActiveTab('useful-layers')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
                   {lang === 'EN' ? "10 useful layers for conservation" : "10 couches utiles pour la conservation"}
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('sdm-explorer')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                <button onClick={() => setActiveTab('sdm-explorer')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
                   {lang === 'EN' ? "Species distribution models" : "Modèles de distribution d'espèces"}
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('identify')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                <button onClick={() => setActiveTab('identify')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
                   {lang === 'EN' ? "What to identify next" : "Quoi identifier ensuite"}
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('about')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                <button onClick={() => setActiveTab('about')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
                   {lang === 'EN' ? "About" : "À propos"}
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('contact')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                <button onClick={() => setActiveTab('contact')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
                   Contact
                 </button>
               </li>
