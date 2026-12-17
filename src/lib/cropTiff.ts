@@ -16,9 +16,13 @@ const EPSG: Record<number, string> = {
   3857: 'EPSG:3857',
   3978: '+proj=lcc +lat_0=49 +lon_0=-95 +lat_1=49 +lat_2=77 +x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs',
 };
-const projOf = (k: Record<string, number>) => k.ProjectedCSTypeGeoKey === 32767 && k.ProjCoordTransGeoKey === 10
-  ? `+proj=laea +lat_0=${k.ProjCenterLatGeoKey} +lon_0=${k.ProjCenterLongGeoKey} +x_0=${k.ProjFalseEastingGeoKey ?? 0} +y_0=${k.ProjFalseNorthingGeoKey ?? 0} +datum=WGS84 +units=m +no_defs`
-  : EPSG[k.ProjectedCSTypeGeoKey];
+const projOf = (k: Record<string, number>) => {
+  const off = `+x_0=${k.ProjFalseEastingGeoKey ?? 0} +y_0=${k.ProjFalseNorthingGeoKey ?? 0} +datum=WGS84 +units=m +no_defs`;
+  if (k.ProjectedCSTypeGeoKey !== 32767) return EPSG[k.ProjectedCSTypeGeoKey];
+  if (k.ProjCoordTransGeoKey === 10) return `+proj=laea +lat_0=${k.ProjCenterLatGeoKey} +lon_0=${k.ProjCenterLongGeoKey} ${off}`;
+  // Albers, e.g. the NCC footprint's Canada_Albers_WGS_1984
+  if (k.ProjCoordTransGeoKey === 11) return `+proj=aea +lat_0=${k.ProjNatOriginLatGeoKey ?? k.ProjFalseOriginLatGeoKey} +lon_0=${k.ProjNatOriginLongGeoKey ?? k.ProjFalseOriginLongGeoKey} +lat_1=${k.ProjStdParallel1GeoKey} +lat_2=${k.ProjStdParallel2GeoKey} ${off}`;
+};
 
 // Edges of a drawn box follow a parallel or meridian, which curves once projected; points every 0.1 degree keep the box's true shape
 const densify = (ring: number[][]) => ring.flatMap(([x, y], i) => {

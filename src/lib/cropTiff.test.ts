@@ -74,4 +74,23 @@ describe('cropTiff', () => {
     assert.equal(img.getSamplesPerPixel(), 1);
     assert.deepEqual(await img.readRasters({ interleave: true }), await (await (await open(a)).getImage()).readRasters({ interleave: true }));
   });
+  it('crops a custom Albers file such as the NCC footprint', { skip: !hasGdal && 'gdalwarp not on PATH' }, async () => {
+    const AEA = '+proj=aea +lat_0=40 +lon_0=-96 +lat_1=50 +lat_2=70 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
+    const aea = join(mkdtempSync(join(tmpdir(), 'crop-')), 'aea.tif');
+    execFileSync('gdalwarp', ['-q', '-t_srs', AEA, '-tr', '10000', '10000', '-co', 'TILED=YES', SRC, aea]);
+    const src = await (await open(readFileSync(aea))).getImage();
+    const out = await (await open(await cropTiff(await open(readFileSync(aea)), box))).getImage();
+    assert.deepEqual(out.getGeoKeys(), src.getGeoKeys());
+    const [cx, cy] = out.getOrigin(), [rx, ry] = out.getResolution(), w = out.getWidth();
+    const got = await out.readRasters({ interleave: true });
+    const toLonLat = proj4(AEA, 'EPSG:4326');
+    let kept = 0, outside = 0;
+    for (let i = 0; i < got.length; i++) {
+      const [lon, lat] = toLonLat.forward([cx + ((i % w) + 0.5) * rx, cy + (Math.floor(i / w) + 0.5) * ry]);
+      const inside = lon > W && lon < E && lat > S && lat < N;
+      if (inside && got[i]) kept++; else if (!inside && got[i]) outside++;
+    }
+    assert.ok(kept > 100, `kept ${kept} data cells`);
+    assert.equal(outside, 0);
+  });
 });
