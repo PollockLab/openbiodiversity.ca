@@ -70,6 +70,8 @@ export default function UsefulLayersMap({ shown, area, drawing, onArea, onPick, 
       map.addSource(AREA, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: `${AREA}-fill`, type: 'fill', source: AREA, paint: { 'fill-color': '#35363b', 'fill-opacity': 0.06 } });
       map.addLayer({ id: `${AREA}-line`, type: 'line', source: AREA, paint: { 'line-color': '#35363b', 'line-width': 2, 'line-dasharray': [2, 1.5] } });
+      // Compact attribution opens expanded on load; start it collapsed so it doesn't cover the map on phones
+      containerRef.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
       ready.current = true;
       sync();
     });
