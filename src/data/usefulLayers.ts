@@ -58,9 +58,10 @@ export const LAYERS: LayerDef[] = [
   { id: 'footprint', kind: 'continuous', name: ['Human footprint', 'Empreinte humaine'], variantLabel: ['Version', 'Version'], unit: ['Human footprint index', "Indice d'empreinte humaine"],
     desc: ['Cumulative human pressure on the land: settlements, roads, agriculture, industry.', 'Pression humaine cumulée : habitations, routes, agriculture, industrie.'],
     source: ['Hirsh-Pearson et al. 2022 (300 m); Nature Conservancy of Canada 2024, modified cumulative threat (1 km)', 'Hirsh-Pearson et al. 2022 (300 m); Conservation de la nature Canada 2024, menace cumulative modifiée (1 km)'],
-    variants: [v('footprint', ['Hirsh-Pearson 2022, 300 m', 'Hirsh-Pearson 2022, 300 m'], '08_human_footprint/human_footprint_300m.tif', 148),
+    variants: [v('footprint', ['Hirsh-Pearson 2022, 300 m', 'Hirsh-Pearson 2022, 300 m'], '08_human_footprint/human_footprint_300m.tif', 148, [0, 13.5]),
+      // Ranges inline: layers.json keeps one flat footprint stretch, from before the second version
       // shortcut: NCC's 1 km file is served from the site until their 300 m version is on Arbutus
-      { key: 'ncc', name: ['NCC 2024, 1 km', 'CNC 2024, 1 km'], url: 'https://openbiodiversity.ca/data/footprint/ncc_human_footprint_2024_1km.tif', mb: 16 }] },
+      { key: 'ncc', name: ['NCC 2024, 1 km', 'CNC 2024, 1 km'], url: 'https://openbiodiversity.ca/data/footprint/ncc_human_footprint_2024_1km.tif', mb: 16, range: [0, 17.24] }] },
   { id: 'carbon', kind: 'continuous', name: ['Carbon', 'Carbone'], variantLabel: ['Pool', 'Réservoir'], unit: ['Carbon stock, kg/m²', 'Stock de carbone, kg/m²'],
     desc: ['Carbon stored in soil (to 1 m) and in forest biomass.', 'Carbone stocké dans le sol (jusqu’à 1 m) et dans la biomasse forestière.'],
     source: ['Sothe et al. 2022', 'Sothe et al. 2022'],
