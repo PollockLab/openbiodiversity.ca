@@ -181,7 +181,7 @@ export default function UsefulLayersView() {
   const cropAll = async () => {
     if (!area) return;
     count('area');
-    const slug = (areaName || 'area').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const slug = (areaName || 'area').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const files: { name: string; data: Uint8Array }[] = [];
     // Loaded on first crop: the reader and its decoders are only needed here
     const { fromUrl } = await import('geotiff');
