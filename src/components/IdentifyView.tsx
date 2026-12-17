@@ -37,7 +37,7 @@ export default function IdentifyView() {
 
       {/* dvh so the phone's browser bar doesn't push the frame's bottom off screen */}
       <iframe
-        src={`${IDENTIFY_URL}?embed=1&theme=light`}
+        src={`${IDENTIFY_URL}?embed=1&theme=light&lang=${lang.toLowerCase()}`}
         title={title}
         className="block w-full h-[calc(100dvh-11rem)] min-h-[480px] rounded-3xl border border-sage-100 bg-white shadow-md shadow-gray-300"
         allow="clipboard-write"
