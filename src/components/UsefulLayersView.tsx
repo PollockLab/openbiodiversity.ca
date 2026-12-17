@@ -67,6 +67,9 @@ export default function UsefulLayersView() {
   const [drawing, setDrawing] = useState(false);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  // The zip lands seconds after the click, when browsers may block a scripted save, so a real link stays as the fallback
+  const [zipLink, setZipLink] = useState<{ url: string; name: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [bulkStatus, setBulkStatus] = useState('');
   const [zipping, setZipping] = useState(false);
@@ -185,6 +188,15 @@ export default function UsefulLayersView() {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const cropAll = async () => {
+    if (!area || busy) return;
+    setBusy(true); setStatus(t('Preparing…', 'Préparation…'));
+    if (zipLink) { URL.revokeObjectURL(zipLink.url); setZipLink(null); }
+    try { await cropAllBody(); }
+    // A tab opened before a deploy asks for chunk names that no longer exist
+    catch { setStatus(t('The site was updated since this page opened. Reload the page and try again.', 'Le site a été mis à jour depuis l’ouverture de cette page. Rechargez la page et réessayez.')); }
+    finally { setBusy(false); }
+  };
+  const cropAllBody = async () => {
     if (!area) return;
     count('area');
     const slug = (areaName || 'area').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -215,7 +227,9 @@ export default function UsefulLayersView() {
     }
     setStatus(t('Compressing…', 'Compression…'));
     files.push({ name: 'README.txt', data: new TextEncoder().encode(citation(resolved.map((r) => r.def))) });
-    save(await zip(files), `openbiodiversity-layers_${slug}.zip`);
+    const out = { url: URL.createObjectURL(await zip(files)), name: `openbiodiversity-layers_${slug}.zip` };
+    const a = document.createElement('a'); a.href = out.url; a.download = out.name; a.click();
+    setZipLink(out);
     setStatus(served ? t('Done. Some layers were cropped by the map server and may be resampled; the full files hold the original values.', 'Terminé. Certaines couches ont été découpées par le serveur et peuvent être rééchantillonnées; les fichiers complets gardent les valeurs d’origine.')
       : t('Done. GeoTIFFs with the original values, each on its source grid.', 'Terminé. GeoTIFF aux valeurs d’origine, chacun sur sa grille source.'));
   };
@@ -339,11 +353,11 @@ export default function UsefulLayersView() {
           {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
         </div>
         {area && (
-          <button onClick={cropAll} disabled={!resolved.length} className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-2 py-2 bg-[#35363b] text-white hover:bg-black disabled:opacity-40">
+          <button onClick={cropAll} disabled={!resolved.length || busy} aria-busy={busy} className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-2 py-2 bg-[#35363b] text-white hover:bg-black disabled:opacity-40">
             <Download className="w-3.5 h-3.5 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{t(`Download ${resolved.length} layer${resolved.length === 1 ? '' : 's'} for ${areaName || 'this box'}`, `Télécharger ${resolved.length} couche${resolved.length === 1 ? '' : 's'} pour ${areaName || 'ce rectangle'}`)}</span>
           </button>
         )}
-        {status && <p role="status" className="text-xs text-gray-600">{status}</p>}
+        {status && <p role="status" className="text-xs text-gray-600">{status}{zipLink && !busy && <> <a href={zipLink.url} download={zipLink.name} className="underline font-medium text-gray-900">{t('Save the zip', 'Enregistrer le zip')}</a></>}</p>}
         <p className="text-xs text-gray-500 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
