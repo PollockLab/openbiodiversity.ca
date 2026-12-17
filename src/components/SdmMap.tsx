@@ -40,7 +40,7 @@ const RELIEF_OVER = 'relief-over';
 // The CARTO basemap's borders are baked into its raster and disappear under the model, so national and state/province/territory lines are redrawn from vector tiles above it (OpenFreeMap, OpenMapTiles schema; maritime lines left out)
 const BORDERS = 'admin-borders';
 const BORDER_LINE = 'admin-lines';
-const addBorders = (map: maplibregl.Map) => {
+export const addBorders = (map: maplibregl.Map) => {
   map.addSource(BORDERS, { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">OpenMapTiles</a>' });
   // National borders: a quiet grey over a soft white halo, which is all but invisible on the pale basemap and lets the line read over the model's
   // darker colours. Province and state lines: a light grey, about 3/4 as thick, that shows against the model's colours
@@ -175,7 +175,7 @@ const clampSeaFloor = async (url: string) => {
   ctx.putImageData(px, 0, 0);
   return (await ctx.canvas.convertToBlob()).arrayBuffer();
 };
-const withRelief = (style: ReturnType<typeof getGreyStyle>): maplibregl.StyleSpecification => ({
+export const withRelief = (style: ReturnType<typeof getGreyStyle>): maplibregl.StyleSpecification => ({
   ...style,
   projection: GLOBE_OUT,
   sources: { ...style.sources, relief: DEM, terrain: { ...DEM, maxzoom: 7 } },

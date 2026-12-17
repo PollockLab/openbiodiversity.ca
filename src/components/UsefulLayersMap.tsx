@@ -1,0 +1,111 @@
+import React, { useEffect, useRef } from 'react';
+import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { getGreyStyle } from './BaseMap';
+import { addBorders, withRelief } from './SdmMap';
+import { MIN_ZOOM, globeMinZoom } from './sdmLimits';
+
+export type Shown = { id: string; tiles: string; opacity: number };
+export type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
+const AREA = 'crop-area';
+const CANADA: maplibregl.LngLatBoundsLike = [[-141, 41.7], [-52.6, 70]];
+
+const box = (a: maplibregl.LngLat, b: maplibregl.LngLat): Area => {
+  const [w, e, s, n] = [Math.min(a.lng, b.lng), Math.max(a.lng, b.lng), Math.min(a.lat, b.lat), Math.max(a.lat, b.lat)];
+  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] } };
+};
+export const areaBounds = (f: Area): maplibregl.LngLatBounds => {
+  const b = new maplibregl.LngLatBounds();
+  const rings = f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates.flat();
+  rings.flat().forEach(([x, y]) => b.extend([x, y]));
+  return b;
+};
+
+type Props = {
+  shown: Shown[]; area: Area | null; drawing: boolean;
+  onArea: (a: Area) => void; onPick: (lngLat: maplibregl.LngLat) => void; mapRef: React.MutableRefObject<maplibregl.Map | null>;
+};
+
+// The SDM explorer's basemap (CARTO grey, relief, OpenFreeMap borders, globe zoomed out) with the active layers stacked on it, first in the list on top
+export default function UsefulLayersMap({ shown, area, drawing, onArea, onPick, mapRef }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const ready = useRef(false);
+  const latest = useRef({ shown, area, drawing, onArea, onPick });
+  latest.current = { shown, area, drawing, onArea, onPick };
+
+  const sync = () => {
+    const map = mapRef.current;
+    if (!map || !ready.current) return;
+    const { shown: list, area: a } = latest.current;
+    const keep = new Set(list.map((s) => `ul-${s.id}`));
+    for (const l of map.getStyle().layers) if (l.id.startsWith('ul-') && !keep.has(l.id)) { map.removeLayer(l.id); map.removeSource(l.id); }
+    // Bottom of the list first, each added below the borders, so the list order is the drawing order
+    [...list].reverse().forEach((s) => {
+      const id = `ul-${s.id}`;
+      const src = map.getSource(id) as maplibregl.RasterTileSource | undefined;
+      if (src && (src as unknown as { tiles: string[] }).tiles[0] !== s.tiles) { map.removeLayer(id); map.removeSource(id); }
+      if (!map.getSource(id)) {
+        map.addSource(id, { type: 'raster', tiles: [s.tiles], tileSize: 256, maxzoom: 12, attribution: '<a href="https://github.com/PollockLab" target="_blank" rel="noopener noreferrer">Pollock Lab</a>' });
+        map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': s.opacity, 'raster-resampling': 'nearest', 'raster-fade-duration': 150 } }, 'admin-lines-halo');
+      } else {
+        map.setPaintProperty(id, 'raster-opacity', s.opacity);
+        map.moveLayer(id, 'admin-lines-halo');
+      }
+    });
+    (map.getSource(AREA) as maplibregl.GeoJSONSource).setData(a ?? { type: 'FeatureCollection', features: [] });
+  };
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const map = new maplibregl.Map({
+      container: containerRef.current, style: withRelief(getGreyStyle(window.devicePixelRatio >= 2)),
+      bounds: CANADA, fitBoundsOptions: { padding: 20 }, minZoom: MIN_ZOOM, attributionControl: false,
+    });
+    mapRef.current = map;
+    map.setTransformConstrain((c, z) => map.transform.defaultConstrain(c, Math.max(z, globeMinZoom(map.transform.width, map.transform.height, c.lat))));
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    map.on('load', () => {
+      addBorders(map);
+      map.addSource(AREA, { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      map.addLayer({ id: `${AREA}-fill`, type: 'fill', source: AREA, paint: { 'fill-color': '#35363b', 'fill-opacity': 0.06 } });
+      map.addLayer({ id: `${AREA}-line`, type: 'line', source: AREA, paint: { 'line-color': '#35363b', 'line-width': 2, 'line-dasharray': [2, 1.5] } });
+      ready.current = true;
+      sync();
+    });
+    // Drag a box while drawing; a plain click reads the values under it
+    let start: maplibregl.LngLat | null = null;
+    const down = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      if (!latest.current.drawing) return;
+      e.preventDefault();
+      start = e.lngLat;
+    };
+    const move = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      if (start) (map.getSource(AREA) as maplibregl.GeoJSONSource | undefined)?.setData(box(start, e.lngLat));
+    };
+    const up = (e: maplibregl.MapMouseEvent | maplibregl.MapTouchEvent) => {
+      if (!start) return;
+      const a = box(start, e.lngLat), small = Math.abs(start.lng - e.lngLat.lng) < 1e-3 || Math.abs(start.lat - e.lngLat.lat) < 1e-3;
+      start = null;
+      if (!small) latest.current.onArea(a);
+      else sync();
+    };
+    map.on('mousedown', down); map.on('touchstart', down);
+    map.on('mousemove', move); map.on('touchmove', move);
+    map.on('mouseup', up); map.on('touchend', up);
+    map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(containerRef.current);
+    return () => { resize.disconnect(); map.remove(); mapRef.current = null; ready.current = false; };
+  }, []);
+
+  useEffect(sync, [shown, area]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    drawing ? map.dragPan.disable() : map.dragPan.enable();
+    map.getCanvas().style.cursor = drawing ? 'crosshair' : '';
+  }, [drawing]);
+
+  return <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />;
+}

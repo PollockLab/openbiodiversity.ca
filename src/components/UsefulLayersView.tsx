@@ -1,34 +1,262 @@
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type maplibregl from 'maplibre-gl';
+import { Download, Square, Search, X, Info, Copy, Check } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
+import { LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, cropUrl, metaOf, withRange, allUrls, CROP_MAX } from '../data/usefulLayers';
+import { zip } from '../lib/zip';
+import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
+
+type Active = { id: string; variant: string; opacity: number };
+type Pick = { lng: number; lat: number; values: Record<string, string> };
+const byId = Object.fromEntries(LAYERS.map((d) => [d.id, d]));
+const variantOf = (d: LayerDef, key: string) => d.variants.find((x) => x.key === key) ?? d.variants[0];
+const fmt = (x: number) => (Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : Math.abs(x) >= 0.01 ? x.toPrecision(3) : x.toExponential(2));
+
+// Active layers travel in the link (#useful-layers?on=richness.birds,kba), newest on top
+const readOn = (): Active[] => {
+  const on = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('on');
+  const list = (on ?? 'richness.vertebrate').split(',').map((s) => s.split('.')).filter(([id]) => byId[id]);
+  return list.map(([id, key]) => ({ id, variant: variantOf(byId[id], key).key, opacity: 0.9 }));
+};
+
+function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant; meta?: Meta; lang: 0 | 1 }) {
+  if (def.kind === 'gaps') return (
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-gray-600">
+      {GAP_CLASSES.map((c) => <li key={c.value} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: c.color }} />{c.label[lang]}</li>)}
+      <li className="flex items-center gap-1.5 col-span-2"><span className="w-3 h-3 rounded-sm shrink-0 border border-gray-300 bg-transparent" />{lang ? '250 et plus : bien échantillonné (transparent)' : '250 or more: well sampled (clear)'}</li>
+    </ul>
+  );
+  if (def.kind === 'classes') {
+    // Bioregion clusters share names; one swatch per name
+    const seen = new Map<string, string>();
+    (meta?.classes ?? []).forEach((c) => { if (!seen.has(c.label)) seen.set(c.label, c.color); });
+    return (
+      <ul className={`text-[11px] text-gray-600 grid gap-x-3 gap-y-1 ${seen.size > 2 ? 'grid-cols-2 max-h-36 overflow-y-auto pr-1' : ''}`}>
+        {[...seen].map(([label, color]) => <li key={label} className="flex items-start gap-1.5 min-w-0"><span className="w-3 h-3 mt-px rounded-sm shrink-0" style={{ background: color }} /><span className="leading-tight">{label}</span></li>)}
+      </ul>
+    );
+  }
+  const r = variant.range;
+  return (
+    <div className="text-[11px] text-gray-600">
+      <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
+      <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0]) : ''}</span><span className="text-gray-400">{def.unit?.[lang]}</span><span>{r ? fmt(r[1]) : ''}</span></div>
+    </div>
+  );
+}
 
 export default function UsefulLayersView() {
-  const { lang } = useLanguage();
+  const { lang: L } = useLanguage();
+  const lang: 0 | 1 = L === 'FR' ? 1 : 0;
+  const t = (en: string, fr: string) => (lang ? fr : en);
+  const [active, setActive] = useState<Active[]>(readOn);
+  const [meta, setMeta] = useState<Record<string, unknown> | null>(null);
+  const [pick, setPick] = useState<Pick | null>(null);
+  const [area, setArea] = useState<Area | null>(null);
+  const [areaName, setAreaName] = useState('');
+  const [drawing, setDrawing] = useState(false);
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
 
-  return (
-    <div className="space-y-8 pb-16">
+  useEffect(() => {
+    fetch(`${import.meta.env.BASE_URL}viewers/layers/layers.json`).then((r) => r.json()).then(setMeta).catch(() => setMeta({}));
+  }, []);
+  useEffect(() => {
+    const [path, q] = window.location.hash.split('?');
+    const params = new URLSearchParams(q ?? '');
+    params.set('on', active.map((a) => (byId[a.id].variants.length > 1 ? `${a.id}.${a.variant}` : a.id)).join(','));
+    history.replaceState(null, '', `${path}?${params.toString().replace(/%2C/g, ',')}`);
+  }, [active]);
 
-      {/* Intro Header */}
-      <section className="bg-white rounded-2xl p-6 md:p-8 shadow-md shadow-gray-300">
-        <h1 className="font-display font-semibold text-2xl sm:text-3xl text-wood-900 tracking-tight">
-          {lang === 'EN' ? "10 Useful Layers for Conservation in Canada" : "10 couches utiles pour la conservation au Canada"}
-        </h1>
-        <p className="text-sm text-gray-500 mt-1 leading-relaxed font-sans">
-          {lang === 'EN'
-            ? "Key layers to inform conservation planning and guide land use decisions. These layers were identified with the aim of providing useful and transparent data, accessible and applicable Canada-wide. They do not stand to replace local knowledge or detailed regional datasets, but rather to provide a groundwork from which more specific assessments can take shape."
-            : "Couches clés pour éclairer la planification de la conservation et guider les décisions d'utilisation du territoire. Ces couches ont été identifiées dans le but de fournir des données utiles et transparentes, accessibles et applicables à l'échelle du Canada. Elles ne visent pas à remplacer les connaissances locales ou les ensembles de données régionaux détaillés, mais plutôt à fournir une base à partir de laquelle des évaluations plus spécifiques peuvent prendre forme."}
-        </p>
+  const resolved = useMemo(() => active.map((a) => {
+    const def = byId[a.id];
+    const m = metaOf(meta, def, variantOf(def, a.variant));
+    return { a, def, m, variant: withRange(variantOf(def, a.variant), m) };
+  }), [active, meta]);
+  // Continuous layers wait for their stretch, class layers for their colours
+  const shown: Shown[] = resolved.filter(({ def, variant, m }) => def.kind === 'gaps' || (def.kind === 'classes' ? m?.classes : variant.range))
+    .map(({ a, def, variant, m }) => ({ id: a.id, tiles: tileUrl(def, variant, m?.classes), opacity: a.opacity }));
+
+  const toggle = (id: string) => setActive((cur) => (cur.some((a) => a.id === id) ? cur.filter((a) => a.id !== id) : [{ id, variant: byId[id].variants[0].key, opacity: 0.9 }, ...cur]));
+  const update = (id: string, patch: Partial<Active>) => setActive((cur) => cur.map((a) => (a.id === id ? { ...a, ...patch } : a)));
+
+  const onPick = async ({ lng, lat }: maplibregl.LngLat) => {
+    const list = resolved;
+    setPick({ lng, lat, values: {} });
+    const values = Object.fromEntries(await Promise.all(list.map(async ({ def, variant, m }) => {
+      try {
+        const r = await fetch(pointUrl(variant, lng, lat));
+        const x: number | undefined = r.ok ? (await r.json()).values?.[0] : undefined;
+        if (x === undefined || x === null || !Number.isFinite(x) || x < -1e30) return [def.id, '—'];
+        if (def.kind === 'classes') return [def.id, m?.classes?.find((c) => c.value === x)?.label ?? '—'];
+        if (def.kind === 'gaps') return [def.id, x === 5 ? t('250 or more', '250 et plus') : GAP_CLASSES.find((c) => c.value === x)?.label[lang] ?? '—'];
+        return [def.id, fmt(x)];
+      } catch { return [def.id, '—']; }
+    })));
+    setPick((p) => (p && p.lng === lng && p.lat === lat ? { ...p, values } : p));
+  };
+
+  const findPlace = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!query.trim()) return;
+    setStatus(t('Searching…', 'Recherche…'));
+    try {
+      const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1&countrycodes=ca&polygon_geojson=1&polygon_threshold=0.005&accept-language=${lang ? 'fr' : 'en'}`);
+      const [hit] = await r.json();
+      if (!hit) { setStatus(t('No place found in Canada.', 'Aucun lieu trouvé au Canada.')); return; }
+      const geom = hit.geojson?.type === 'Polygon' || hit.geojson?.type === 'MultiPolygon' ? hit.geojson
+        : (() => { const [s, n, w, e2] = hit.boundingbox.map(Number); return { type: 'Polygon', coordinates: [[[w, s], [e2, s], [e2, n], [w, n], [w, s]]] }; })();
+      const f: Area = { type: 'Feature', properties: {}, geometry: geom };
+      setArea(f); setAreaName(hit.display_name.split(',')[0]); setStatus('');
+      mapRef.current?.fitBounds(areaBounds(f), { padding: 60, duration: 800 });
+    } catch { setStatus(t('Place search failed. Try again or draw a box.', 'La recherche a échoué. Réessayez ou tracez un rectangle.')); }
+  };
+
+  const save = (blob: Blob, name: string) => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const cropAll = async () => {
+    if (!area) return;
+    const slug = (areaName || 'area').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const files: { name: string; data: Uint8Array }[] = [];
+    for (const [i, { def, variant }] of resolved.entries()) {
+      setStatus(`${t('Cropping', 'Découpage')} ${i + 1}/${resolved.length}: ${def.name[lang]}…`);
+      try {
+        const r = await fetch(cropUrl(variant), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(area) });
+        if (!r.ok) throw new Error(String(r.status));
+        files.push({ name: `${def.id}${def.variants.length > 1 ? `_${variant.key}` : ''}_${slug}.tif`, data: new Uint8Array(await r.arrayBuffer()) });
+      } catch {
+        setStatus(t(`Could not crop ${def.name[0]}. Try a smaller area.`, `Impossible de découper ${def.name[1]}. Essayez une zone plus petite.`));
+        return;
+      }
+    }
+    setStatus(t('Compressing…', 'Compression…'));
+    save(await zip(files), `openbiodiversity-layers_${slug}.zip`);
+    setStatus(t('Done. GeoTIFFs on the source grid (Lambert equal-area).', 'Terminé. GeoTIFF sur la grille source (Lambert équivalente).'));
+  };
+  const wget = 'wget -i openbiodiversity-useful-layers.txt';
+  const bulk = () => { save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
+  const copy = () => navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  const totalGb = (LAYERS.reduce((s, d) => s + d.variants.reduce((x, v) => x + v.mb, 0), 0) / 1000).toFixed(1);
+
+  const panel = (
+    <div className="flex flex-col gap-3 p-3 text-wood-900">
+      <div>
+        <h1 className="font-display font-semibold text-lg leading-tight">{t('10 useful layers for conservation', '10 couches utiles pour la conservation')}</h1>
+        <p className="text-xs text-gray-500 mt-1 leading-relaxed">{t('Turn layers on to stack them; the newest sits on top. Click the map to read every active layer at that point.', 'Activez des couches pour les superposer; la plus récente est au-dessus. Cliquez sur la carte pour lire chaque couche active à cet endroit.')}</p>
+        <details className="mt-1.5 text-xs text-gray-500">
+          <summary className="cursor-pointer text-[#4b4759] font-medium">{t('About these layers', 'À propos de ces couches')}</summary>
+          <p className="mt-1 leading-relaxed">{t("Key layers to inform conservation planning and guide land use decisions. These layers were identified with the aim of providing useful and transparent data, accessible and applicable Canada-wide. They do not stand to replace local knowledge or detailed regional datasets, but rather to provide a groundwork from which more specific assessments can take shape.", "Couches clés pour éclairer la planification de la conservation et guider les décisions d'utilisation du territoire. Ces couches ont été identifiées dans le but de fournir des données utiles et transparentes, accessibles et applicables à l'échelle du Canada. Elles ne visent pas à remplacer les connaissances locales ou les ensembles de données régionaux détaillés, mais plutôt à fournir une base à partir de laquelle des évaluations plus spécifiques peuvent prendre forme.")}</p>
+        </details>
+      </div>
+      <ul className="space-y-1.5">
+        {LAYERS.map((def, i) => {
+          const r = resolved.find((x) => x.def.id === def.id);
+          const on = !!r;
+          return (
+            <li key={def.id} className={`rounded-xl border transition-colors ${on ? 'bg-white border-gray-300 shadow-sm' : 'bg-white/50 border-gray-200/70 hover:bg-white'}`}>
+              <div className="flex items-center gap-2 px-2.5 py-2">
+                <button role="switch" aria-checked={on} onClick={() => toggle(def.id)} className={`relative w-8 h-[18px] rounded-full shrink-0 transition-colors ${on ? 'bg-[#4b4759]' : 'bg-gray-300'}`}>
+                  <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${on ? 'left-[16px]' : 'left-[2px]'}`} />
+                  <span className="sr-only">{def.name[lang]}</span>
+                </button>
+                <button onClick={() => toggle(def.id)} className="flex-1 min-w-0 text-left text-sm leading-tight">
+                  <span className="text-gray-400 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
+                </button>
+                <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-400 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
+              </div>
+              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-[11px] leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-400">{t('Source', 'Source')}: {def.source[lang]}.</span></p>}
+              {r && (
+                <div className="px-2.5 pb-2.5 space-y-2">
+                  {def.variants.length > 1 && (
+                    <select value={r.a.variant} onChange={(e) => update(def.id, { variant: e.target.value })} aria-label={def.variantLabel?.[lang]}
+                      className="w-full text-xs bg-white border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-[#4b4759]">
+                      {def.variants.map((x) => <option key={x.key} value={x.key}>{x.name[lang]}</option>)}
+                    </select>
+                  )}
+                  <Legend def={def} variant={r.variant} meta={r.m} lang={lang} />
+                  {r.m?.kba && def.kind === 'continuous' && (
+                    <p className="text-[11px] text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-400">(p = {r.m.kba.top5.p})</span></p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <label className="flex-1 flex items-center gap-2 text-[11px] text-gray-500">{t('Opacity', 'Opacité')}
+                      <input type="range" min={0.1} max={1} step={0.05} value={r.a.opacity} onChange={(e) => update(def.id, { opacity: +e.target.value })} className="flex-1 accent-[#4b4759]" />
+                    </label>
+                    <a href={r.variant.url} download className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
+                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} GB` : `${r.variant.mb} MB`}
+                    </a>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+
+      <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2.5">
+        <h2 className="text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2>
+        <p className="text-[11px] text-gray-500 leading-snug">{t('Crop every active layer to a place or a box you draw, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu ou un rectangle tracé, en GeoTIFF sur la grille source.')}</p>
+        <form onSubmit={findPlace} className="relative">
+          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Park, region, province…', 'Parc, région, province…')} aria-label={t('Find a place', 'Trouver un lieu')}
+            className="w-full border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#4b4759]" />
+        </form>
+        <div className="flex gap-2">
+          <button onClick={() => setDrawing(!drawing)} aria-pressed={drawing} className={`flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${drawing ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 hover:bg-gray-50'}`}>
+            <Square className="w-3.5 h-3.5" />{drawing ? t('Drag on the map…', 'Glissez sur la carte…') : t('Draw a box', 'Tracer un rectangle')}
+          </button>
+          {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
+        </div>
+        {area && (
+          <button onClick={cropAll} disabled={!resolved.length} className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-2 py-2 bg-[#35363b] text-white hover:bg-black disabled:opacity-40">
+            <Download className="w-3.5 h-3.5" />{t(`Download ${resolved.length} layer${resolved.length === 1 ? '' : 's'} for ${areaName || 'this box'}`, `Télécharger ${resolved.length} couche${resolved.length === 1 ? '' : 's'} pour ${areaName || 'ce rectangle'}`)}
+          </button>
+        )}
+        {status && <p role="status" className="text-[11px] text-gray-600">{status}</p>}
+        <p className="text-[10px] text-gray-400 leading-snug">{t(`Large areas are resampled to at most ${CROP_MAX.toLocaleString()} px a side. Place search by OpenStreetMap Nominatim.`, `Les grandes zones sont rééchantillonnées à ${CROP_MAX.toLocaleString()} px de côté au plus. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
-      {/* Viewer (all content — header/footer/controls — lives inside the standalone HTML) */}
-      <div className="bg-white rounded-2xl overflow-hidden shadow-md shadow-gray-300">
-        <iframe
-          title="10 Useful Layers Viewer"
-          src={`${import.meta.env.BASE_URL}viewers/10-useful-layers-viewer.html${lang === 'FR' ? '?lang=fr' : ''}`}
-          className="w-full border-0"
-          style={{ height: '700px' }}
-        />
-      </div>
+      <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
+        <h2 className="text-sm font-semibold">{t('Download everything', 'Tout télécharger')}</h2>
+        <p className="text-[11px] text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
+        <button onClick={bulk} className="w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
+        <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
+          <code className="flex-1 text-[11px] text-gray-700 truncate">{wget}</code>
+          <button onClick={copy} aria-label={t('Copy command', 'Copier la commande')} className="p-1 rounded text-gray-500 hover:bg-gray-200">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
+        </div>
+      </section>
+    </div>
+  );
 
+  return (
+    <div className="pb-8">
+      <div className="relative w-full flex flex-col md:flex-row rounded-2xl overflow-hidden card-shadow border border-gray-200 bg-[#e8eae8] md:h-[clamp(560px,calc(100dvh-8rem),900px)]">
+        <aside className="order-2 md:order-1 md:w-[340px] shrink-0 bg-wood-50/95 md:border-r border-gray-200 md:overflow-y-auto">{panel}</aside>
+        <div className="order-1 md:order-2 relative flex-1 h-[60dvh] min-h-[360px] md:h-auto">
+          <UsefulLayersMap shown={shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
+            onArea={(a) => { setArea(a); setAreaName(''); setDrawing(false); setStatus(''); }} />
+          {pick && (
+            <div className="absolute left-3 bottom-3 max-w-[min(320px,calc(100%-1.5rem))] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-gray-200 p-3 text-xs">
+              <div className="flex items-start justify-between gap-3 mb-1.5">
+                <span className="text-gray-400 tabular-nums">{pick.lat.toFixed(3)}°, {pick.lng.toFixed(3)}°</span>
+                <button onClick={() => setPick(null)} aria-label={t('Close', 'Fermer')} className="text-gray-400 hover:text-wood-900"><X className="w-3.5 h-3.5" /></button>
+              </div>
+              {resolved.length ? (
+                <dl className="space-y-1">
+                  {resolved.map(({ def, variant }) => (
+                    <div key={def.id} className="flex justify-between gap-3"><dt className="text-gray-500 truncate">{def.name[lang]}{def.variants.length > 1 ? ` · ${variant.name[lang]}` : ''}</dt><dd className="font-medium text-right tabular-nums">{pick.values[def.id] ?? '…'}</dd></div>
+                  ))}
+                </dl>
+              ) : <p className="text-gray-500">{t('Turn on a layer to read its value here.', 'Activez une couche pour en lire la valeur ici.')}</p>}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

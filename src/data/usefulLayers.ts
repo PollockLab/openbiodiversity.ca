@@ -1,0 +1,112 @@
+import { TITILER_BASE } from './sdmSource';
+
+// The 10 useful layers, served from the lab's Arbutus bucket through titiler (the bucket sends no CORS headers, titiler reads it server side)
+export const TEN_BASE = 'https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/';
+// Gap classes cut from the iNaturalist 1 km counts inside Canada by scripts/sampling_gaps.py, served by the site itself (titiler needs a public URL)
+const GAPS_BASE = 'https://openbiodiversity.ca/data/sampling-gaps/';
+// The bucket's own grid, so crops keep the source cells instead of being resampled to lat/lon
+export const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
+
+type Text = [string, string];
+export type Variant = { key: string; name: Text; url: string; mb: number; range?: [number, number] };
+export type Klass = { value: number; label: string; color: string };
+export type LayerDef = {
+  id: string; name: Text; desc: Text; kind: 'continuous' | 'classes' | 'gaps';
+  unit?: Text; variants: Variant[]; variantLabel?: Text; source: Text;
+};
+
+const v = (key: string, name: Text, path: string, mb: number, range?: [number, number]): Variant => ({ key, name, url: TEN_BASE + path, mb, range });
+const RICH: [string, Text, string][] = [
+  ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'vertebrates'], ['birds', ['Birds', 'Oiseaux'], 'birds'], ['mammals', ['Mammals', 'Mammifères'], 'mammals'],
+  ['amphibians', ['Amphibians', 'Amphibiens'], 'amphibians'], ['reptiles', ['Reptiles', 'Reptiles'], 'reptiles'], ['plants', ['Vascular plants', 'Plantes vasculaires'], 'plants'],
+  ['cosewic', ['Species at risk (COSEWIC)', 'Espèces en péril (COSEPAC)'], 'cosewic-at-risk'], ['iucn', ['Species at risk (IUCN)', 'Espèces en péril (UICN)'], 'iucn-at-risk'],
+];
+const ENDEM: [string, Text, string][] = [
+  ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'Vertebrate'], ['birds', ['Birds', 'Oiseaux'], 'Birds'], ['mammals', ['Mammals', 'Mammifères'], 'Mammals'],
+  ['amphibians', ['Amphibians', 'Amphibiens'], 'Amphibians'], ['reptiles', ['Reptiles', 'Reptiles'], 'Reptiles'], ['threatened', ['Threatened species', 'Espèces menacées'], 'Threatened'],
+];
+// iNaturalist research-grade records per 1 km cell to Dec 2025; Fungi, Chromista and Protozoa exist only at 100 m
+const INAT: [string, Text][] = [
+  ['All', ['All taxa', 'Tous les taxons']], ['Plantae', ['Plants', 'Plantes']], ['Aves', ['Birds', 'Oiseaux']], ['Insecta', ['Insects', 'Insectes']],
+  ['Mammalia', ['Mammals', 'Mammifères']], ['Amphibia', ['Amphibians', 'Amphibiens']], ['Reptilia', ['Reptiles', 'Reptiles']], ['Actinopterygii', ['Ray-finned fishes', 'Poissons à nageoires rayonnées']],
+  ['Arachnida', ['Arachnids', 'Arachnides']], ['Mollusca', ['Molluscs', 'Mollusques']], ['Animalia', ['All animals', 'Tous les animaux']],
+];
+
+const TAXON: Text = ['Taxon', 'Taxon'];
+export const LAYERS: LayerDef[] = [
+  { id: 'richness', kind: 'continuous', name: ['Species richness', 'Richesse spécifique'], variantLabel: TAXON, unit: ['Expected species per 1 km cell', 'Espèces attendues par cellule de 1 km'],
+    desc: ['Expected number of species per 1 km cell, from the SDM ensemble clipped to expert ranges (1981-2010).', "Nombre d'espèces attendu par cellule de 1 km, d'après l'ensemble de MDE limité aux aires de répartition (1981-2010)."],
+    source: ['Pollock Lab SDMs', 'MDE du laboratoire Pollock'], variants: RICH.map(([k, n, f]) => v(k, n, `01_richness/canada_richness_${f}_sdm-ensemble-clipped_1km_1981-2010.tif`, 30)) },
+  { id: 'endemism', kind: 'continuous', name: ['Endemism', 'Endémisme'], variantLabel: TAXON, unit: ['Range-size weighted richness, 300 m', 'Richesse pondérée par l’aire, 300 m'],
+    desc: ['Richness weighted by how small each species’ Canadian range is: high where many narrow-ranged species meet.', 'Richesse pondérée par la petitesse de l’aire canadienne de chaque espèce : élevée là où se croisent des espèces à aire restreinte.'],
+    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: ENDEM.map(([k, n, f]) => v(k, n, `02_endemism/${f}_endemism_sett2_300m.COG.tif`, 480)) },
+  { id: 'kba', kind: 'classes', name: ['Key Biodiversity Areas', 'Zones clés pour la biodiversité'],
+    desc: ['Sites of global or national significance for the persistence of biodiversity (KBA Canada, August 2026).', 'Sites d’importance mondiale ou nationale pour la persistance de la biodiversité (ZCB Canada, août 2026).'],
+    source: ['KBA Canada', 'ZCB Canada'], variants: [v('kba', ['KBA', 'ZCB'], '03_kba/KBACanada_raster_2026-08-21.tif', 15)] },
+  { id: 'connectivity', kind: 'continuous', name: ['Connectivity', 'Connectivité'], unit: ['Current density, 300 m', 'Densité de courant, 300 m'],
+    desc: ['Modelled current density: higher values mean more of the modelled movement across Canada flows through the cell.', 'Densité de courant modélisée : plus la valeur est élevée, plus le déplacement modélisé passe par la cellule.'],
+    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: [v('connectivity', ['Current density', 'Densité de courant'], '04_connectivity/connectivity_current_density_300m.tif', 590)] },
+  { id: 'gaps', kind: 'gaps', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, unit: ['iNaturalist records per 10 km cell', 'Observations iNaturalist par cellule de 10 km'],
+    desc: ['Where iNaturalist records are missing or scarce. Records are counted per 10 km cell; cells with 250 or more are left clear as well sampled.', 'Là où les observations iNaturalist manquent ou sont rares. Les observations sont comptées par cellule de 10 km; celles de 250 ou plus restent transparentes.'],
+    source: ['iNaturalist, December 2025', 'iNaturalist, décembre 2025'],
+    variants: INAT.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}${k.toLowerCase()}_gaps_10km.tif`, mb: 2 })) },
+  { id: 'ecoregions', kind: 'classes', name: ['Bioregions', 'Biorégions'], variantLabel: ['Level', 'Niveau'],
+    desc: ['Clusters of species distribution models at three nested levels, each named after the official unit it overlaps most.', 'Regroupements de MDE à trois niveaux emboîtés, chacun nommé d’après l’unité officielle qu’il recouvre le plus.'],
+    source: ['Pollock Lab', 'Laboratoire Pollock'],
+    variants: [v('ecozones', ['Ecozones', 'Écozones'], '06_ecoregions/ecozones_SDM_300m.tif', 5), v('ecoprovinces', ['Ecoprovinces', 'Écoprovinces'], '06_ecoregions/ecoprovinces_SDM_300m.tif', 5), v('ecoregions', ['Ecoregions', 'Écorégions'], '06_ecoregions/ecoregions_SDM_300m.tif', 5)] },
+  { id: 'landcover', kind: 'classes', name: ['Land cover', 'Couverture terrestre'],
+    desc: ['North American Land Change Monitoring System land cover, 2020, 300 m.', 'Couverture terrestre du NALCMS, 2020, 300 m.'],
+    source: ['CEC NALCMS', 'CCE NALCMS'], variants: [v('landcover', ['Land cover', 'Couverture terrestre'], '07_land_cover/CEC_300m.tif', 10)] },
+  { id: 'footprint', kind: 'continuous', name: ['Human footprint', 'Empreinte humaine'], unit: ['Human footprint index, 300 m', "Indice d'empreinte humaine, 300 m"],
+    desc: ['Cumulative human pressure on the land: settlements, roads, agriculture, industry.', 'Pression humaine cumulée : habitations, routes, agriculture, industrie.'],
+    source: ['Hirsh-Pearson et al. 2022', 'Hirsh-Pearson et al. 2022'], variants: [v('footprint', ['Human footprint', 'Empreinte humaine'], '08_human_footprint/human_footprint_300m.tif', 148)] },
+  { id: 'carbon', kind: 'continuous', name: ['Carbon', 'Carbone'], variantLabel: ['Pool', 'Réservoir'], unit: ['Carbon stock, kg/m²', 'Stock de carbone, kg/m²'],
+    desc: ['Carbon stored in soil (to 1 m) and in forest biomass.', 'Carbone stocké dans le sol (jusqu’à 1 m) et dans la biomasse forestière.'],
+    source: ['Sothe et al. 2022', 'Sothe et al. 2022'],
+    variants: [v('soil', ['Soil, to 1 m', "Sol, jusqu'à 1 m"], '09_carbon/soil_carbon_300m.tif', 869, [6, 151]), v('forest', ['Forest biomass', 'Biomasse forestière'], '09_carbon/forest_carbon_300m.tif', 528, [0.76, 8.2])] },
+  { id: 'tenure', kind: 'classes', name: ['Land tenure and protection', 'Tenure et protection'],
+    desc: ['Who holds the land and whether it is protected.', 'Qui détient le territoire et s’il est protégé.'],
+    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: [v('tenure', ['Tenure', 'Tenure'], '10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif', 20)] },
+];
+
+// SDM explorer's project ramp (cream to plum to charcoal); a little more opaque than in the explorer so each layer holds against the basemap
+export const RAMP = ['#f8ecdf', '#edd2be', '#dbb7b1', '#bf9fad', '#a289a0', '#84718a', '#675b72', '#4b4759', '#35363b'];
+const ALPHA = [150, 170, 185, 200, 210, 220, 228, 235, 240];
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+// Gap classes, records per cell: the scarcer, the darker; well-sampled cells stay clear so the basemap and other layers show through
+export const GAP_CLASSES: { value: number; label: Text; color: string }[] = [
+  { value: 1, label: ['No records', 'Aucune observation'], color: '#4b4759' },
+  { value: 2, label: ['1 to 9', '1 à 9'], color: '#84718a' },
+  { value: 3, label: ['10 to 49', '10 à 49'], color: '#bf9fad' },
+  { value: 4, label: ['50 to 249', '50 à 249'], color: '#edd2be' },
+];
+
+const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
+  // Class 5 (250 or more records) has no entry, so it stays clear
+  if (def.kind === 'gaps') return JSON.stringify(Object.fromEntries(GAP_CLASSES.map((c) => [c.value, [...rgb(c.color), 215]])));
+  if (def.kind === 'classes') return JSON.stringify(Object.fromEntries((classes ?? []).map((c) => [c.value, [...rgb(c.color), 215]])));
+  const [lo, hi] = variant.range!;
+  const step = (hi - lo) / RAMP.length;
+  // Open-ended first and last bins, so values past the 2-98% stretch still draw
+  return JSON.stringify(RAMP.map((h, i) => [[i ? lo + i * step : -1e30, i < RAMP.length - 1 ? lo + (i + 1) * step : 1e30], [...rgb(h), ALPHA[i]]]));
+};
+
+export const tileUrl = (def: LayerDef, variant: Variant, classes?: Klass[]) =>
+  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
+export const pointUrl = (variant: Variant, lon: number, lat: number) => `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(variant.url)}`;
+// Crop to any polygon on the source grid, as a GeoTIFF; titiler caps the longer side at max_size pixels (about 1,200 km at 300 m)
+export const CROP_MAX = 4096;
+export const cropUrl = (variant: Variant) => `${TITILER_BASE}/feature.tif?url=${encodeURIComponent(variant.url)}&dst_crs=${encodeURIComponent(LAEA)}&max_size=${CROP_MAX}`;
+
+// Per-layer metadata the render script wrote: class names and colours, the 2-98% stretch, the KBA readout
+export type Meta = { vmin?: number; vmax?: number; classes?: Klass[]; kba?: { expected: number; top5: { ratio: number; p: number } } };
+export const metaOf = (all: Record<string, unknown> | null, def: LayerDef, variant: Variant): Meta | undefined => {
+  const entry = all?.[def.id] as Record<string, Meta> | Meta | undefined;
+  if (!entry) return undefined;
+  return def.variants.length > 1 ? (entry as Record<string, Meta>)[variant.key] : (entry as Meta);
+};
+export const withRange = (variant: Variant, meta?: Meta): Variant =>
+  variant.range || meta?.vmin === undefined ? variant : { ...variant, range: [meta.vmin, meta.vmax!] };
+
+export const allUrls = () => LAYERS.flatMap((d) => d.variants.map((x) => x.url));
