@@ -34,7 +34,7 @@ export default function SdmControls({ zonesOk, slug, lang, left, slot, view, onV
   // Each control gets a title tooltip and a screen-reader description
   const tips: [string, string][] = [];
   const tip = (id: string, text: string) => { tips.push([id, text]); return { title: text, 'aria-describedby': `sdm-tip-${id}` }; };
-  const seg = (on: boolean) => `px-3 py-1.5 cursor-pointer ${on ? 'bg-sage-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
+  const seg = (on: boolean) => `px-3 py-1.5 whitespace-nowrap cursor-pointer ${on ? 'bg-sage-500 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}`;
   const cats = view === 'categories';
   const views = [
     { k: 'current', on: view === 'suitability', label: t('Current (1981-2010)', 'Actuel (1981-2010)'), tip: t('Where conditions are suitable today, from 1981-2010 climate', "Où les conditions sont favorables aujourd'hui, selon le climat 1981-2010"), go: () => onViewChange('suitability') },

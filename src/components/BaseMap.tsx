@@ -460,7 +460,7 @@ export default function BaseMap() {
             onClick={() => setIsExpanded(false)}
             title={lang === 'EN' ? "Collapse panel" : "Réduire le panneau"}
             aria-label={lang === 'EN' ? "Collapse panel" : "Réduire le panneau"}
-            className="-ml-1.5 z-30 w-5 h-5 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-all border-none focus:outline-none focus:ring-0 outline-none"
+            className="-ml-1.5 z-30 w-6 h-6 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-all border-none focus:outline-none focus:ring-0 outline-none"
           >
             <ChevronLeft className="w-3 h-3" />
           </button>
@@ -570,7 +570,7 @@ export default function BaseMap() {
           <div className="flex flex-col gap-0.5">
             <span className="text-[9px] font-sans font-bold text-gray-500 uppercase">{lang === 'EN' ? 'Density Scale' : 'Échelle de densité'}</span>
             <div className="flex items-center gap-1">
-              <span className="text-[8px] text-gray-400 font-sans">{lang === 'EN' ? 'Low' : 'Faible'}</span>
+              <span className="text-[8px] text-gray-600 font-sans">{lang === 'EN' ? 'Low' : 'Faible'}</span>
               {/* Visual gradient showing the magma colormap used by TiTiler */}
               <div 
                 className="w-24 h-2 rounded" 
@@ -578,7 +578,7 @@ export default function BaseMap() {
                   background: 'linear-gradient(to right, #000004, #3b0f70, #8c2981, #de4968, #fe9f6d, #fcfdbf)' 
                 }} 
               />
-              <span className="text-[8px] text-gray-400 font-sans">{lang === 'EN' ? 'High' : 'Élevée'}</span>
+              <span className="text-[8px] text-gray-600 font-sans">{lang === 'EN' ? 'High' : 'Élevée'}</span>
             </div>
           </div>
         </div>
