@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
-import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2 } from 'lucide-react';
+import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2, ArrowUpToLine } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
 import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
@@ -87,6 +87,7 @@ export default function UsefulLayersView() {
     .map(({ a, def, variant, m }) => ({ id: a.id, tiles: tileUrl(def, variant, m?.classes), opacity: a.opacity }));
 
   const toggle = (id: string) => setActive((cur) => (cur.some((a) => a.id === id) ? cur.filter((a) => a.id !== id) : [{ id, variant: byId[id].variants[0].key, opacity: 0.9 }, ...cur]));
+  const raise = (id: string) => setActive((cur) => [...cur.filter((a) => a.id === id), ...cur.filter((a) => a.id !== id)]);
   const update = (id: string, patch: Partial<Active>) => setActive((cur) => cur.map((a) => (a.id === id ? { ...a, ...patch } : a)));
 
   const onPick = ({ lng, lat }: maplibregl.LngLat) => setPick({ lng, lat, values: {} });
@@ -248,6 +249,9 @@ export default function UsefulLayersView() {
                     <label className="flex-1 flex items-center gap-2 text-[11px] text-gray-500">{t('Opacity', 'Opacité')}
                       <input type="range" aria-label={`${t('Opacity', 'Opacité')}: ${def.name[lang]}`} aria-valuetext={`${Math.round(r.a.opacity * 100)} %`} min={0.1} max={1} step={0.05} value={r.a.opacity} onChange={(e) => update(def.id, { opacity: +e.target.value })} className="flex-1 accent-[#4b4759]" />
                     </label>
+                    {shown.length > 1 && shown[0].id !== def.id && shown.some((x) => x.id === def.id) && (
+                      <button onClick={() => raise(def.id)} className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
+                    )}
                     <a href={r.variant.url} download className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
                       <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} GB` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} KB` : `${r.variant.mb} MB`}
                     </a>
