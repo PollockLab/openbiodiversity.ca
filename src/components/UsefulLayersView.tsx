@@ -6,6 +6,7 @@ import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, gapL
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from '../lib/area';
+import SwipeCompare from './SwipeCompare';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
 type Active = { id: string; variant: string; opacity: number; outline?: boolean };
@@ -65,6 +66,8 @@ export default function UsefulLayersView() {
   const [copied, setCopied] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  const [cmp, setCmp] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('cmp') === '1');
+  const [split, setSplit] = useState(50);
   // On phones the panel sits below the map; bring the map back on screen when an action needs it
   const showMap = () => mapRef.current?.getContainer().scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -76,8 +79,9 @@ export default function UsefulLayersView() {
     const [path, q] = window.location.hash.split('?');
     const params = new URLSearchParams(q ?? '');
     params.set('on', active.map((a) => (byId[a.id].variants.length > 1 ? `${a.id}.${a.variant}` : a.id)).join(','));
+    if (cmp) params.set('cmp', '1'); else params.delete('cmp');
     history.replaceState(null, '', `${path}?${params.toString().replace(/%2C/g, ',')}`);
-  }, [active]);
+  }, [active, cmp]);
 
   const resolved = useMemo(() => active.map((a) => {
     const def = byId[a.id];
@@ -89,6 +93,8 @@ export default function UsefulLayersView() {
   const shown: Shown[] = resolved.filter(({ a }) => !a.outline).filter(({ def, variant, m }) => def.kind === 'gaps' || (def.kind === 'classes' ? m?.classes : variant.range))
     .map(({ a, def, variant, m }) => ({ id: a.id, tiles: tileUrl(def, variant, m?.classes), opacity: a.opacity }));
 
+  // Compare needs two drawn layers; the top one moves to the swipe map so the main map holds the rest
+  const comparing = cmp && shown.length > 1;
   const toggle = (id: string) => setActive((cur) => (cur.some((a) => a.id === id) ? cur.filter((a) => a.id !== id) : [{ id, variant: byId[id].variants[0].key, opacity: 0.9 }, ...cur]));
   const raise = (id: string) => setActive((cur) => [...cur.filter((a) => a.id === id), ...cur.filter((a) => a.id !== id)]);
   const update = (id: string, patch: Partial<Active>) => setActive((cur) => cur.map((a) => (a.id === id ? { ...a, ...patch } : a)));
@@ -213,6 +219,9 @@ export default function UsefulLayersView() {
           <p className="mt-1 leading-relaxed">{t("Key layers to inform conservation planning and guide land use decisions. These layers were identified with the aim of providing useful and transparent data, accessible and applicable Canada-wide. They do not stand to replace local knowledge or detailed regional datasets, but rather to provide a groundwork from which more specific assessments can take shape.", "Couches clés pour éclairer la planification de la conservation et guider les décisions d'utilisation du territoire. Ces couches ont été identifiées dans le but de fournir des données utiles et transparentes, accessibles et applicables à l'échelle du Canada. Elles ne visent pas à remplacer les connaissances locales ou les ensembles de données régionaux détaillés, mais plutôt à fournir une base à partir de laquelle des évaluations plus spécifiques peuvent prendre forme.")}</p>
         </details>
       </div>
+      {shown.length > 1 && (
+        <button onClick={() => setCmp(!cmp)} aria-pressed={cmp} className={`inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${cmp ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>{t('Compare', 'Comparer')}</button>
+      )}
       <ul className="space-y-1.5">
         {LAYERS.map((def, i) => {
           const r = resolved.find((x) => x.def.id === def.id);
@@ -318,8 +327,9 @@ export default function UsefulLayersView() {
             className="absolute top-3 left-3 z-10 w-8 h-8 rounded-lg bg-white/95 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center">
             {expanded ? <Minimize2 className="w-4 h-4 text-sage-700" /> : <Maximize2 className="w-4 h-4 text-sage-700" />}
           </button>
-          <UsefulLayersMap kbaOutline={kbaOutline} shown={shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
+          <UsefulLayersMap kbaOutline={kbaOutline} shown={comparing ? shown.slice(1) : shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
             onArea={(a) => { setArea(a); setAreaName(''); setDrawing(false); setStatus(''); }} />
+          {comparing && <SwipeCompare main={mapRef} layer={shown[0]} name={byId[shown[0].id].name[lang]} label={t('Compare layers: divider position', 'Comparer les couches : position du séparateur')} pos={split} onPos={setSplit} />}
           {pick && (
             <div className="absolute left-3 bottom-3 max-w-[min(320px,calc(100%-1.5rem))] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-gray-200 p-3 text-xs">
               <div className="flex items-start justify-between gap-3 mb-1.5">
