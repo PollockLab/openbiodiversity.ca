@@ -18,6 +18,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       if (linked === 'FR' || linked === 'EN') return linked;
       const saved = localStorage.getItem('openbiodiversity_lang');
       if (saved === 'FR' || saved === 'EN') return saved;
+      // First visit: follow the browser, so French-speaking visitors don't land in English
+      if (navigator.language?.toLowerCase().startsWith('fr')) return 'FR';
     }
     return 'EN';
   });
