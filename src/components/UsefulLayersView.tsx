@@ -14,7 +14,7 @@ type Pick = { lng: number; lat: number; values: Record<string, string> };
 const byId = Object.fromEntries(LAYERS.map((d) => [d.id, d]));
 const variantOf = (d: LayerDef, key: string) => d.variants.find((x) => x.key === key) ?? d.variants[0];
 const num = (x: number, lang: 0 | 1, o: Intl.NumberFormatOptions) => x.toLocaleString(lang ? 'fr-CA' : 'en-CA', o);
-const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { maximumFractionDigits: 0 }) : Math.abs(x) >= 0.01 ? num(x, lang, { maximumSignificantDigits: 3 }) : num(x, lang, { notation: 'scientific', maximumSignificantDigits: 3 }));
+const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { maximumFractionDigits: 0 }) : !x || Math.abs(x) >= 0.01 ? num(x, lang, { maximumSignificantDigits: 3 }) : num(x, lang, { notation: 'scientific', maximumSignificantDigits: 3 }));
 
 // Active layers travel in the link (#useful-layers?on=richness.birds,kba), newest on top
 const readOn = (): Active[] => {
