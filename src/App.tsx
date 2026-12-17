@@ -26,6 +26,15 @@ export default function App() {
 
 const VALID_TABS = ['home', 'useful-layers', 'sdm-explorer', 'identify', 'blitz-gap', 'about', 'contact'];
 
+const TITLES: Record<string, [string, string]> = {
+  'useful-layers': ['10 useful layers', '10 couches utiles'],
+  'sdm-explorer': ['Species distribution models', 'Modèles de distribution des espèces'],
+  identify: ['What to identify next', 'Quoi identifier ensuite'],
+  'blitz-gap': ['Blitz the Gap 2026', 'Blitz the Gap 2026'],
+  about: ['About', 'À propos'],
+  contact: ['Contact', 'Contact'],
+};
+
 function AppContent() {
   const { lang } = useLanguage();
   const [hashQuery, setHashQuery] = useState(() => window.location.hash.split('?')[1] ?? '');
@@ -50,6 +59,12 @@ function AppContent() {
     }
     return { view: null, url: '' };
   });
+
+  React.useEffect(() => {
+    if (params.view === 'bioblitz-analyzer') return;
+    const name = TITLES[activeTab]?.[lang === 'FR' ? 1 : 0];
+    document.title = name ? `${name} | openbiodiversity.ca` : `openbiodiversity.ca | ${lang === 'FR' ? 'Couches de biodiversité canadienne' : 'Canadian Biodiversity Layers'}`;
+  }, [activeTab, lang, params.view]);
 
   // Sync activeTab to URL Hash
   React.useEffect(() => {
