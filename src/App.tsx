@@ -136,7 +136,7 @@ function AppContent() {
       {/* Main Structural Layout Content Frame */}
       <main id="main-content-frame" className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
         {/* Each page is its own chunk, so Home doesn't download the SDM explorer */}
-        <Suspense fallback={<div role="status" className="py-24 text-center text-sm text-gray-500">{lang === 'FR' ? 'Chargement…' : 'Loading…'}</div>}>{renderActiveView()}</Suspense>
+        <Suspense fallback={<div role="status" className="min-h-screen py-24 text-center text-sm text-gray-500">{lang === 'FR' ? 'Chargement…' : 'Loading…'}</div>}>{renderActiveView()}</Suspense>
       </main>
 
       {/* Dynamic Footer Component */}

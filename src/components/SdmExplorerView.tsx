@@ -120,16 +120,18 @@ export default function SdmExplorerView() {
           </p>
   );
 
+  // A species is always selected once the list loads, so start compact rather than collapse the intro after (layout shift)
+  const compact = !loadError;
   return (
     <div className="space-y-8 pb-16">
       
       {/* Intro descriptive card */}
-      <section className={`bg-white border border-gray-100 rounded-2xl card-shadow ${selectedSpecies ? 'px-4 py-2' : 'p-6 md:p-8'}`}>
+      <section className={`bg-white border border-gray-100 rounded-2xl card-shadow ${compact ? 'px-4 py-2' : 'p-6 md:p-8'}`}>
         <div>
-          <h1 className={`font-display font-semibold text-wood-900 tracking-tight ${selectedSpecies ? 'text-lg' : 'text-2xl sm:text-3xl'}`}>
+          <h1 className={`font-display font-semibold text-wood-900 tracking-tight ${compact ? 'text-lg' : 'text-2xl sm:text-3xl'}`}>
             {lang === 'EN' ? "Species Distribution Models" : "Modèles de distribution d'espèces"}
           </h1>
-          {selectedSpecies ? (<details className="text-sm font-sans"><summary className="cursor-pointer text-sage-700">{lang === 'EN' ? 'About these maps' : 'À propos de ces cartes'}</summary>{intro}</details>) : intro}
+          {compact ? (<details className="text-sm font-sans"><summary className="cursor-pointer text-sage-700">{lang === 'EN' ? 'About these maps' : 'À propos de ces cartes'}</summary>{intro}</details>) : intro}
         </div>
       </section>
 
