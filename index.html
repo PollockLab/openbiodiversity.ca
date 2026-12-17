@@ -19,6 +19,13 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // Count each section (#useful-layers, #sdm-explorer, ...) as its own page; count.js ignores the hash
+      const section = () => location.pathname + location.hash.split('?')[0];
+      window.goatcounter = { path: section };
+      let last = section();
+      addEventListener('hashchange', () => { if (section() !== last) { last = section(); window.goatcounter.count?.(); } });
+    </script>
     <script data-goatcounter="https://openbiodiversity.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   </body>
 </html>
