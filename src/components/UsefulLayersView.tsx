@@ -250,9 +250,9 @@ export default function UsefulLayersView() {
                       <input type="range" aria-label={`${t('Opacity', 'Opacité')}: ${def.name[lang]}`} aria-valuetext={`${Math.round(r.a.opacity * 100)} %`} min={0.1} max={1} step={0.05} value={r.a.opacity} onChange={(e) => update(def.id, { opacity: +e.target.value })} className="flex-1 accent-[#4b4759]" />
                     </label>
                     {shown.length > 1 && shown[0].id !== def.id && shown.some((x) => x.id === def.id) && (
-                      <button onClick={() => raise(def.id)} className="inline-flex items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
+                      <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
-                    <a href={r.variant.url} download className="inline-flex items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
+                    <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
                       <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} GB` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} KB` : `${r.variant.mb} MB`}
                     </a>
                   </div>
