@@ -1,11 +1,9 @@
 import { TITILER_BASE } from './sdmSource';
 
-// The 10 useful layers, served from the lab's Arbutus bucket through titiler (the bucket sends no CORS headers, titiler reads it server side)
+// The 10 useful layers in the lab's Arbutus bucket: map tiles come through titiler, area crops read the files straight from the bucket when its CORS rules list the site's origin, else through titiler
 export const TEN_BASE = 'https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/';
 // Gap classes cut from the iNaturalist 1 km counts inside Canada by scripts/sampling_gaps.py, served by the site itself (titiler needs a public URL)
 const GAPS_BASE = 'https://openbiodiversity.ca/data/sampling-gaps/';
-// The bucket's own grid, so crops keep the source cells instead of being resampled to lat/lon
-export const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
 
 type Text = [string, string];
 export type Variant = { key: string; name: Text; url: string; mb: number; range?: [number, number] };
@@ -95,8 +93,9 @@ const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
 export const tileUrl = (def: LayerDef, variant: Variant, classes?: Klass[]) =>
   `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
 export const pointUrl = (variant: Variant, lon: number, lat: number) => `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(variant.url)}`;
-// Crop to any polygon on the source grid, as a GeoTIFF; titiler caps the longer side at max_size pixels (about 1,200 km at 300 m)
-export const CROP_MAX = 4096;
+// Fallback crop when the bucket refuses the browser: titiler warps to LAEA and caps the longer side at CROP_MAX pixels, so values may be resampled
+const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
+const CROP_MAX = 4096;
 export const cropUrl = (variant: Variant) => `${TITILER_BASE}/feature.tif?url=${encodeURIComponent(variant.url)}&dst_crs=${encodeURIComponent(LAEA)}&max_size=${CROP_MAX}`;
 
 // Per-layer metadata the render script wrote: class names and colours, the 2-98% stretch, the KBA readout

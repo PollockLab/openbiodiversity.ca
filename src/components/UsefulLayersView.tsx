@@ -2,8 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, X, Info, Copy, Check } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, cropUrl, metaOf, withRange, allUrls, citation, CROP_MAX } from '../data/usefulLayers';
+import { cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
+import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
 type Active = { id: string; variant: string; opacity: number; outline?: boolean };
@@ -125,21 +126,35 @@ export default function UsefulLayersView() {
     if (!area) return;
     const slug = (areaName || 'area').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const files: { name: string; data: Uint8Array }[] = [];
+    // Loaded on first crop: the reader and its decoders are only needed here
+    const { fromUrl } = await import('geotiff');
+    let served = 0;
     for (const [i, { def, variant }] of resolved.entries()) {
       setStatus(`${t('Cropping', 'Découpage')} ${i + 1}/${resolved.length}: ${def.name[lang]}…`);
       try {
-        const r = await fetch(cropUrl(variant), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(area) });
-        if (!r.ok) throw new Error(String(r.status));
-        files.push({ name: `${def.id}${def.variants.length > 1 ? `_${variant.key}` : ''}_${slug}.tif`, data: new Uint8Array(await r.arrayBuffer()) });
-      } catch {
-        setStatus(t(`Could not crop ${def.name[0]}. Try a smaller area.`, `Impossible de découper ${def.name[1]}. Essayez une zone plus petite.`));
+        const name = `${def.id}${def.variants.length > 1 ? `_${variant.key}` : ''}_${slug}.tif`;
+        // A bucket whose CORS rules omit this site fails the open; titiler then crops server side
+        const tiff = await fromUrl(variant.url).catch(() => null);
+        if (tiff) files.push({ name, data: await cropTiff(tiff, area) });
+        else {
+          const r = await fetch(cropUrl(variant), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(area) });
+          if (!r.ok) throw new Error(String(r.status));
+          files.push({ name, data: new Uint8Array(await r.arrayBuffer()) });
+          served++;
+        }
+      } catch (e) {
+        const n = e instanceof CropError && e.reason === 'too-big' ? Math.round(e.pixels / 1e6) : 0;
+        setStatus(e instanceof CropError && e.reason === 'outside' ? t(`${def.name[0]} does not cover this area.`, `${def.name[1]} ne couvre pas cette zone.`)
+          : n ? t(`${def.name[0]} is ${n} million cells here, over the ${MAX_PIXELS / 1e6} million limit. Pick a smaller area or download the full file.`, `${def.name[1]} compte ici ${n} millions de cellules, au-delà de la limite de ${MAX_PIXELS / 1e6} millions. Choisissez une zone plus petite ou téléchargez le fichier complet.`)
+          : t(`Could not read ${def.name[0]}. Try again or download the full file.`, `Impossible de lire ${def.name[1]}. Réessayez ou téléchargez le fichier complet.`));
         return;
       }
     }
     setStatus(t('Compressing…', 'Compression…'));
     files.push({ name: 'README.txt', data: new TextEncoder().encode(citation(resolved.map((r) => r.def))) });
     save(await zip(files), `openbiodiversity-layers_${slug}.zip`);
-    setStatus(t('Done. GeoTIFFs on the source grid (Lambert equal-area).', 'Terminé. GeoTIFF sur la grille source (Lambert équivalente).'));
+    setStatus(served ? t('Done. Some layers were cropped by the map server and may be resampled; the full files hold the original values.', 'Terminé. Certaines couches ont été découpées par le serveur et peuvent être rééchantillonnées; les fichiers complets gardent les valeurs d’origine.')
+      : t('Done. GeoTIFFs with the original values, each on its source grid.', 'Terminé. GeoTIFF aux valeurs d’origine, chacun sur sa grille source.'));
   };
   const wget = 'wget -i openbiodiversity-useful-layers.txt';
   const bulk = () => { save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
@@ -226,7 +241,7 @@ export default function UsefulLayersView() {
           </button>
         )}
         {status && <p role="status" className="text-[11px] text-gray-600">{status}</p>}
-        <p className="text-[10px] text-gray-400 leading-snug">{t(`Large areas are resampled to at most ${CROP_MAX.toLocaleString()} px a side. Place search by OpenStreetMap Nominatim.`, `Les grandes zones sont rééchantillonnées à ${CROP_MAX.toLocaleString()} px de côté au plus. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
+        <p className="text-[10px] text-gray-400 leading-snug">{t(`Cells are copied as they are, never resampled, up to ${MAX_PIXELS / 1e6} million per layer. Place search by OpenStreetMap Nominatim.`, `Les cellules sont copiées telles quelles, sans rééchantillonnage, jusqu’à ${MAX_PIXELS / 1e6} millions par couche. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
