@@ -276,7 +276,7 @@ const sidebarWidth = () => (window.innerWidth >= 768 ? 350 : window.innerWidth >
 const sidebarPadding = (open: boolean, mapWidth: number) => ({ left: open && mapWidth - sidebarWidth() >= 320 ? sidebarWidth() : 0, top: 0, right: 0, bottom: 0 });
 // Left offset of the overlay controls so they clear the open sidebar
 const LEFT_OPEN = 'left-3 sm:left-[322px] md:left-[362px]';
-const LEFT_CLOSED = 'left-13 sm:left-14';
+const LEFT_CLOSED = 'left-16 sm:left-14';
 
 interface SdmMapProps {
   slug?: string;
@@ -813,7 +813,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         <button type="button" onClick={onToggleExpand} aria-pressed={isExpanded}
           title={isExpanded ? (lang === 'EN' ? 'Exit expanded view (Esc)' : 'Quitter le mode plein écran (Échap)') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}
           aria-label={isExpanded ? (lang === 'EN' ? 'Exit expanded view' : 'Quitter le mode plein écran') : (lang === 'EN' ? 'Expand viewer' : 'Agrandir le visualiseur')}
-          className="w-8 h-8 rounded-lg bg-white/95 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-sage-500">
+          className="w-11 h-11 sm:w-8 sm:h-8 rounded-lg bg-white/95 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-sage-500">
           {isExpanded ? <Minimize2 className="w-4 h-4 text-sage-700" /> : <Maximize2 className="w-4 h-4 text-sage-700" />}
         </button>
         <div className="flex flex-col rounded-lg bg-white/95 shadow-md border border-gray-200 overflow-hidden divide-y divide-gray-200">
@@ -822,7 +822,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
             // Tilt drapes the model over the terrain in 3D; flat drops the terrain again so the map stays light
             [Mountain, () => { const m = mapRef.current; if (!m) return; const up = !tilted; m.easeTo({ pitch: up ? pitchFor(m.getZoom()) : 0, duration: 600 }); }, tilted ? (lang === 'EN' ? 'Flat view' : 'Vue à plat') : (lang === 'EN' ? 'Tilt to 3D terrain' : 'Incliner en relief 3D'), tilted]] as const).map(([Icon, fn, label, pressed]) => (
             <button key={label} type="button" onClick={fn} title={label} aria-label={label} {...(Icon === Mountain ? { 'aria-pressed': !!pressed } : {})}
-              className={`w-8 h-8 flex items-center justify-center hover:bg-gray-50 cursor-pointer ${pressed ? 'text-sage-700 bg-sage-50' : 'text-gray-700'}`}>
+              className={`w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center hover:bg-gray-50 cursor-pointer ${pressed ? 'text-sage-700 bg-sage-50' : 'text-gray-700'}`}>
               <Icon className="w-4 h-4" />
             </button>
           ))}

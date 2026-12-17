@@ -149,7 +149,7 @@ export default function SdmExplorerView() {
           <button type="button" onClick={() => setIsSidebarOpen(true)}
             title={lang === 'EN' ? 'Open species sidebar' : 'Ouvrir le panneau des espèces'}
             aria-label={lang === 'EN' ? 'Open species sidebar' : 'Ouvrir le panneau des espèces'}
-            className="absolute top-3 left-3 z-30 w-8 h-8 bg-white/95 hover:bg-white rounded-lg shadow-md border border-gray-200 cursor-pointer flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sage-500">
+            className="absolute top-3 left-3 z-30 w-11 h-11 sm:w-8 sm:h-8 bg-white/95 hover:bg-white rounded-lg shadow-md border border-gray-200 cursor-pointer flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sage-500">
             <ChevronRight className="w-4 h-4 text-sage-700" />
           </button>
         )}
