@@ -14,14 +14,14 @@ export type LayerDef = {
 };
 
 const v = (key: string, name: Text, path: string, mb: number, range?: [number, number]): Variant => ({ key, name, url: TEN_BASE + path, mb, range });
-const RICH: [string, Text, string][] = [
-  ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'vertebrates'], ['birds', ['Birds', 'Oiseaux'], 'birds'], ['mammals', ['Mammals', 'Mammifères'], 'mammals'],
-  ['amphibians', ['Amphibians', 'Amphibiens'], 'amphibians'], ['reptiles', ['Reptiles', 'Reptiles'], 'reptiles'], ['plants', ['Vascular plants', 'Plantes vasculaires'], 'plants'],
-  ['cosewic', ['Species at risk (COSEWIC)', 'Espèces en péril (COSEPAC)'], 'cosewic-at-risk'], ['iucn', ['Species at risk (IUCN)', 'Espèces en péril (UICN)'], 'iucn-at-risk'],
+const RICH: [string, Text, string, number][] = [
+  ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'vertebrates', 42], ['birds', ['Birds', 'Oiseaux'], 'birds', 42], ['mammals', ['Mammals', 'Mammifères'], 'mammals', 41],
+  ['amphibians', ['Amphibians', 'Amphibiens'], 'amphibians', 32], ['reptiles', ['Reptiles', 'Reptiles'], 'reptiles', 20], ['plants', ['Vascular plants', 'Plantes vasculaires'], 'plants', 41],
+  ['cosewic', ['Species at risk (COSEWIC)', 'Espèces en péril (COSEPAC)'], 'cosewic-at-risk', 42], ['iucn', ['Species at risk (IUCN)', 'Espèces en péril (UICN)'], 'iucn-at-risk', 41],
 ];
-const ENDEM: [string, Text, string][] = [
-  ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'Vertebrate'], ['birds', ['Birds', 'Oiseaux'], 'Birds'], ['mammals', ['Mammals', 'Mammifères'], 'Mammals'],
-  ['amphibians', ['Amphibians', 'Amphibiens'], 'Amphibians'], ['reptiles', ['Reptiles', 'Reptiles'], 'Reptiles'], ['threatened', ['Threatened species', 'Espèces menacées'], 'Threatened'],
+const ENDEM: [string, Text, string, number][] = [
+  ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'Vertebrate', 570], ['birds', ['Birds', 'Oiseaux'], 'Birds', 572], ['mammals', ['Mammals', 'Mammifères'], 'Mammals', 572],
+  ['amphibians', ['Amphibians', 'Amphibiens'], 'Amphibians', 371], ['reptiles', ['Reptiles', 'Reptiles'], 'Reptiles', 512], ['threatened', ['Threatened species', 'Espèces menacées'], 'Threatened', 577],
 ];
 // iNaturalist research-grade records per 1 km cell to Dec 2025; Fungi, Chromista and Protozoa exist only at 100 m
 const INAT: [string, Text][] = [
@@ -34,10 +34,10 @@ const TAXON: Text = ['Taxon', 'Taxon'];
 export const LAYERS: LayerDef[] = [
   { id: 'richness', kind: 'continuous', name: ['Species richness', 'Richesse spécifique'], variantLabel: TAXON, unit: ['Expected species per 1 km cell', 'Espèces attendues par cellule de 1 km'],
     desc: ['Expected number of species per 1 km cell, from the SDM ensemble clipped to expert ranges (1981-2010).', "Nombre d'espèces attendu par cellule de 1 km, d'après l'ensemble de MDE limité aux aires de répartition (1981-2010)."],
-    source: ['Pollock Lab SDMs', 'MDE du laboratoire Pollock'], variants: RICH.map(([k, n, f]) => v(k, n, `01_richness/canada_richness_${f}_sdm-ensemble-clipped_1km_1981-2010.tif`, 30)) },
+    source: ['Pollock Lab SDMs', 'MDE du laboratoire Pollock'], variants: RICH.map(([k, n, f, mb]) => v(k, n, `01_richness/canada_richness_${f}_sdm-ensemble-clipped_1km_1981-2010.tif`, mb)) },
   { id: 'endemism', kind: 'continuous', name: ['Endemism', 'Endémisme'], variantLabel: TAXON, unit: ['Range-size weighted richness, 300 m', 'Richesse pondérée par l’aire, 300 m'],
     desc: ['Richness weighted by how small each species’ Canadian range is: high where many narrow-ranged species meet.', 'Richesse pondérée par la petitesse de l’aire canadienne de chaque espèce : élevée là où se croisent des espèces à aire restreinte.'],
-    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: ENDEM.map(([k, n, f]) => v(k, n, `02_endemism/${f}_endemism_sett2_300m.COG.tif`, 480)) },
+    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: ENDEM.map(([k, n, f, mb]) => v(k, n, `02_endemism/${f}_endemism_sett2_300m.COG.tif`, mb)) },
   { id: 'kba', kind: 'classes', name: ['Key Biodiversity Areas', 'Zones clés pour la biodiversité'],
     desc: ['Sites of global or national significance for the persistence of biodiversity (KBA Canada, August 2026).', 'Sites d’importance mondiale ou nationale pour la persistance de la biodiversité (ZCB Canada, août 2026).'],
     source: ['KBA Canada', 'ZCB Canada'], variants: [v('kba', ['KBA', 'ZCB'], '03_kba/KBACanada_raster_2026-08-21.tif', 15)] },
@@ -51,10 +51,10 @@ export const LAYERS: LayerDef[] = [
   { id: 'ecoregions', kind: 'classes', name: ['Bioregions', 'Biorégions'], variantLabel: ['Level', 'Niveau'],
     desc: ['Clusters of species distribution models at three nested levels, each named after the official unit it overlaps most.', 'Regroupements de MDE à trois niveaux emboîtés, chacun nommé d’après l’unité officielle qu’il recouvre le plus.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'],
-    variants: [v('ecozones', ['Ecozones', 'Écozones'], '06_ecoregions/ecozones_SDM_300m.tif', 5), v('ecoprovinces', ['Ecoprovinces', 'Écoprovinces'], '06_ecoregions/ecoprovinces_SDM_300m.tif', 5), v('ecoregions', ['Ecoregions', 'Écorégions'], '06_ecoregions/ecoregions_SDM_300m.tif', 5)] },
+    variants: [v('ecozones', ['Ecozones', 'Écozones'], '06_ecoregions/ecozones_SDM_300m.tif', 4), v('ecoprovinces', ['Ecoprovinces', 'Écoprovinces'], '06_ecoregions/ecoprovinces_SDM_300m.tif', 6), v('ecoregions', ['Ecoregions', 'Écorégions'], '06_ecoregions/ecoregions_SDM_300m.tif', 10)] },
   { id: 'landcover', kind: 'classes', name: ['Land cover', 'Couverture terrestre'],
     desc: ['North American Land Change Monitoring System land cover, 2020, 300 m.', 'Couverture terrestre du NALCMS, 2020, 300 m.'],
-    source: ['CEC NALCMS', 'CCE NALCMS'], variants: [v('landcover', ['Land cover', 'Couverture terrestre'], '07_land_cover/CEC_300m.tif', 10)] },
+    source: ['CEC NALCMS', 'CCE NALCMS'], variants: [v('landcover', ['Land cover', 'Couverture terrestre'], '07_land_cover/CEC_300m.tif', 30)] },
   { id: 'footprint', kind: 'continuous', name: ['Human footprint', 'Empreinte humaine'], unit: ['Human footprint index, 300 m', "Indice d'empreinte humaine, 300 m"],
     desc: ['Cumulative human pressure on the land: settlements, roads, agriculture, industry.', 'Pression humaine cumulée : habitations, routes, agriculture, industrie.'],
     source: ['Hirsh-Pearson et al. 2022', 'Hirsh-Pearson et al. 2022'], variants: [v('footprint', ['Human footprint', 'Empreinte humaine'], '08_human_footprint/human_footprint_300m.tif', 148)] },
@@ -64,7 +64,7 @@ export const LAYERS: LayerDef[] = [
     variants: [v('soil', ['Soil, to 1 m', "Sol, jusqu'à 1 m"], '09_carbon/soil_carbon_300m.tif', 869, [6, 151]), v('forest', ['Forest biomass', 'Biomasse forestière'], '09_carbon/forest_carbon_300m.tif', 528, [0.76, 8.2])] },
   { id: 'tenure', kind: 'classes', name: ['Land tenure and protection', 'Tenure et protection'],
     desc: ['Who holds the land and whether it is protected.', 'Qui détient le territoire et s’il est protégé.'],
-    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: [v('tenure', ['Tenure', 'Tenure'], '10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif', 20)] },
+    source: ['Pollock Lab', 'Laboratoire Pollock'], variants: [v('tenure', ['Tenure', 'Tenure'], '10_land_tenure_protection/ten_layers_land_tenure_protection_v1.tif', 10)] },
 ];
 
 // SDM explorer's project ramp (cream to plum to charcoal); a little more opaque than in the explorer so each layer holds against the basemap
