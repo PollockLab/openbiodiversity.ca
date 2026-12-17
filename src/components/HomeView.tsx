@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Layers, ArrowRight, ScanSearch } from 'lucide-react';
 import LogoIcon from './LogoIcon';
 import CanadaMapIcon from './CanadaMapIcon';
@@ -8,6 +8,19 @@ import { useLanguage, type Language } from '../lib/LanguageContext';
 const BaseMap = lazy(() => import('./BaseMap'));
 
 type Copy = Record<Language, React.ReactNode>;
+
+// Renders the map only once its slot nears the screen, so Home doesn't fetch MapLibre and tiles nobody scrolls to
+function MapWhenNear() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: '400px' });
+    if (ref.current) io.observe(ref.current);
+    return () => io.disconnect();
+  }, []);
+  const slot = <div ref={ref} className="h-[550px] rounded-3xl bg-gray-100 shadow-xl" />;
+  return near ? <Suspense fallback={slot}><BaseMap /></Suspense> : slot;
+}
 
 // Same tools and order as the header nav
 const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta: Copy }[] = [
@@ -133,7 +146,7 @@ export default function HomeView() {
         </div>
 
         {/* Embedded clean Base Map using MapLibre with full satellite & terrain raster capability */}
-        <Suspense fallback={<div className="h-[550px] rounded-3xl bg-gray-100 shadow-xl" />}><BaseMap /></Suspense>
+        <MapWhenNear />
       </section>
 
     </div>
