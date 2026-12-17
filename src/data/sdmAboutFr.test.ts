@@ -17,7 +17,7 @@ describe('aboutParts', () => {
   it('rebuilds every robin sentence in French', () => {
     assert.deepEqual(aboutParts(robin, true), [
       { lang: 'fr', text: 'Cette espèce a été modélisée avec les observations GBIF publiées sous <i>Turdus migratorius</i>.' },
-      { lang: 'fr', text: "Selon notre modèle de gradient boosting (l'un des quatre modèles de notre méthode), la distribution prédite de <i>Turdus migratorius</i> dépend surtout de la température minimale du mois le plus froid, la température maximale du mois le plus chaud et le couvert urbain." },
+      { lang: 'fr', text: "Selon notre modèle de gradient boosting (l'un des quatre modèles de notre méthode), la distribution prédite de <i>Turdus migratorius</i> dépend surtout de la température minimale du mois le plus froid, de la température maximale du mois le plus chaud et du couvert urbain." },
       { lang: 'fr', text: 'Pour modéliser la distribution en saison de nidification de <i>Turdus migratorius</i>, nous avons filtré les observations selon la saison de nidification définie par eBird (du 17 mai au 26 juillet).' },
     ]);
   });
@@ -30,7 +30,7 @@ describe('aboutParts', () => {
       'Pour modéliser la distribution en saison de nidification de <i>Sp a</i>, nous avons filtré les observations selon la saison de nidification eBird moyenne des espèces nord-américaines de son genre, élargie à 45 jours (du 6 juin au 20 juillet).');
     assert.equal(bw({ window_source: 'family_mean', resident: false, widened: false, start: '05-01', end: '08-04' }).text,
       'Pour modéliser la distribution en saison de nidification de <i>Sp a</i>, nous avons filtré les observations selon la saison de nidification eBird moyenne des espèces nord-américaines de sa famille (du 1er mai au 4 août).');
-    assert.match(bw({ window_source: 'ebird_resident', resident: true }).text, /de tous les mois, car eBird la considère comme résidente/);
+    assert.match(bw({ window_source: 'ebird_resident', resident: true }).text, /de tous les mois, car eBird considère cette espèce comme résidente/);
     assert.match(aboutParts({ breeding_window: { summary: 'x <i>Aphelocoma w</i>', window_source: 'ebird_resident', resident: true } }, true)[0].text, /répartition d'<i>Aphelocoma w<\/i>,/);
   });
 

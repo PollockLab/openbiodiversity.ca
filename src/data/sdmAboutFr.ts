@@ -35,6 +35,7 @@ const COVARIATES: Record<string, string> = {
 
 const sci = (s?: string) => s?.match(/<i>[^<]+<\/i>/)?.[0];
 const de = (name: string) => /^<i>[AEIOUYH]/i.test(name) ? `d'${name}` : `de ${name}`;
+const deX = (x: string) => x.replace(/^le /, 'du ').replace(/^les /, 'des ').replace(/^la /, 'de la ').replace(/^l'/, "de l'");
 const list = (xs: string[]) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} et ${xs[xs.length - 1]}`;
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const day = (md?: string | null) => {
@@ -52,14 +53,14 @@ function taxonomyFr(s: string): string | undefined {
 function predictorsFr(p: NonNullable<AboutMeta['predictors']>): string | undefined {
   const name = sci(p.summary), fr = (p.covariates ?? []).map(c => COVARIATES[c]);
   if (!name || !fr.length || fr.some(x => !x)) return undefined;
-  return `Selon notre modèle de gradient boosting (l'un des quatre modèles de notre méthode), la distribution prédite ${de(name)} dépend surtout de ${list(fr)}.`;
+  return `Selon notre modèle de gradient boosting (l'un des quatre modèles de notre méthode), la distribution prédite ${de(name)} dépend surtout ${list(fr.map(x => deX(x!)))}.`;
 }
 
 function breedingFr(b: NonNullable<AboutMeta['breeding_window']>): string | undefined {
   const name = sci(b.summary);
   if (!name) return undefined;
-  if (b.resident && b.window_source === 'ebird_resident') return `Pour modéliser l'aire de répartition ${de(name)}, nous avons utilisé les observations de tous les mois, car eBird la considère comme résidente toute l'année.`;
-  if (b.resident && b.window_source === 'override_tropical_resident') return `Pour modéliser l'aire de répartition ${de(name)}, nous avons utilisé les observations de tous les mois, car elle est résidente dans la zone d'étude (la saison de nidification d'eBird pour cette espèce reflète les populations d'Amérique du Sud).`;
+  if (b.resident && b.window_source === 'ebird_resident') return `Pour modéliser l'aire de répartition ${de(name)}, nous avons utilisé les observations de tous les mois, car eBird considère cette espèce comme résidente toute l'année.`;
+  if (b.resident && b.window_source === 'override_tropical_resident') return `Pour modéliser l'aire de répartition ${de(name)}, nous avons utilisé les observations de tous les mois, car cette espèce est résidente dans la zone d'étude (la saison de nidification d'eBird pour cette espèce reflète les populations d'Amérique du Sud).`;
   if (b.resident) return undefined;
   const widened = b.widened ? span(b.start, b.end) : '';
   const tail = b.widened ? (widened ? `, élargie à ${b.window_days} jours (${widened})` : undefined) : '';
