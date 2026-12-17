@@ -11,6 +11,6 @@ Layers from third-party sources keep their own licence and citation terms.
 - Sampling gaps: GBIF.org (17 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.gzqugk, CC BY-NC 4.0
 - Bioregions: Pollock Lab
 - Land cover: CEC NALCMS
-- Human footprint: Hirsh-Pearson et al. 2022 (300 m); Nature Conservancy of Canada 2024, modified cumulative threat (1 km)
+- Human footprint: Hirsh-Pearson et al. 2022 (300 m); Nature Conservancy of Canada (NCC) 2024, human footprint as modified cumulative threat (1 km)
 - Carbon: Sothe et al. 2022
 - Land tenure and protection: Pollock Lab

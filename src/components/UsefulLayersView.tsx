@@ -294,7 +294,7 @@ export default function UsefulLayersView() {
                 </button>
                 <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={`${t('About this layer', 'À propos de cette couche')}: ${def.name[lang]}`} aria-expanded={info === def.id} className="p-1.5 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
               </div>
-              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-xs leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-500">{t('Source: ', 'Source : ')}{def.source[lang]}.</span></p>}
+              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-xs leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-500">{def.source[0].includes(';') ? t('Sources: ', 'Sources : ') : t('Source: ', 'Source : ')}{def.source[lang]}.</span></p>}
               {r && (
                 <div className="px-2.5 pb-2.5 space-y-2">
                   {def.variants.length > 1 && (

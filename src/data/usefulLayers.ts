@@ -57,7 +57,7 @@ export const LAYERS: LayerDef[] = [
     source: ['CEC NALCMS', 'CCE NALCMS'], variants: [v('landcover', ['Land cover', 'Couverture terrestre'], '07_land_cover/CEC_300m.tif', 30)] },
   { id: 'footprint', kind: 'continuous', name: ['Human footprint', 'Empreinte humaine'], variantLabel: ['Version', 'Version'], unit: ['Human footprint index', "Indice d'empreinte humaine"],
     desc: ['Cumulative human pressure on the land: settlements, roads, agriculture, industry.', 'Pression humaine cumulée : habitations, routes, agriculture, industrie.'],
-    source: ['Hirsh-Pearson et al. 2022 (300 m); Nature Conservancy of Canada 2024, modified cumulative threat (1 km)', 'Hirsh-Pearson et al. 2022 (300 m); Conservation de la nature Canada 2024, menace cumulative modifiée (1 km)'],
+    source: ['Hirsh-Pearson et al. 2022 (300 m); Nature Conservancy of Canada (NCC) 2024, human footprint as modified cumulative threat (1 km)', 'Hirsh-Pearson et al. 2022 (300 m); Conservation de la nature Canada (CNC) 2024, empreinte humaine en menace cumulative modifiée (1 km)'],
     variants: [v('footprint', ['Hirsh-Pearson 2022, 300 m', 'Hirsh-Pearson 2022, 300 m'], '08_human_footprint/human_footprint_300m.tif', 148, [0, 13.5]),
       // Ranges inline: layers.json keeps one flat footprint stretch, from before the second version
       // shortcut: NCC's 1 km file is served from the site until their 300 m version is on Arbutus
