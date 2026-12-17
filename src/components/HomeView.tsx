@@ -14,18 +14,18 @@ const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta:
     icon: <LogoIcon className="w-10 h-10" />,
     title: { EN: 'Blitz the Gap 2026', FR: 'Blitz the Gap 2026' },
     desc: {
-      EN: 'A Canada-wide bioblitz to fill gaps in our knowledge of biodiversity. Plan where to go and add your iNaturalist observations.',
-      FR: 'Un bioblitz pancanadien pour combler les lacunes dans nos connaissances sur la biodiversité. Planifiez vos sorties et ajoutez vos observations iNaturalist.',
+      EN: 'A Canada-wide bioblitz to fill gaps in our knowledge of biodiversity, with a map of spatial gaps, species discoveries and conservation priorities.',
+      FR: "Un bioblitz pancanadien pour combler les lacunes dans nos connaissances sur la biodiversité, avec une carte des lacunes spatiales, des découvertes d'espèces et des priorités de conservation.",
     },
-    cta: { EN: 'How to contribute', FR: 'Comment contribuer' },
+    cta: { EN: 'Plan where to blitz', FR: 'Planifier votre blitz' },
   },
   {
     tab: 'useful-layers',
     icon: <Layers className="w-6 h-6" />,
     title: { EN: '10 useful layers for conservation', FR: '10 couches utiles pour la conservation' },
     desc: {
-      EN: <>Key layers for conservation planning in Canada, developed with <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Stack them on one map and download GeoTIFFs for Canada or any area.</>,
-      FR: <>Couches clés pour la planification de la conservation au Canada, développées avec <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Superposez-les sur une carte et téléchargez les GeoTIFF pour le Canada ou une zone choisie.</>,
+      EN: <>Key layers for conservation planning in Canada, developed with <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Stack them on one map, see where iNaturalist sampling is thin, and download GeoTIFFs for Canada or any area.</>,
+      FR: <>Couches clés pour la planification de la conservation au Canada, développées avec <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Superposez-les sur une carte, repérez où l'échantillonnage iNaturalist est faible et téléchargez les GeoTIFF pour le Canada ou une zone choisie.</>,
     },
     cta: { EN: 'See 10 useful layers', FR: 'Voir les 10 couches utiles' },
   },
@@ -78,6 +78,16 @@ export default function HomeView() {
               </>
             )}
           </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <a href="#blitz-gap" className="inline-flex items-center gap-2 rounded-xl bg-sage-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-sage-900/20 transition-colors hover:bg-sage-700">
+              {lang === 'EN' ? 'Take part in Blitz the Gap 2026' : 'Participer à Blitz the Gap 2026'}
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+            <a href="#about" className="text-sm font-semibold text-sage-600 underline decoration-sage-100 decoration-2 underline-offset-4 transition-colors hover:decoration-sage-500">
+              {lang === 'EN' ? 'About the project' : 'À propos du projet'}
+            </a>
+          </div>
         </div>
       </section>
 
@@ -113,10 +123,10 @@ export default function HomeView() {
           <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
             {lang === 'EN' ? "Canada's Biodiversity Data" : "Données de biodiversité du Canada"}
           </h2>
-          <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+          <p className="text-sm text-gray-500 mt-1 max-w-2xl text-pretty">
             {lang === 'EN'
-              ? "Where iNaturalist observations have been recorded across Canada, by group. Zoom in for 100 m detail."
-              : "Où les observations iNaturalist ont été faites au Canada, par groupe. Zoomez pour un détail de 100 m."}
+              ? "Where iNaturalist observations have been recorded across Canada, by group. Zoom in for 100\u00a0m detail."
+              : "Où les observations iNaturalist ont été faites au Canada, par groupe. Zoomez pour un détail de 100\u00a0m."}
           </p>
         </div>
 

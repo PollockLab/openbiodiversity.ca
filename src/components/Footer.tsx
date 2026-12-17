@@ -65,6 +65,11 @@ export default function Footer({ setActiveTab }: FooterProps) {
                   {lang === 'EN' ? "About" : "À propos"}
                 </button>
               </li>
+              <li>
+                <button onClick={() => setActiveTab('contact')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                  Contact
+                </button>
+              </li>
             </ul>
           </div>
  
