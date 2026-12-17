@@ -67,8 +67,8 @@ describe('getSpeciesStatusEntries', () => {
 
   it('localizes IUCN full names without repeating the code', () => {
     const [status] = getSpeciesStatusEntries({ iucn: 'LC' }, 'FR');
-    assert.equal(status.displayValue, 'IUCN: Préoccupation mineure');
-    assert.equal(status.title, 'IUCN: LC (Préoccupation mineure)');
+    assert.equal(status.displayValue, 'UICN: Préoccupation mineure');
+    assert.equal(status.title, 'UICN: LC (Préoccupation mineure)');
   });
 
   it('links IUCN status labels only to the supplied species assessment URL', () => {

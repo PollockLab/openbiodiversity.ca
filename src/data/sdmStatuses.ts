@@ -151,14 +151,15 @@ export function getSpeciesStatusEntries(statuses?: SpeciesStatuses, lang: 'EN' |
   const iucn = statuses.iucn?.trim();
   if (iucn) {
     const name = iucnStatusName(iucn, lang);
+    const org = lang === 'FR' ? 'UICN' : 'IUCN';
     entries.push({
       authority: 'iucn',
       label: 'IUCN',
       value: iucn,
-      displayValue: `IUCN: ${name}`,
+      displayValue: `${org}: ${name}`,
       ...(iucnAssessmentUrl ? { href: iucnAssessmentUrl } : {}),
       tone: iucnStatusTone(iucn),
-      title: `IUCN: ${iucn} (${name})`,
+      title: `${org}: ${iucn} (${name})`,
     });
   }
 
