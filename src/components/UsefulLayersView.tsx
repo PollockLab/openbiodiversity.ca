@@ -17,10 +17,12 @@ const num = (x: number, lang: 0 | 1, o: Intl.NumberFormatOptions) => x.toLocaleS
 const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { maximumFractionDigits: 0 }) : !x || Math.abs(x) >= 0.01 ? num(x, lang, { maximumSignificantDigits: 3 }) : num(x, lang, { notation: 'scientific', maximumSignificantDigits: 3 }));
 
 // Active layers travel in the link (#useful-layers?on=richness.birds,kba), newest on top
+// Links from when a layer had one variant name only the layer; keep them on that variant
+const BARE: Record<string, string> = { footprint: 'footprint' };
 const readOn = (): Active[] => {
   const on = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('on');
-  const list = (on ?? 'richness.vertebrate').split(',').map((s) => s.split('.')).filter(([id]) => byId[id]);
-  return list.map(([id, key]) => ({ id, variant: variantOf(byId[id], key).key, opacity: 0.9 }));
+  const list = (on ?? 'richness.vertebrate').split(',').map((s) => s.split('.')).filter(([id], i, all) => byId[id] && all.findIndex(([j]) => j === id) === i);
+  return list.map(([id, key]) => ({ id, variant: variantOf(byId[id], key ?? BARE[id]).key, opacity: 0.9 }));
 };
 
 function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant; meta?: Meta; lang: 0 | 1 }) {
