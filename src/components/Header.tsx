@@ -133,7 +133,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
               <div className="flex items-center border border-gray-200 rounded-lg p-0.5 bg-gray-50/50">
                 <button
                   onClick={() => setLang('EN')}
-                  className={`px-1.5 py-0.5 min-h-6 text-xs font-sans font-bold rounded-md transition-all cursor-pointer ${
+                  className={`px-1.5 py-0.5 min-h-8 min-w-8 text-xs font-sans font-bold rounded-md transition-all cursor-pointer ${
                     lang === 'EN'
                       ? 'bg-sage-600 text-white shadow-xs'
                       : 'text-gray-600 hover:text-gray-900'
@@ -143,7 +143,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                 </button>
                 <button
                   onClick={() => setLang('FR')}
-                  className={`px-1.5 py-0.5 min-h-6 text-xs font-sans font-bold rounded-md transition-all cursor-pointer ${
+                  className={`px-1.5 py-0.5 min-h-8 min-w-8 text-xs font-sans font-bold rounded-md transition-all cursor-pointer ${
                     lang === 'FR'
                       ? 'bg-sage-600 text-white shadow-xs'
                       : 'text-gray-600 hover:text-gray-900'
