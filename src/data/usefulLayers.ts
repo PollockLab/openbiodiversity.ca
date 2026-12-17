@@ -1,12 +1,13 @@
 import { TITILER_BASE } from './sdmSource';
+import { GAP_BREAKS } from './samplingGapBreaks';
 
 // The 10 useful layers in the lab's Arbutus bucket: map tiles come through titiler, area crops read the files straight from the bucket when its CORS rules list the site's origin, else through titiler
 export const TEN_BASE = 'https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/';
-// Gap classes cut from the iNaturalist 1 km counts inside Canada by scripts/sampling_gaps.py, served by the site itself (titiler needs a public URL)
+// Gap classes cut from the GBIF 1 km counts inside Canada by scripts/sampling_gaps.py, served by the site itself (titiler needs a public URL)
 const GAPS_BASE = 'https://openbiodiversity.ca/data/sampling-gaps/';
 
 type Text = [string, string];
-export type Variant = { key: string; name: Text; url: string; mb: number; range?: [number, number] };
+export type Variant = { key: string; name: Text; url: string; mb: number; range?: [number, number]; breaks?: number[] };
 export type Klass = { value: number; label: string; color: string };
 export type LayerDef = {
   id: string; name: Text; desc: Text; kind: 'continuous' | 'classes' | 'gaps';
@@ -23,11 +24,10 @@ const ENDEM: [string, Text, string, number][] = [
   ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'Vertebrate', 570], ['birds', ['Birds', 'Oiseaux'], 'Birds', 572], ['mammals', ['Mammals', 'Mammifères'], 'Mammals', 572],
   ['amphibians', ['Amphibians', 'Amphibiens'], 'Amphibians', 371], ['reptiles', ['Reptiles', 'Reptiles'], 'Reptiles', 512], ['threatened', ['Threatened species', 'Espèces menacées'], 'Threatened', 577],
 ];
-// iNaturalist research-grade records per 1 km cell to Dec 2025; Fungi, Chromista and Protozoa exist only at 100 m
-const INAT: [string, Text][] = [
-  ['All', ['All taxa', 'Tous les taxons']], ['Plantae', ['Plants', 'Plantes']], ['Aves', ['Birds', 'Oiseaux']], ['Insecta', ['Insects', 'Insectes']],
-  ['Mammalia', ['Mammals', 'Mammifères']], ['Amphibia', ['Amphibians', 'Amphibiens']], ['Reptilia', ['Reptiles', 'Reptiles']], ['Actinopterygii', ['Ray-finned fishes', 'Poissons à nageoires rayonnées']],
-  ['Arachnida', ['Arachnids', 'Arachnides']], ['Mollusca', ['Molluscs', 'Mollusques']], ['Animalia', ['All animals', 'Tous les animaux']],
+// GBIF occurrences per 1 km cell (reptiles June 2022, the rest May 2024), summed to 10 km by scripts/sampling_gaps.py
+const GBIF: [string, Text][] = [
+  ['all', ['All taxa', 'Tous les taxons']], ['plants', ['Plants', 'Plantes']], ['birds', ['Birds', 'Oiseaux']], ['arthropods', ['Arthropods', 'Arthropodes']],
+  ['mammals', ['Mammals', 'Mammifères']], ['amphibians', ['Amphibians', 'Amphibiens']], ['reptiles', ['Reptiles', 'Reptiles']],
 ];
 
 const TAXON: Text = ['Taxon', 'Taxon'];
@@ -44,10 +44,10 @@ export const LAYERS: LayerDef[] = [
   { id: 'connectivity', kind: 'continuous', name: ['Connectivity', 'Connectivité'], unit: ['Current density, 300 m', 'Densité de courant, 300 m'],
     desc: ['Modelled current density: higher values mean more of the modelled movement across Canada flows through the cell.', 'Densité de courant modélisée : plus la valeur est élevée, plus le déplacement modélisé passe par la cellule.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'], variants: [v('connectivity', ['Current density', 'Densité de courant'], '04_connectivity/connectivity_current_density_300m.tif', 590)] },
-  { id: 'gaps', kind: 'gaps', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, unit: ['iNaturalist records per 10 km cell', 'Observations iNaturalist par cellule de 10 km'],
-    desc: ['Where iNaturalist records are missing or scarce. Records are counted per 10 km cell; cells with 250 or more are left clear as well sampled.', 'Là où les observations iNaturalist manquent ou sont rares. Les observations sont comptées par cellule de 10 km; celles de 250 ou plus restent transparentes.'],
-    source: ['iNaturalist, December 2025', 'iNaturalist, décembre 2025'],
-    variants: INAT.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}${k.toLowerCase()}_gaps_10km.tif`, mb: 0.03 })) },
+  { id: 'gaps', kind: 'gaps', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, unit: ['GBIF records per 10 km cell', 'Observations GBIF par cellule de 10 km'],
+    desc: ['Where GBIF records are missing or scarce. Records are counted per 10 km cell and split at the quartiles of the sampled cells in Canada, so each taxon has its own classes; the top quarter is left clear as well sampled.', 'Là où les observations GBIF manquent ou sont rares. Les observations sont comptées par cellule de 10 km et réparties selon les quartiles des cellules échantillonnées au Canada, donc chaque taxon a ses propres classes; le quart supérieur reste transparent.'],
+    source: ['GBIF, May 2024 (reptiles June 2022)', 'GBIF, mai 2024 (reptiles juin 2022)'],
+    variants: GBIF.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}gbif_${k}_gaps_10km.tif`, mb: 0.05, breaks: GAP_BREAKS[k] })) },
   { id: 'ecoregions', kind: 'classes', name: ['Bioregions', 'Biorégions'], variantLabel: ['Level', 'Niveau'],
     desc: ['Clusters of species distribution models at three nested levels, each named after the official unit it overlaps most.', 'Regroupements de MDE à trois niveaux emboîtés, chacun nommé d’après l’unité officielle qu’il recouvre le plus.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'],
@@ -73,15 +73,20 @@ const ALPHA = [150, 170, 185, 200, 210, 220, 228, 235, 240];
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 // Gap classes, records per cell: the scarcer, the darker; well-sampled cells stay clear so the basemap and other layers show through
-export const GAP_CLASSES: { value: number; label: Text; color: string }[] = [
-  { value: 1, label: ['No records', 'Aucune observation'], color: '#4b4759' },
-  { value: 2, label: ['1 to 9', '1 à 9'], color: '#84718a' },
-  { value: 3, label: ['10 to 49', '10 à 49'], color: '#bf9fad' },
-  { value: 4, label: ['50 to 249', '50 à 249'], color: '#edd2be' },
+export const GAP_CLASSES: { value: number; color: string }[] = [
+  { value: 1, color: '#4b4759' }, { value: 2, color: '#84718a' }, { value: 3, color: '#bf9fad' }, { value: 4, color: '#edd2be' },
 ];
+// Class 1 is no records, 2 to 4 the ranges between the variant's cut-offs, 5 the clear top quarter
+export const gapLabel = (variant: Variant, value: number, lang: 0 | 1): string => {
+  const b = variant.breaks!;
+  if (value === 1) return lang ? 'Aucune observation' : 'No records';
+  if (value === 5) return lang ? `${b[3]} et plus` : `${b[3]} or more`;
+  const lo = b[value - 2], hi = b[value - 1] - 1;
+  return lo === hi ? `${lo}` : lang ? `${lo} à ${hi}` : `${lo} to ${hi}`;
+};
 
 const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
-  // Class 5 (250 or more records) has no entry, so it stays clear
+  // Class 5 (the top quarter) has no entry, so it stays clear
   if (def.kind === 'gaps') return JSON.stringify(Object.fromEntries(GAP_CLASSES.map((c) => [c.value, [...rgb(c.color), 215]])));
   if (def.kind === 'classes') return JSON.stringify(Object.fromEntries((classes ?? []).map((c) => [c.value, [...rgb(c.color), 215]])));
   const [lo, hi] = variant.range!;

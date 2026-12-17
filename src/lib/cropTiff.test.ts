@@ -8,7 +8,7 @@ import { fromArrayBuffer } from 'geotiff';
 import proj4 from 'proj4';
 import { CropError, cropTiff } from './cropTiff';
 
-const SRC = 'public/data/sampling-gaps/all_gaps_10km.tif';
+const SRC = 'public/data/sampling-gaps/gbif_all_gaps_10km.tif';
 const open = (bytes: Uint8Array) => fromArrayBuffer(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
 const source = () => open(readFileSync(SRC));
 const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';

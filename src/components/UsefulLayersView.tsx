@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2, ArrowUpToLine } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
+import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, gapLabel, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from '../lib/area';
@@ -24,8 +24,8 @@ const readOn = (): Active[] => {
 function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant; meta?: Meta; lang: 0 | 1 }) {
   if (def.kind === 'gaps') return (
     <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
-      {GAP_CLASSES.map((c) => <li key={c.value} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: c.color }} />{c.label[lang]}</li>)}
-      <li className="flex items-center gap-1.5 col-span-2"><span className="w-3 h-3 rounded-sm shrink-0 border border-gray-300 bg-transparent" />{lang ? '250 et plus : bien échantillonné (transparent)' : '250 or more: well sampled (clear)'}</li>
+      {GAP_CLASSES.map((c) => <li key={c.value} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: c.color }} />{gapLabel(variant, c.value, lang)}</li>)}
+      <li className="flex items-center gap-1.5 col-span-2"><span className="w-3 h-3 rounded-sm shrink-0 border border-gray-300 bg-transparent" />{gapLabel(variant, 5, lang)}{lang ? ' : bien échantillonné (transparent)' : ': well sampled (clear)'}</li>
     </ul>
   );
   if (def.kind === 'classes') {
@@ -107,7 +107,7 @@ export default function UsefulLayersView() {
         const x: number | undefined = r.ok ? (await r.json()).values?.[0] : undefined;
         if (x === undefined || x === null || !Number.isFinite(x) || x < -1e30) return [def.id, '—'];
         if (def.kind === 'classes') return [def.id, classLabel(m?.classes?.find((c) => c.value === x)?.label ?? '—', lang)];
-        if (def.kind === 'gaps') return [def.id, x === 5 ? t('250 or more', '250 et plus') : GAP_CLASSES.find((c) => c.value === x)?.label[lang] ?? '—'];
+        if (def.kind === 'gaps') return [def.id, x >= 1 && x <= 5 ? gapLabel(variant, x, lang) : '—'];
         return [def.id, fmt(x)];
       } catch { return [def.id, t('unavailable', 'indisponible')]; } // network failure, not no-data (outside a layer the server answers 500)
     })).then((v) => { if (live) setPick((p) => p && { ...p, values: Object.fromEntries(v) }); });
