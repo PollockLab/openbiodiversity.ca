@@ -128,7 +128,7 @@ export default function BlitzGapView() {
       {/* Full span map visualizer */}
       <section className="w-full bg-white rounded-2xl overflow-hidden shadow-md shadow-gray-300">
         <iframe
-          src="https://pollocklab.github.io/where-to-blitz/"
+          src={`https://pollocklab.github.io/where-to-blitz/?lang=${lang.toLowerCase()}`}
           title="Where to Blitz Map"
           className="w-full h-[650px] md:h-[750px] border-0"
           allow="geolocation"
