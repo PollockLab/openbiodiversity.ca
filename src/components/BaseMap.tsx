@@ -335,8 +335,10 @@ export default function BaseMap() {
     const colormap = 'magma';
     const rescale = '1,100'; // Rescale range to highlight the densities beautifully on-the-fly
 
-    const tilerUrl1km = `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url1km)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0`;
-    const tilerUrl100m = `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url100m)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0`;
+    // tiler2's nginx cache holds tiles stored before it allowed this origin, served without CORS headers; a fresh cache key skips them
+    const fresh = '&ck=1';
+    const tilerUrl1km = `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url1km)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0${fresh}`;
+    const tilerUrl100m = `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url100m)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0${fresh}`;
 
     try {
       // 3. Add 1km density layer (Visible up to the transition zoom level)
