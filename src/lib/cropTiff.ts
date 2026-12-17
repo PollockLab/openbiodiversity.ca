@@ -77,7 +77,8 @@ const zlib = async (data: Uint8Array) =>
 export async function cropTiff(tiff: GeoTIFF, area: Area, maxPixels = MAX_PIXELS): Promise<Uint8Array> {
   const img = await tiff.getImage();
   const def = projOf((img.getGeoKeys() ?? {}) as Record<string, number>);
-  if (!def || img.getSamplesPerPixel() !== 1) throw new CropError('unsupported');
+  // Band 1 only: the carbon COGs carry an uncertainty band 2 that the map never shows
+  if (!def) throw new CropError('unsupported');
   const [ox, oy] = img.getOrigin(), [rx, ry] = img.getResolution();
   const W = img.getWidth(), H = img.getHeight();
 
@@ -110,7 +111,7 @@ export async function cropTiff(tiff: GeoTIFF, area: Area, maxPixels = MAX_PIXELS
     ...(await copy(320, 3, 'ColorMap')), ...(await copy(34735, 3, 'GeoKeyDirectory')), ...(await copy(34736, 12, 'GeoDoubleParams')),
     ...(await copy(34737, 2, 'GeoAsciiParams')), ...(await copy(42113, 2, 'GDAL_NODATA')),
   ];
-  // Band description, scale and offset carry over; the source's statistics describe all of Canada, not the crop
-  if (fd.hasTag('GDAL_METADATA')) tags.push([42112, 2, String(await fd.loadValue('GDAL_METADATA')).replace(/\s*<Item name="STATISTICS_[^"]*"[^>]*>[^<]*<\/Item>/g, '')]);
+  // Band 1's description, scale and offset carry over; the source's statistics describe all of Canada, not the crop
+  if (fd.hasTag('GDAL_METADATA')) tags.push([42112, 2, String(await fd.loadValue('GDAL_METADATA')).replace(/\s*<Item name="STATISTICS_[^"]*"[^>]*>[^<]*<\/Item>/g, '').replace(/\s*<Item [^>]*sample="[1-9]\d*"[^>]*>[^<]*<\/Item>/g, '')]);
   return writeTiff(strips, tags);
 }

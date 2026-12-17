@@ -65,4 +65,13 @@ describe('cropTiff', () => {
       assert.equal(at(path, x, y), at(SRC, x, y), `${lon}, ${lat}`);
     }
   });
+
+  it('crops band 1 of a two-band file to one band', { skip: !hasGdal && 'gdal_translate not on PATH' }, async () => {
+    const two = join(mkdtempSync(join(tmpdir(), 'crop-')), 'two.tif');
+    execFileSync('gdal_translate', ['-q', '-b', '1', '-b', '1', '-co', 'TILED=YES', SRC, two]);
+    const [a, b] = [await cropTiff(await source(), box), await cropTiff(await open(readFileSync(two)), box)];
+    const img = await (await open(b)).getImage();
+    assert.equal(img.getSamplesPerPixel(), 1);
+    assert.deepEqual(await img.readRasters({ interleave: true }), await (await (await open(a)).getImage()).readRasters({ interleave: true }));
+  });
 });
