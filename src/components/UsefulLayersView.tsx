@@ -256,7 +256,7 @@ export default function UsefulLayersView() {
                       <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
                     <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
-                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} GB` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} KB` : `${r.variant.mb} MB`}
+                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} ${lang ? 'Go' : 'GB'}` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${r.variant.mb} ${lang ? 'Mo' : 'MB'}`}
                     </a>
                   </div>
                 </div>
