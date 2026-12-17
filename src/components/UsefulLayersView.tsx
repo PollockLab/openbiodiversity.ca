@@ -5,7 +5,7 @@ import { useLanguage } from '../lib/LanguageContext';
 import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
-import { areaFromGeoJson } from '../lib/area';
+import { areaFromGeoJson, zipHasShp } from '../lib/area';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
 type Active = { id: string; variant: string; opacity: number; outline?: boolean };
@@ -137,7 +137,13 @@ export default function UsefulLayersView() {
     e.target.value = '';
     if (!file) return;
     try {
-      const { area: f, name } = areaFromGeoJson(await file.text());
+      // A zipped shapefile is read and reprojected to longitude/latitude from its .prj; loaded only when one is picked
+      const buf = /\.zip$/i.test(file.name) ? await file.arrayBuffer() : null;
+      if (buf && !zipHasShp(new Uint8Array(buf))) throw new Error('no-shp');
+      const text = buf
+        ? JSON.stringify([await (await import('shpjs')).default(buf)].flat().reduce<GeoJSON.FeatureCollection>((a, c) => ({ ...a, features: [...a.features, ...c.features] }), { type: 'FeatureCollection', features: [] }))
+        : await file.text();
+      const { area: f, name } = areaFromGeoJson(text);
       setArea(f); setAreaName(name || file.name.replace(/\.[^.]+$/, '')); setDrawing(false); setStatus('');
       showMap();
       mapRef.current?.fitBounds(areaBounds(f), { padding: 60, duration: 800 });
@@ -145,7 +151,7 @@ export default function UsefulLayersView() {
       const why = (err as Error).message;
       setStatus(why === 'not-lonlat' ? t('The file is not in longitude/latitude (EPSG:4326). Reproject it and try again.', 'Le fichier n’est pas en longitude/latitude (EPSG:4326). Reprojetez-le et réessayez.')
         : why === 'no-polygon' ? t('The file has no polygon.', 'Le fichier ne contient aucun polygone.')
-        : t('The file is not valid GeoJSON.', 'Le fichier n’est pas un GeoJSON valide.'));
+        : t('The file could not be read. Use GeoJSON or a zipped shapefile.', 'Le fichier n’a pas pu être lu. Utilisez un GeoJSON ou un shapefile zippé.'));
     }
   };
 
@@ -266,8 +272,8 @@ export default function UsefulLayersView() {
             <Square className="w-3.5 h-3.5" />{drawing ? t('Drag on the map…', 'Glissez sur la carte…') : t('Draw a box', 'Tracer un rectangle')}
           </button>
           <label className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 cursor-pointer focus-within:ring-2 focus-within:ring-[#4b4759]">
-            <Upload className="w-3.5 h-3.5" />{t('GeoJSON', 'GeoJSON')}
-            <input type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON)', 'Importer un polygone (GeoJSON)')} />
+            <Upload className="w-3.5 h-3.5" />{t('Polygon', 'Polygone')}
+            <input type="file" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON or zipped shapefile)', 'Importer un polygone (GeoJSON ou shapefile zippé)')} />
           </label>
           {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
         </div>
