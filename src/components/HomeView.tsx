@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Layers, ArrowRight, ScanSearch } from 'lucide-react';
-import BaseMap from './BaseMap';
 import LogoIcon from './LogoIcon';
 import CanadaMapIcon from './CanadaMapIcon';
 import { useLanguage, type Language } from '../lib/LanguageContext';
+
+// Lazy: MapLibre is most of the bundle and this map sits below the fold
+const BaseMap = lazy(() => import('./BaseMap'));
 
 type Copy = Record<Language, React.ReactNode>;
 
@@ -131,7 +133,7 @@ export default function HomeView() {
         </div>
 
         {/* Embedded clean Base Map using MapLibre with full satellite & terrain raster capability */}
-        <BaseMap />
+        <Suspense fallback={<div className="h-[550px] rounded-3xl bg-gray-100 shadow-xl" />}><BaseMap /></Suspense>
       </section>
 
     </div>
