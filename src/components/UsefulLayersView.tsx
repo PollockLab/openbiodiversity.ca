@@ -14,7 +14,7 @@ type Pick = { lng: number; lat: number; values: Record<string, string> };
 const byId = Object.fromEntries(LAYERS.map((d) => [d.id, d]));
 const variantOf = (d: LayerDef, key: string) => d.variants.find((x) => x.key === key) ?? d.variants[0];
 const num = (x: number, lang: 0 | 1, o: Intl.NumberFormatOptions) => x.toLocaleString(lang ? 'fr-CA' : 'en-CA', o);
-const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { maximumFractionDigits: 0 }) : Math.abs(x) >= 0.01 ? num(x, lang, { maximumSignificantDigits: 3 }) : x.toExponential(2));
+const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { maximumFractionDigits: 0 }) : Math.abs(x) >= 0.01 ? num(x, lang, { maximumSignificantDigits: 3 }) : num(x, lang, { notation: 'scientific', maximumSignificantDigits: 3 }));
 
 // Active layers travel in the link (#useful-layers?on=richness.birds,kba), newest on top
 const readOn = (): Active[] => {
@@ -47,7 +47,7 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
   return (
     <div className="text-xs text-gray-600">
       <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
-      <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0], lang) : ''}</span><span className="text-gray-500">{def.unit?.[lang]}</span><span>{r ? fmt(r[1], lang) : ''}</span></div>
+      <div className="flex justify-between gap-2 mt-0.5 tabular-nums"><span className="shrink-0 whitespace-nowrap">{r ? fmt(r[0], lang) : ''}</span><span className="min-w-0 text-center text-gray-500">{def.unit?.[lang]}</span><span className="shrink-0 whitespace-nowrap">{r ? fmt(r[1], lang) : ''}</span></div>
     </div>
   );
 }
