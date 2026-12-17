@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { aboutParts } from '../data/sdmAboutFr';
 import { sdmMetadataUrl } from '../data/sdmSource';
 import { getIucnAssessmentUrl, getSpeciesInfoLinks } from '../data/sdmSpeciesLinks';
 import { getMetadataSourceUrl, getSpeciesCountryStatuses, getSpeciesMetadataDetails, type SpeciesCountryStatuses, type SpeciesInfoMetadata } from '../data/sdmSpeciesMetadata';
@@ -91,8 +92,7 @@ export default function SdmSpeciesInfo({ slug, lang, onIucnAssessmentUrl, onCoun
   const recent = validation?.temporal?.new, year = validation?.temporal?.model_max_year;
   // A species with a single habitat lists it as a bare string
   const habitats = [...new Set([meta.area_of_habitat?.habitats ?? []].flat().map(h => HABITATS[String(h).split('.')[0]]?.[en ? 0 : 1]).filter(Boolean))];
-  const about = [taxonomy?.summary, ...(taxonomy?.notes ?? []), meta.predictors?.summary, meta.breeding_window?.summary]
-    .map((part) => (typeof part === 'string' ? part.trim() : '')).filter(Boolean);
+  const about = aboutParts(meta, !en);
   const links = getSpeciesInfoLinks(meta);
   const metadataDetails = getSpeciesMetadataDetails(meta);
   const iucnAssessmentUrl = getIucnAssessmentUrl(meta);
@@ -113,7 +113,7 @@ export default function SdmSpeciesInfo({ slug, lang, onIucnAssessmentUrl, onCoun
         )}
         <div className="flex-1 min-w-0 space-y-3 text-sm text-gray-600 leading-relaxed">
           {/* One paragraph, in the pipeline's English: how the species was named in the records, which predictors mattered most, and for birds how the breeding season was set */}
-          {about.length > 0 && <p lang="en">{withItalics(about.join(' '))}</p>}
+          {about.length > 0 && <p>{about.map((a, i) => <span key={i} lang={a.lang}>{i > 0 && ' '}{withItalics(a.text)}</span>)}</p>}
           {links.length > 0 && (
             <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
               {links.map(l => (
