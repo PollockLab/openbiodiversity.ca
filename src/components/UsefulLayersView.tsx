@@ -216,12 +216,12 @@ export default function UsefulLayersView() {
           const on = !!r;
           return (
             <li key={def.id} className={`rounded-xl border transition-colors ${on ? 'bg-white border-gray-300 shadow-sm' : 'bg-white/50 border-gray-200/70 hover:bg-white'}`}>
-              <div className="flex items-center gap-2 px-2.5 py-2">
+              <div className="flex items-center gap-2 px-2.5">
                 <button role="switch" aria-checked={on} onClick={() => toggle(def.id)} className={`relative w-8 h-[18px] rounded-full shrink-0 transition-colors ${on ? 'bg-[#4b4759]' : 'bg-gray-300'}`}>
                   <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${on ? 'left-[16px]' : 'left-[2px]'}`} />
                   <span className="sr-only">{def.name[lang]}</span>
                 </button>
-                <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 text-left text-sm leading-tight">
+                <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 py-2.5 text-left text-sm leading-tight">
                   <span className="text-gray-500 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
                 </button>
                 <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
