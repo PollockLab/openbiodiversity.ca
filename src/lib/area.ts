@@ -22,6 +22,16 @@ export function areaFromGeoJson(text: string): { area: Area; name: string } {
   return { area: { type: 'Feature', properties: {}, geometry: { type: 'MultiPolygon', coordinates: polys } }, name };
 }
 
+// KML (Google Earth) polygons as GeoJSON for areaFromGeoJson; KML is always longitude/latitude, outer ring first
+export function kmlToGeoJson(text: string): string {
+  const ring = (c: string) => c.trim().split(/\s+/).map((p) => p.split(',').slice(0, 2).map(Number));
+  const coords = (block: string, tag: string) => [...block.matchAll(new RegExp(`<(?:\\w+:)?${tag}[^>]*>[\\s\\S]*?<(?:\\w+:)?coordinates>([\\s\\S]*?)</`, 'g'))].map((m) => ring(m[1]));
+  const polys = [...text.matchAll(/<(?:\w+:)?Polygon[^>]*>([\s\S]*?)<\/(?:\w+:)?Polygon>/g)].map((m) => [...coords(m[1], 'outerBoundaryIs'), ...coords(m[1], 'innerBoundaryIs')]);
+  if (!/<(?:\w+:)?kml[\s>]/.test(text)) throw new Error('not-json');
+  const name = text.match(/<(?:\w+:)?Placemark[^>]*>[\s\S]*?<(?:\w+:)?name>([^<]*)</)?.[1]?.trim() ?? '';
+  return JSON.stringify({ type: 'Feature', properties: { name }, geometry: { type: 'MultiPolygon', coordinates: polys } });
+}
+
 // shpjs loops forever on a malformed zip, freezing the tab, so a file reaches it only with an intact central directory that lists a .shp
 export function zipHasShp(buf: Uint8Array): boolean {
   const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);

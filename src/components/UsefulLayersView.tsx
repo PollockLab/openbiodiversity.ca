@@ -5,7 +5,7 @@ import { useLanguage } from '../lib/LanguageContext';
 import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
-import { areaFromGeoJson, zipHasShp } from '../lib/area';
+import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from '../lib/area';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
 type Active = { id: string; variant: string; opacity: number; outline?: boolean };
@@ -143,7 +143,7 @@ export default function UsefulLayersView() {
       if (buf && !zipHasShp(new Uint8Array(buf))) throw new Error('no-shp');
       const text = buf
         ? JSON.stringify([await (await import('shpjs')).default(buf)].flat().reduce<GeoJSON.FeatureCollection>((a, c) => ({ ...a, features: [...a.features, ...c.features] }), { type: 'FeatureCollection', features: [] }))
-        : await file.text();
+        : /\.kml$/i.test(file.name) ? kmlToGeoJson(await file.text()) : await file.text();
       const { area: f, name } = areaFromGeoJson(text);
       setArea(f); setAreaName(name || file.name.replace(/\.[^.]+$/, '')); setDrawing(false); setStatus('');
       showMap();
@@ -152,7 +152,7 @@ export default function UsefulLayersView() {
       const why = (err as Error).message;
       setStatus(why === 'not-lonlat' ? t('The file is not in longitude/latitude (EPSG:4326). Reproject it and try again.', 'Le fichier n’est pas en longitude/latitude (EPSG:4326). Reprojetez-le et réessayez.')
         : why === 'no-polygon' ? t('The file has no polygon.', 'Le fichier ne contient aucun polygone.')
-        : t('The file could not be read. Use GeoJSON or a zipped shapefile.', 'Le fichier n’a pas pu être lu. Utilisez un GeoJSON ou un shapefile zippé.'));
+        : t('The file could not be read. Use GeoJSON, KML or a zipped shapefile.', 'Le fichier n’a pas pu être lu. Utilisez un GeoJSON, un KML ou un shapefile zippé.'));
     }
   };
 
@@ -277,7 +277,7 @@ export default function UsefulLayersView() {
           </button>
           <label className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 cursor-pointer focus-within:ring-2 focus-within:ring-[#4b4759]">
             <Upload className="w-3.5 h-3.5" />{t('Polygon', 'Polygone')}
-            <input type="file" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON or zipped shapefile)', 'Importer un polygone (GeoJSON ou shapefile zippé)')} />
+            <input type="file" accept=".geojson,.json,.kml,.zip,application/vnd.google-earth.kml+xml,application/geo+json,application/json,application/zip" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON, KML or zipped shapefile)', 'Importer un polygone (GeoJSON, KML ou shapefile zippé)')} />
           </label>
           {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
         </div>

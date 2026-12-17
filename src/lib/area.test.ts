@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { areaFromGeoJson, zipHasShp } from './area';
+import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from './area';
 
 const sq = [[[-75, 45], [-74, 45], [-74, 46], [-75, 46], [-75, 45]]];
 
@@ -43,5 +43,18 @@ describe('zipHasShp', () => {
     assert.equal(zipHasShp(a.subarray(0, a.length - 10)), false);
     assert.equal(zipHasShp(new TextEncoder().encode('PK\x03\x04garbage')), false);
     assert.equal(zipHasShp(new Uint8Array(0)), false);
+  });
+});
+
+describe('kmlToGeoJson', () => {
+  const kml = '<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name> Mont Royal </name><Polygon><outerBoundaryIs><LinearRing><coordinates>-75,45,0 -74,45,0\n -74,46,0 -75,46,0 -75,45,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>';
+  it('reads a Google Earth polygon and its name', () => {
+    const { area, name } = areaFromGeoJson(kmlToGeoJson(kml));
+    assert.equal(name, 'Mont Royal');
+    assert.deepEqual(area.geometry.coordinates, [sq]);
+  });
+  it('rejects KML without a polygon and non-KML text', () => {
+    assert.throws(() => areaFromGeoJson(kmlToGeoJson('<kml><Placemark><Point><coordinates>1,2</coordinates></Point></Placemark></kml>')), /no-polygon/);
+    assert.throws(() => kmlToGeoJson('hello'), /not-json/);
   });
 });
