@@ -65,7 +65,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                 className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none group"
               >
                 <img 
-                  src="/openbiodiversity_mark.png" 
+                  src="/openbiodiversity_mark.webp" width={160} height={98} 
                   alt="openbiodiversity.ca" 
                   className="hidden min-[380px]:block h-11 sm:h-12 w-auto object-contain transition-transform duration-200 group-hover:scale-105"
                 />
