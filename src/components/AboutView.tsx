@@ -234,7 +234,7 @@ export default function AboutView() {
               </div>
               
               <div className="space-y-0.5">
-                <h5 className="font-display font-bold text-xs text-wood-950 leading-tight-1">{partner.name}</h5>
+                <h4 className="font-display font-bold text-xs text-wood-950 leading-tight-1">{partner.name}</h4>
                 <p className="text-[10px] text-sage-600 font-semibold font-sans leading-tight">{partner.organization}</p>
                 <p className="text-[9px] text-gray-500 font-sans font-medium leading-tight">{partner.role}</p>
               </div>

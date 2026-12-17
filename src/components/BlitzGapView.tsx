@@ -94,7 +94,7 @@ export default function BlitzGapView() {
               rel="noopener noreferrer"
               className="bg-sage-50/50 py-3 px-3.5 rounded-xl border border-sage-200/50 text-center flex flex-col justify-center transition-all hover:bg-sage-100/40 hover:scale-[1.02] shadow-3xs cursor-pointer text-sage-850"
             >
-              <span className="text-lg sm:text-xl font-bold font-sans text-sage-700 block leading-tight">{staticBtg2025Milestone.uniqueEmptyCellsConquered}</span>
+              <span className="text-lg sm:text-xl font-bold font-sans text-sage-700 block leading-tight">{lang === 'EN' ? staticBtg2025Milestone.uniqueEmptyCellsConquered : staticBtg2025Milestone.uniqueEmptyCellsConqueredFr}</span>
               <span className="text-[10px] text-sage-600 font-sans font-medium block mt-1 leading-tight">
                 {lang === 'EN' ? "Area Sampled for the 1st time on iNat" : "Zone échantillonnée pour la 1ère fois sur iNat"}
               </span>

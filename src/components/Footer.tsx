@@ -36,9 +36,9 @@ export default function Footer({ setActiveTab }: FooterProps) {
  
           {/* Quick Tabs Columns */}
           <div>
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-wood-900 mb-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-wood-900 mb-3">
               {lang === 'EN' ? "Explore" : "Explorer"} 
-            </h4>
+            </h2>
             <ul className="text-xs text-gray-600">
               <li>
                 <button onClick={() => setActiveTab('blitz-gap')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
