@@ -10,6 +10,8 @@ export type Shown = { id: string; tiles: string; opacity: number };
 export type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
 const AREA = 'crop-area';
 const KBA = 'kba-outlines';
+// Every layer is a Canada grid; tiles outside it are titiler 404s
+const LAYER_BOUNDS: [number, number, number, number] = [-142, 41, -52, 84];
 const CANADA: maplibregl.LngLatBoundsLike = [[-141, 41.7], [-52.6, 70]];
 
 const box = (a: maplibregl.LngLat, b: maplibregl.LngLat): Area => {
@@ -50,7 +52,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
       const src = map.getSource(id) as maplibregl.RasterTileSource | undefined;
       if (src && (src as unknown as { tiles: string[] }).tiles[0] !== s.tiles) { map.removeLayer(id); map.removeSource(id); }
       if (!map.getSource(id)) {
-        map.addSource(id, { type: 'raster', tiles: [s.tiles], tileSize: 256, maxzoom: 12, attribution: '<a href="https://github.com/PollockLab" target="_blank" rel="noopener noreferrer">Pollock Lab</a>' });
+        map.addSource(id, { type: 'raster', tiles: [s.tiles], tileSize: 256, maxzoom: 12, bounds: LAYER_BOUNDS, attribution: '<a href="https://github.com/PollockLab" target="_blank" rel="noopener noreferrer">Pollock Lab</a>' });
         map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': s.opacity, 'raster-resampling': 'nearest', 'raster-fade-duration': 150 } }, 'admin-lines-halo');
       } else {
         map.setPaintProperty(id, 'raster-opacity', s.opacity);
