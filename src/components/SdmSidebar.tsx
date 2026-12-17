@@ -250,7 +250,7 @@ export default function SdmSidebar({ lang, species, loading, selectedId, onSelec
                             <span className="block text-xs italic text-gray-600 truncate">{s.scientificName}</span>
                           </span>
                           {iucn && (
-                            <span title={`IUCN: ${iucnStatusName(iucn)}`} aria-label={`IUCN: ${iucnStatusName(iucn)}`} className={`shrink-0 text-[10px] font-bold px-1 py-0.5 rounded ${STATUS_TONE_CLASSES[iucnStatusTone(iucn)]}`}>
+                            <span title={`${lang === 'FR' ? 'UICN' : 'IUCN'}: ${iucnStatusName(iucn, lang)}`} aria-label={`${lang === 'FR' ? 'UICN' : 'IUCN'}: ${iucnStatusName(iucn, lang)}`} className={`shrink-0 text-[10px] font-bold px-1 py-0.5 rounded ${STATUS_TONE_CLASSES[iucnStatusTone(iucn)]}`}>
                               {iucn}
                             </span>
                           )}
