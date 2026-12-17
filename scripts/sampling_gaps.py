@@ -57,9 +57,9 @@ def read_download(path):
     with zipfile.ZipFile(path) as z:
         name = next(n for n in z.namelist() if n.endswith((".csv", ".tsv", ".txt")))
         rows = list(csv.DictReader(io.TextIOWrapper(z.open(name), "utf-8"), delimiter="\t"))
-    # The query groups by status and geospatial flag instead of filtering on them: a WHERE on both returned no rows
+    # Grouped, not filtered, in the query: GBIF now stores DETECTED/NOT_DETECTED, so a WHERE on 'PRESENT' returned no rows
     print("status/geo-issue values:", sorted({(r["occurrencestatus"], r["hasgeospatialissues"]) for r in rows}))
-    return [r for r in rows if r["occurrencestatus"].upper() == "PRESENT" and r["hasgeospatialissues"].lower() in ("false", "0", "f")]
+    return [r for r in rows if r["occurrencestatus"].upper() in ("DETECTED", "PRESENT") and r["hasgeospatialissues"].lower() in ("false", "0", "f")]
 
 
 def nice(x):
