@@ -309,6 +309,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [occBusy, setOccBusy] = useState(false);
   const [occErr, setOccErr] = useState(false);
+  const [tilesFailed, setTilesFailed] = useState(false);
   const [yearLegend, setYearLegend] = useState<YearLegendData | null>(null);
   const occByRef = useRef(occBy);
   const [showGap, setShowGap] = useState(true);
@@ -401,6 +402,10 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       return t.defaultConstrain(c, flyingRef.current ? z : Math.max(z, globeMinZoom(t.width - p.left - p.right, t.height - p.top - p.bottom, c.lat)));
     });
     map.setPadding(sidebarPadding(sidebarRef.current, containerRef.current.clientWidth));
+    // A tile server outage otherwise leaves a blank globe with no explanation
+    const isModel = (id?: string) => id === SRC || id === ZFUT_SRC;
+    map.on('error', (e) => { if (isModel((e as { sourceId?: string }).sourceId)) setTilesFailed(true); });
+    map.on('sourcedata', (e) => { if (e.tile && isModel(e.sourceId)) setTilesFailed(false); });
     map.on('load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells
       if (!CLASSIC) map.addLayer({ id: RELIEF_OVER, type: 'hillshade', source: 'relief', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': 'rgba(30, 20, 40, 0.45)', 'hillshade-highlight-color': 'rgba(255, 255, 255, 0.12)', 'hillshade-accent-color': 'rgba(30, 20, 40, 0.2)', 'hillshade-illumination-direction': 315 } });
@@ -760,6 +765,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   return (
     <div ref={(el) => { if (el && !open) setOpen({ layers: el.clientWidth >= 600 && el.clientHeight >= 520, legend: el.clientWidth >= 600 }); }} className="@container relative w-full h-full min-h-[480px] overflow-hidden bg-[#e8eae8]">
       <div ref={containerRef} className="w-full h-full" />
+      {tilesFailed && <div role="alert" className="absolute top-14 left-1/2 -translate-x-1/2 z-10 bg-white/95 rounded-full shadow border border-amber-300 px-3 py-1 text-xs text-amber-800 pointer-events-none">{lang === 'EN' ? 'The map could not load. Try again later.' : 'La carte n’a pas pu être chargée. Réessayez plus tard.'}</div>}
       {!flying && slug && (
         <button type="button" title={flyLabel} aria-label={flyLabel}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setPlaneDrag({ x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false }); }}
