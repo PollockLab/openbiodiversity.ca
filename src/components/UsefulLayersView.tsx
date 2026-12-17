@@ -256,7 +256,7 @@ export default function UsefulLayersView() {
                       <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
                     <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
-                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} ${lang ? 'Go' : 'GB'}` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${r.variant.mb} ${lang ? 'Mo' : 'MB'}`}
+                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${r.variant.mb} ${lang ? 'Mo' : 'MB'}`}
                     </a>
                   </div>
                 </div>
@@ -295,7 +295,7 @@ export default function UsefulLayersView() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
         <h2 className="text-sm font-semibold">{t('Download everything', 'Tout télécharger')}</h2>
-        <p className="text-[11px] text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
+        <p className="text-[11px] text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
         <p className="text-[11px] text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}</p>
         <button onClick={bulk} className="w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
         <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
