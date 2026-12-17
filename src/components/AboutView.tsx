@@ -2,18 +2,18 @@ import React from 'react';
 import { useLanguage } from '../lib/LanguageContext';
 
 // photos import
-import ciara_photo from '../pictures/ciara_raudsepp.png';
-import james_photo from '../pictures/james_page.png';
+import ciara_photo from '../pictures/ciara_raudsepp.jpg';
+import james_photo from '../pictures/james_page.jpg';
 import katherine_photo from '../pictures/katherine_hebert.jpg';
 import maho_photo from '../pictures/maho_horikawa.jpg';
-import peter_photo from '../pictures/peter_soroye.png';
-import ryan_photo from '../pictures/ryan_hull.png';
+import peter_photo from '../pictures/peter_soroye.jpg';
+import ryan_photo from '../pictures/ryan_hull.jpg';
 import qbiodiversity_lab_logo from '../pictures/qbiodiversity_lab.png';
-import guillaume_photo from '../pictures/guillaume_larocque.png';
-import joseph_photo from '../pictures/joe_bowden.png';
-import noah_photo from '../pictures/noah_wightman.png';
+import guillaume_photo from '../pictures/guillaume_larocque.jpg';
+import joseph_photo from '../pictures/joe_bowden.jpg';
+import noah_photo from '../pictures/noah_wightman.jpg';
 import laura_photo from '../pictures/laura_pollock.jpg';
-import wietze_photo from '../pictures/wietze_suijker.png';
+import wietze_photo from '../pictures/wietze_suijker.jpg';
 import isaac_photo from '../pictures/isaac_eckert.jpeg';
 import scenic_forest_bg from '../assets/images/scenic_forest_bg_1784646535857.jpg';
 
