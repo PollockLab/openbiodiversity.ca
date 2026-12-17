@@ -13,7 +13,8 @@ type Active = { id: string; variant: string; opacity: number; outline?: boolean 
 type Pick = { lng: number; lat: number; values: Record<string, string> };
 const byId = Object.fromEntries(LAYERS.map((d) => [d.id, d]));
 const variantOf = (d: LayerDef, key: string) => d.variants.find((x) => x.key === key) ?? d.variants[0];
-const fmt = (x: number) => (Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : Math.abs(x) >= 0.01 ? x.toPrecision(3) : x.toExponential(2));
+const num = (x: number, lang: 0 | 1, o: Intl.NumberFormatOptions) => x.toLocaleString(lang ? 'fr-CA' : 'en-CA', o);
+const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { maximumFractionDigits: 0 }) : Math.abs(x) >= 0.01 ? num(x, lang, { maximumSignificantDigits: 3 }) : x.toExponential(2));
 
 // Active layers travel in the link (#useful-layers?on=richness.birds,kba), newest on top
 const readOn = (): Active[] => {
@@ -46,7 +47,7 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
   return (
     <div className="text-xs text-gray-600">
       <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
-      <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0]) : ''}</span><span className="text-gray-500">{def.unit?.[lang]}</span><span>{r ? fmt(r[1]) : ''}</span></div>
+      <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0], lang) : ''}</span><span className="text-gray-500">{def.unit?.[lang]}</span><span>{r ? fmt(r[1], lang) : ''}</span></div>
     </div>
   );
 }
@@ -121,7 +122,7 @@ export default function UsefulLayersView() {
         if (x === undefined || x === null || !Number.isFinite(x) || x < -1e30) return [def.id, '—'];
         if (def.kind === 'classes') return [def.id, classLabel(m?.classes?.find((c) => c.value === x)?.label ?? '—', lang)];
         if (def.kind === 'gaps') return [def.id, x >= 1 && x <= 5 ? gapLabel(variant, x, lang) : '—'];
-        return [def.id, fmt(x)];
+        return [def.id, fmt(x, lang)];
       } catch { return [def.id, t('unavailable', 'indisponible')]; } // network failure, not no-data (outside a layer the server answers 500)
     })).then((v) => { if (live) setPick((p) => p && { ...p, values: Object.fromEntries(v) }); });
     return () => { live = false; };
@@ -212,7 +213,7 @@ export default function UsefulLayersView() {
     setStatus(served ? t('Done. Some layers were cropped by the map server and may be resampled; the full files hold the original values.', 'Terminé. Certaines couches ont été découpées par le serveur et peuvent être rééchantillonnées; les fichiers complets gardent les valeurs d’origine.')
       : t('Done. GeoTIFFs with the original values, each on its source grid.', 'Terminé. GeoTIFF aux valeurs d’origine, chacun sur sa grille source.'));
   };
-  const size = (mb: number) => mb >= 100 ? `${(mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}`
+  const size = (mb: number) => mb >= 1000 ? `${(mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}`
     : mb < 1 ? `${Math.round(mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${mb.toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Mo' : 'MB'}`;
   // shortcut: the zip is built in memory, so layers over 500 MB (endemism, carbon) stay on the file list; a prebuilt archive would cover them
   const sets = LAYERS.filter((d) => d.variants.length > 1).map((def) => ({ def, mb: def.variants.reduce((s, v) => s + v.mb, 0) })).filter((s) => s.mb <= 500);
@@ -271,7 +272,7 @@ export default function UsefulLayersView() {
                 <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 py-2.5 text-left text-sm leading-tight">
                   <span className="text-gray-500 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
                 </button>
-                <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
+                <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={`${t('About this layer', 'À propos de cette couche')}: ${def.name[lang]}`} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
               </div>
               {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-xs leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-500">{t('Source', 'Source')}: {def.source[lang]}.</span></p>}
               {r && (
@@ -285,8 +286,8 @@ export default function UsefulLayersView() {
                   <Legend def={def} variant={r.variant} meta={r.m} lang={lang} />
                   {r.m?.kba && def.kind === 'continuous' && (
                     <details className="text-xs text-gray-500 leading-snug">
-                      <summary className="cursor-pointer">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {r.m.kba.top5.p})</span></summary>
-                      <p className="pt-1">{t(`Of the 5% of cells with the highest values, ${r.m.kba.top5.ratio} times as many fall in Key Biodiversity Areas as chance would put there. p is how often shifting the KBA map to random positions gives a ratio this high. It shows overlap, not cause: KBAs were partly chosen from similar species data.`, `Parmi les 5 % de cellules aux valeurs les plus élevées, ${r.m.kba.top5.ratio} fois plus tombent dans des zones clés pour la biodiversité que le hasard ne le prévoit. p indique à quelle fréquence déplacer la carte des ZCB au hasard donne un rapport aussi élevé. Cela montre un chevauchement, pas une cause : les ZCB ont été choisies en partie à partir de données d’espèces semblables.`)}</p>
+                      <summary className="cursor-pointer">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{num(r.m.kba.top5.ratio, lang, {})}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {num(r.m.kba.top5.p, lang, {})})</span></summary>
+                      <p className="pt-1">{t(`Of the 5% of cells with the highest values, ${num(r.m.kba.top5.ratio, lang, {})} times as many fall in Key Biodiversity Areas as chance would put there. p is how often shifting the KBA map to random positions gives a ratio this high. It shows overlap, not cause: KBAs were partly chosen from similar species data.`, `Parmi les 5 % de cellules aux valeurs les plus élevées, ${num(r.m.kba.top5.ratio, lang, {})} fois plus tombent dans des zones clés pour la biodiversité que le hasard ne le prévoit. p indique à quelle fréquence déplacer la carte des ZCB au hasard donne un rapport aussi élevé. Cela montre un chevauchement, pas une cause : les ZCB ont été choisies en partie à partir de données d’espèces semblables.`)}</p>
                     </details>
                   )}
                   {def.id === 'kba' && (
@@ -302,7 +303,7 @@ export default function UsefulLayersView() {
                     {shown.length > 1 && shown[0].id !== def.id && shown.some((x) => x.id === def.id) && (
                       <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
-                    <a href={r.variant.url} download onClick={() => count(`file/${def.id}/${r.variant.key}`)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
+                    <a href={r.variant.url} download onClick={() => count(`file/${def.id}/${r.variant.key}`)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')} aria-label={`${t('Download', 'Télécharger')} ${def.name[lang]}${def.variants.length > 1 ? ` · ${r.variant.name[lang]}` : ''}, ${size(r.variant.mb)}`}>
                       <Download className="w-3 h-3" />{size(r.variant.mb)}
                     </a>
                   </div>
@@ -382,7 +383,7 @@ export default function UsefulLayersView() {
           {pick && (
             <div className="absolute left-3 bottom-3 max-w-[min(320px,calc(100%-1.5rem))] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-gray-200 p-3 text-xs">
               <div className="flex items-start justify-between gap-3 mb-1.5">
-                <span className="text-gray-500 tabular-nums">{pick.lat.toFixed(3)}°, {pick.lng.toFixed(3)}°</span>
+                <span className="text-gray-500 tabular-nums">{num(pick.lat, lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}°, {num(pick.lng, lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 })}°</span>
                 <button onClick={() => setPick(null)} aria-label={t('Close', 'Fermer')} className="text-gray-500 hover:text-wood-900"><X className="w-3.5 h-3.5" /></button>
               </div>
               {resolved.length ? (
