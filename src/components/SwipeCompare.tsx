@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
+import '../data/tilerProtocol';
 import { MIN_ZOOM } from './sdmLimits';
 import { addBorders } from './SdmMap';
 import { LAYER_BOUNDS, retryTiles, type Shown } from './UsefulLayersMap';

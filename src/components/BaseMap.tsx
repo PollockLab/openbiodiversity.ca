@@ -1,8 +1,9 @@
 // Embedding base map with dynamic dual-resolution iNaturalist density layers
 import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
+import '../data/tilerProtocol';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { TITILER_BASE } from '../data/sdmSource';
+import { TILER_TILES } from '../data/sdmSource';
 import { useLanguage } from '../lib/LanguageContext';
 import { 
   Layers, 
@@ -337,8 +338,8 @@ export default function BaseMap() {
 
     // tiler2's nginx cache holds tiles stored before it allowed this origin, served without CORS headers; a fresh cache key skips them
     const fresh = '&ck=1';
-    const tilerUrl1km = `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url1km)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0${fresh}`;
-    const tilerUrl100m = `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url100m)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0${fresh}`;
+    const tilerUrl1km = `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url1km)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0${fresh}`;
+    const tilerUrl100m = `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(activeLayer.url100m)}&colormap_name=${colormap}&rescale=${rescale}&nodata=0${fresh}`;
 
     try {
       // 3. Add 1km density layer (Visible up to the transition zoom level)

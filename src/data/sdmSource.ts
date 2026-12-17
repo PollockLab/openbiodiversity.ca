@@ -6,6 +6,17 @@ const SDM_BASE = 'https://object-arbutus.alliancecan.ca/swift/v1/248dbfc7910f4bd
 export const sdmFile = (slug: string, file: string) => `${SDM_BASE}/${slug}/${slug}_${file}`;
 // Biodiversité Québec's titiler: reprojects the bucket's LAEA COGs on the fly, so no Web Mercator copies are needed
 export const TITILER_BASE = 'https://tiler2.biodiversite-quebec.ca/cog';
+// Its nginx cache replays a URL's first response to everyone, so a tile first fetched without an Origin header (a crawler, curl) is served without CORS
+// headers and the browser blocks it. Such a block, or a 5xx, gets one retry under a fresh cache key, which titiler answers with this origin's header.
+export async function tilerFetch(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    const r = await fetch(url, init);
+    if (r.status < 500) return r;
+  } catch { /* CORS block or network error */ }
+  return fetch(`${url}${url.includes('?') ? '&' : '?'}cb=${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, init);
+}
+// Tile templates for maplibre: tiler://… goes through tilerFetch (registered in tilerProtocol.ts, which needs maplibre and so a browser)
+export const TILER_TILES = TITILER_BASE.replace('https://', 'tiler://');
 
 export type SdmPeriod = 'current' | 'current-model' | '2100' | '2100-clipped' | '2100-connectivity' | 'uncertainty' | 'bivariate';
 
@@ -48,7 +59,7 @@ const UNC_COLORMAP = JSON.stringify(AGREEMENT_COLORMAP);
 const BIV_COLORMAP = JSON.stringify(BIVARIATE_COLORMAP);
 // Byte 0..99 suitability % (0/25/50/75/100 model agreement, or classes 1-9 for the bivariate), nodata 255
 export const sdmTileUrl = (slug: string, period: SdmPeriod, classic = false) =>
-  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(sdmCogUrl(slug, period))}&${period === 'uncertainty' ? `colormap=${encodeURIComponent(UNC_COLORMAP)}` : period === 'bivariate' ? `colormap=${encodeURIComponent(BIV_COLORMAP)}` : classic ? 'colormap_name=viridis&rescale=0,99' : `colormap=${encodeURIComponent(SUIT_COLORMAP)}`}&nodata=${UNC_NODATA}`;
+  `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(sdmCogUrl(slug, period))}&${period === 'uncertainty' ? `colormap=${encodeURIComponent(UNC_COLORMAP)}` : period === 'bivariate' ? `colormap=${encodeURIComponent(BIV_COLORMAP)}` : classic ? 'colormap_name=viridis&rescale=0,99' : `colormap=${encodeURIComponent(SUIT_COLORMAP)}`}&nodata=${UNC_NODATA}`;
 
 export const sdmPointUrl = (cogUrl: string, lon: number, lat: number) =>
   `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(cogUrl)}`;

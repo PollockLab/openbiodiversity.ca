@@ -1,5 +1,5 @@
 import maplibregl from 'maplibre-gl';
-import { TITILER_BASE, sdmCogUrl, sdmRangeUrl, sdmZonesUrl } from './sdmSource';
+import { TILER_TILES, TITILER_BASE, tilerFetch, sdmCogUrl, sdmRangeUrl, sdmZonesUrl } from './sdmSource';
 
 // Zone map after the lab's evidence framework: each cell gets one zone from
 // suitability now and in 2100 (binary, at the species' own threshold), the IUCN expert range and nearby records.
@@ -50,8 +50,7 @@ function raw(cog: string, z: number, x: number, y: number): Promise<Raw> {
   const k = `${cog}|${z}|${x}|${y}`;
   if (!rawCache.has(k)) {
     if (rawCache.size > 600) rawCache.delete(rawCache.keys().next().value!);
-    // titiler's occasional 5xx carries no CORS header and surfaces as a network error, so retry once
-    const get = () => fetch(rawUrl(cog, z, x, y)).catch(() => new Promise<Response>((ok) => setTimeout(ok, 800)).then(() => fetch(rawUrl(cog, z, x, y))));
+    const get = () => tilerFetch(rawUrl(cog, z, x, y));
     rawCache.set(k, get().then(async (r) => {
       if (!r.ok) return null; // titiler 404s tiles outside the COG
       const bmp = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -93,7 +92,7 @@ export const zonesOf = (slug: string, set: string): Promise<Zones | null> => {
 // Titiler paints the codes directly; a hidden zone has no colormap entry, so it is clear like 0 and nodata
 export const zonesTileUrl = (slug: string, set: string, shown: string) => {
   const cmap = Object.fromEntries(CATEGORIES.flatMap((c, i) => (shown[i] === '1' ? [[i + 1, [...CATEGORY_COLORS[c], 255]]] : [])));
-  return `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?tilesize=512&url=${encodeURIComponent(sdmZonesUrl(slug, set, 'tif'))}&nodata=255&resampling=nearest&colormap=${encodeURIComponent(JSON.stringify(cmap))}`;
+  return `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?tilesize=512&url=${encodeURIComponent(sdmZonesUrl(slug, set, 'tif'))}&nodata=255&resampling=nearest&colormap=${encodeURIComponent(JSON.stringify(cmap))}`;
 };
 
 // Training records in Web Mercator metres, bucketed for nearest-distance lookups

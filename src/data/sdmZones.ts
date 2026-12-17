@@ -1,4 +1,4 @@
-import { TITILER_BASE, sdmFile, sdmMetadataUrl } from './sdmSource';
+import { TILER_TILES, TITILER_BASE, tilerFetch, sdmFile, sdmMetadataUrl } from './sdmSource';
 
 // SDM zones from the modelling pipeline: one byte COG per period in each species' viewer folder, nodata 255.
 // The present file holds zones 1-4; the future file holds only the changes, 5-8, and is drawn over it:
@@ -37,7 +37,7 @@ export const UNSUITABLE_LABEL: L = ['Unsuitable', 'Non favorable'];
 
 const ZONE_COLORMAP = JSON.stringify(Object.fromEntries(ZONES.map((z) => [z.code, [...z.rgb, 255]])));
 export const zoneTileUrl = (slug: string, period: ZonePeriod, set: ZoneSet) =>
-  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(zoneCogUrl(slug, period, set))}&nodata=255&colormap=${encodeURIComponent(ZONE_COLORMAP)}`;
+  `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(zoneCogUrl(slug, period, set))}&nodata=255&colormap=${encodeURIComponent(ZONE_COLORMAP)}`;
 
 // The zone at a cell's value, or Unsuitable for an empty cell
 export const zoneLabel = (v: unknown, lang: 'EN' | 'FR') => {
@@ -90,7 +90,7 @@ export const ZONE_GROUPS: { label: L; light: number; dark: number; future: boole
 const PREVIEW = 1024;
 const byColour = new Map(ZONES.map((z) => [z.rgb.join(), z.code]));
 const preview = async (slug: string, period: ZonePeriod, set: ZoneSet) => {
-  const r = await fetch(`${TITILER_BASE}/preview.png?url=${encodeURIComponent(zoneCogUrl(slug, period, set))}&max_size=${PREVIEW}&nodata=255&resampling=nearest&colormap=${encodeURIComponent(ZONE_COLORMAP)}`);
+  const r = await tilerFetch(`${TITILER_BASE}/preview.png?url=${encodeURIComponent(zoneCogUrl(slug, period, set))}&max_size=${PREVIEW}&nodata=255&resampling=nearest&colormap=${encodeURIComponent(ZONE_COLORMAP)}`);
   if (!r.ok) throw new Error(`zone preview ${r.status}`);
   const img = await createImageBitmap(await r.blob());
   const c = document.createElement('canvas');

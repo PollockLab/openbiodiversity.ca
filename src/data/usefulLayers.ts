@@ -1,4 +1,4 @@
-import { TITILER_BASE } from './sdmSource';
+import { TILER_TILES, TITILER_BASE } from './sdmSource';
 import { GAP_BREAKS } from './samplingGapBreaks';
 
 // The 10 useful layers in the lab's Arbutus bucket: map tiles come through titiler, area crops read the files straight from the bucket when its CORS rules list the site's origin, else through titiler
@@ -97,7 +97,7 @@ const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
 
 // bidx=1: the carbon COGs carry an uncertainty band 2, and a colormap needs a single band
 export const tileUrl = (def: LayerDef, variant: Variant, classes?: Klass[]) =>
-  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&bidx=1&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
+  `${TILER_TILES}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&bidx=1&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
 export const pointUrl = (variant: Variant, lon: number, lat: number) => `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(variant.url)}`;
 // Fallback crop when the bucket refuses the browser: titiler warps to LAEA and caps the longer side at CROP_MAX pixels, so values may be resampled
 const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
