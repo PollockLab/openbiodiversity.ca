@@ -15,6 +15,25 @@ const HABITATS: Record<string, [string, string]> = {
   15: ['Artificial waters', 'Milieux aquatiques artificiels'], 16: ['Introduced vegetation', 'Végétation introduite'],
 };
 
+// IUCN Threats Classification Scheme 3.3, second level; finer codes show their parent's name in French
+const THREATS_FR: Record<string, string> = {
+  '1.1': 'Habitat et zones urbaines', '1.2': 'Zones commerciales et industrielles', '1.3': 'Zones de tourisme et de loisirs',
+  '2.1': 'Cultures annuelles et pérennes non ligneuses', '2.2': 'Plantations de bois et de pâte', '2.3': 'Élevage et pâturage',
+  '2.4': 'Aquaculture marine et d’eau douce', '3.1': 'Forage pétrolier et gazier', '3.2': 'Mines et carrières',
+  '3.3': 'Énergie renouvelable', '4.1': 'Routes et voies ferrées', '4.2': 'Lignes de services publics',
+  '4.3': 'Voies de navigation', '4.4': 'Couloirs aériens', '5.1': 'Chasse et piégeage d’animaux terrestres',
+  '5.2': 'Cueillette de plantes terrestres', '5.3': 'Exploitation forestière et récolte de bois', '5.4': 'Pêche et récolte de ressources aquatiques',
+  '6.1': 'Activités récréatives', '6.2': 'Guerre, troubles civils et exercices militaires', '6.3': 'Travail et autres activités',
+  '7.1': 'Feux et suppression des feux', '7.2': 'Barrages et gestion de l’eau', '7.3': 'Autres modifications des écosystèmes',
+  '8.1': 'Espèces et maladies exotiques envahissantes', '8.2': 'Espèces et maladies indigènes problématiques', '8.3': 'Matériel génétique introduit',
+  '8.4': 'Espèces et maladies problématiques d’origine inconnue', '8.5': 'Maladies virales et à prions', '8.6': 'Maladies de cause inconnue',
+  '9.1': 'Eaux usées domestiques et urbaines', '9.2': 'Effluents industriels et militaires', '9.3': 'Effluents agricoles et forestiers',
+  '9.4': 'Déchets et ordures', '9.5': 'Polluants atmosphériques', '9.6': 'Énergie excédentaire (lumière, bruit, chaleur)',
+  '10.1': 'Volcans', '10.2': 'Séismes et tsunamis', '10.3': 'Avalanches et glissements de terrain',
+  '11.1': 'Déplacement et altération des habitats', '11.2': 'Sécheresses', '11.3': 'Températures extrêmes',
+  '11.4': 'Tempêtes et inondations', '11.5': 'Autres effets', '12.1': 'Autre menace',
+};
+
 // The pipeline marks scientific names with <i>; render those as italics and everything else as text, never as HTML
 const withItalics = (s: string) => s.split(/<i>(.*?)<\/i>/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 
@@ -129,7 +148,7 @@ export default function SdmSpeciesInfo({ slug, lang, onIucnAssessmentUrl, onCoun
             title={[metadataDetails.iucnThreats.source, metadataDetails.iucnThreats.year_published, metadataDetails.iucnThreats.assessment_id ? `Assessment ${metadataDetails.iucnThreats.assessment_id}` : undefined].filter(Boolean).join(' · ')}
             href={threatUrl}
           >
-            {metadataDetails.iucnThreats.threats.map((threat) => threat.name.trim()).join(', ')}
+            {[...new Set(metadataDetails.iucnThreats.threats.map((threat) => (en ? undefined : THREATS_FR[String(threat.code ?? '').split('.').slice(0, 2).join('.')]) ?? threat.name.trim()))].join(', ')}
           </Tile>
         )}
         {metadataDetails.uses.map((use, index) => {
