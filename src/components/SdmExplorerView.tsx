@@ -79,7 +79,7 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = view === 'suitability' ? '' : view === 'connectivity' ? '&view=future&conn=1' : `&view=${view}`;
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${view === 'zones' && zfut ? '' : '&zfut=0'}${view === 'zones' && zthr !== ZONE_SET ? `&zthr=${zthr === 'records' ? 'rec' : 'mx'}` : ''}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${view === 'zones' && !zfut ? '&zfut=0' : ''}${view === 'zones' && zthr !== ZONE_SET ? `&zthr=${zthr === 'records' ? 'rec' : 'mx'}` : ''}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
   }, [selectedSdmId, view, span, showOcc, occBy, showObs, biv, zfut, zthr, at, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)

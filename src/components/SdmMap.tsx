@@ -414,7 +414,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     map.setPadding(sidebarPadding(sidebarRef.current, containerRef.current.clientWidth));
     // A tile server outage otherwise leaves a blank globe with no explanation
     const isModel = (id?: string) => id === SRC || id === ZFUT_SRC;
-    map.on('error', (e) => { if (isModel((e as { sourceId?: string }).sourceId)) setTilesFailed(true); });
+    // A 404 is a tile outside the raster, not an outage
+    map.on('error', (e) => { const x = e as { sourceId?: string; error?: { status?: number } }; if (isModel(x.sourceId) && x.error?.status !== 404) setTilesFailed(true); });
     map.on('sourcedata', (e) => { if (e.tile && isModel(e.sourceId)) setTilesFailed(false); });
     map.on('load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells
