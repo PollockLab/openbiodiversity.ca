@@ -157,13 +157,14 @@ export default function UsefulLayersView() {
     const part = (ext: string) => picked.find((f) => f.name.toLowerCase().endsWith(ext));
     const file = part('.shp') ?? picked[0];
     if (!file) return;
+    let parts: { shp?: ArrayBuffer; prj?: ArrayBuffer } | null = null;
     try {
       // A shapefile is read and reprojected to longitude/latitude from its .prj; loaded only when one is picked
       const buf = /\.zip$/i.test(file.name) ? await file.arrayBuffer() : null;
       if (buf && !zipHasShp(new Uint8Array(buf))) throw new Error('no-shp');
-      const parts = /\.shp$/i.test(file.name) ? Object.fromEntries(await Promise.all((['shp', 'dbf', 'prj', 'cpg'] as const).flatMap((k) => { const f = part(`.${k}`); return f ? [f.arrayBuffer().then((b) => [k, b] as const)] : []; }))) : null;
+      parts = /\.shp$/i.test(file.name) ? Object.fromEntries(await Promise.all((['shp', 'dbf', 'prj', 'cpg'] as const).flatMap((k) => { const f = part(`.${k}`); return f ? [f.arrayBuffer().then((b) => [k, b] as const)] : []; }))) : null;
       const text = buf || parts
-        ? JSON.stringify([await (await import('shpjs')).default((buf ?? parts)!)].flat().reduce<GeoJSON.FeatureCollection>((a, c) => ({ ...a, features: [...a.features, ...c.features] }), { type: 'FeatureCollection', features: [] }))
+        ? JSON.stringify([await (await import('shpjs')).default(buf ?? (parts as { shp: ArrayBuffer }))].flat().reduce<GeoJSON.FeatureCollection>((a, c) => ({ ...a, features: [...a.features, ...c.features] }), { type: 'FeatureCollection', features: [] }))
         : /\.kml$/i.test(file.name) ? kmlToGeoJson(await file.text()) : await file.text();
       const { area: f, name } = areaFromGeoJson(text);
       setArea(f); setAreaName(name || file.name.replace(/\.[^.]+$/, '')); setDrawing(false); setStatus('');
@@ -171,7 +172,8 @@ export default function UsefulLayersView() {
       mapRef.current?.fitBounds(areaBounds(f), { padding: 60, duration: 800 });
     } catch (err) {
       const why = (err as Error).message;
-      setStatus(why === 'not-lonlat' ? t('The file is not in longitude/latitude (EPSG:4326). Reproject it and try again.', 'Le fichier n’est pas en longitude/latitude (EPSG:4326). Reprojetez-le et réessayez.')
+      setStatus(why === 'not-lonlat' && parts && !parts.prj ? t('Select the .prj file together with the .shp: without it the shapefile’s projection is unknown.', 'Sélectionnez le fichier .prj avec le .shp : sans lui, la projection du shapefile est inconnue.')
+        : why === 'not-lonlat' ? t('The file is not in longitude/latitude (EPSG:4326). Reproject it and try again.', 'Le fichier n’est pas en longitude/latitude (EPSG:4326). Reprojetez-le et réessayez.')
         : why === 'no-polygon' ? t('The file has no polygon.', 'Le fichier ne contient aucun polygone.')
         : t('The file could not be read. Use GeoJSON, KML or a shapefile (zipped, or its .shp, .dbf and .prj picked together).', 'Le fichier n’a pas pu être lu. Utilisez un GeoJSON, un KML ou un shapefile (zippé, ou ses fichiers .shp, .dbf et .prj sélectionnés ensemble).'));
     }
@@ -320,7 +322,7 @@ export default function UsefulLayersView() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2.5">
         <h2 className="text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2>
-        <p className="text-xs text-gray-500 leading-snug">{t('Crop every active layer to a place, a box you draw or your own polygon, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu, un rectangle tracé ou votre propre polygone, en GeoTIFF sur la grille source.')}</p>
+        <p className="text-xs text-gray-500 leading-snug">{t('Crop every active layer to a place, a box you draw or your own polygon, as GeoTIFFs on the source grid. Polygons: GeoJSON, KML or a shapefile, zipped or as its .shp, .dbf and .prj selected together.', 'Découpez chaque couche active selon un lieu, un rectangle tracé ou votre propre polygone, en GeoTIFF sur la grille source. Polygones : GeoJSON, KML ou shapefile, zippé ou en sélectionnant ensemble ses fichiers .shp, .dbf et .prj.')}</p>
         <form onSubmit={findPlace} className="relative">
           <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Park, region, province…', 'Parc, région, province…')} aria-label={t('Find a place', 'Trouver un lieu')}
@@ -332,13 +334,13 @@ export default function UsefulLayersView() {
           </button>
           <label className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 cursor-pointer focus-within:ring-2 focus-within:ring-[#4b4759]">
             <Upload className="w-3.5 h-3.5" />{t('Polygon', 'Polygone')}
-            <input type="file" multiple accept=".geojson,.json,.kml,.zip,.shp,.dbf,.prj,.shx,.cpg,application/vnd.google-earth.kml+xml,application/geo+json,application/json,application/zip" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON, KML or shapefile)', 'Importer un polygone (GeoJSON, KML ou shapefile)')} />
+            <input type="file" multiple accept=".geojson,.json,.kml,.zip,.shp,.dbf,.prj,.shx,.cpg,application/vnd.google-earth.kml+xml,application/geo+json,application/json,application/zip" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON, KML, or shapefile zipped or as .shp, .dbf and .prj)', 'Importer un polygone (GeoJSON, KML, ou shapefile zippé ou en .shp, .dbf et .prj)')} />
           </label>
           {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
         </div>
         {area && (
           <button onClick={cropAll} disabled={!resolved.length} className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-2 py-2 bg-[#35363b] text-white hover:bg-black disabled:opacity-40">
-            <Download className="w-3.5 h-3.5" />{t(`Download ${resolved.length} layer${resolved.length === 1 ? '' : 's'} for ${areaName || 'this box'}`, `Télécharger ${resolved.length} couche${resolved.length === 1 ? '' : 's'} pour ${areaName || 'ce rectangle'}`)}
+            <Download className="w-3.5 h-3.5 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{t(`Download ${resolved.length} layer${resolved.length === 1 ? '' : 's'} for ${areaName || 'this box'}`, `Télécharger ${resolved.length} couche${resolved.length === 1 ? '' : 's'} pour ${areaName || 'ce rectangle'}`)}</span>
           </button>
         )}
         {status && <p role="status" className="text-xs text-gray-600">{status}</p>}
