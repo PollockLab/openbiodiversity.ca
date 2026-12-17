@@ -112,9 +112,19 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     map.on('dataloading', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setLoading(true); });
     map.on('idle', () => setLoading(false));
     // A tile server outage otherwise leaves a silently empty map
-    map.on('error', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setFailed(true); });
+    // tiler2 answers 500 to some tiles under load and a missing gaps tile reads as well sampled, so re-request a source's tiles twice
+    const retries: Record<string, number> = {};
+    map.on('error', (e) => {
+      const id = (e as { sourceId?: string }).sourceId;
+      if (!id?.startsWith('ul-')) return;
+      if ((retries[id] ?? 0) >= 2) { setFailed(true); return; }
+      retries[id] = (retries[id] ?? 0) + 1;
+      setTimeout(() => { const s = map.getSource(id) as maplibregl.RasterTileSource | undefined; if (s?.tiles) s.setTiles(s.tiles); }, 1500 * retries[id]);
+    });
     map.on('sourcedata', (e) => { if (e.tile && e.sourceId.startsWith('ul-')) setFailed(false); });
     map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
+    // Keyboard users read the layers at the map centre
+    map.getCanvas().addEventListener('keydown', (e) => { if (e.key === 'Enter') latest.current.onPick(map.getCenter()); });
     const resize = new ResizeObserver(() => map.resize());
     resize.observe(containerRef.current);
     return () => { resize.disconnect(); map.remove(); mapRef.current = null; ready.current = false; };
