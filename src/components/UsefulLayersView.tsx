@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
-import { Download, Square, Search, X, Info, Copy, Check } from 'lucide-react';
+import { Download, Square, Search, X, Info, Copy, Check, Maximize2, Minimize2 } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
 import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
@@ -60,6 +60,7 @@ export default function UsefulLayersView() {
   const [status, setStatus] = useState('');
   const [copied, setCopied] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
@@ -106,7 +107,7 @@ export default function UsefulLayersView() {
     return () => { live = false; };
   }, [pickKey]);
   useEffect(() => {
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawing(false); setPick(null); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawing(false); setPick(null); setExpanded(false); } };
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
   }, []);
@@ -269,9 +270,16 @@ export default function UsefulLayersView() {
 
   return (
     <div className="pb-8">
-      <div className="relative w-full flex flex-col md:flex-row rounded-2xl overflow-hidden card-shadow border border-gray-200 bg-[#e8eae8] md:h-[clamp(560px,calc(100dvh-8rem),900px)]">
-        <aside className="order-2 md:order-1 md:w-[340px] shrink-0 bg-wood-50/95 md:border-r border-gray-200 md:overflow-y-auto">{panel}</aside>
-        <div className="order-1 md:order-2 relative flex-1 h-[60dvh] min-h-[360px] md:h-auto">
+      {/* Expanded fills the screen; on phones the panel becomes a scrolling sheet under the map so legends stay in view */}
+      <div className={`flex flex-col md:flex-row overflow-hidden bg-[#e8eae8] ${expanded ? 'fixed inset-0 z-50' : 'relative w-full rounded-2xl card-shadow border border-gray-200 md:h-[clamp(560px,calc(100dvh-8rem),900px)]'}`}>
+        <aside className={`order-2 md:order-1 md:w-[340px] shrink-0 bg-wood-50/95 md:border-r border-gray-200 md:overflow-y-auto ${expanded ? 'max-h-[45dvh] overflow-y-auto md:max-h-none' : ''}`}>{panel}</aside>
+        <div className={`order-1 md:order-2 relative flex-1 ${expanded ? 'min-h-0' : 'h-[60dvh] min-h-[360px] md:h-auto'}`}>
+          <button type="button" onClick={() => setExpanded(!expanded)} aria-pressed={expanded}
+            title={expanded ? t('Exit expanded view (Esc)', 'Quitter le plein écran (Échap)') : t('Expand map', 'Agrandir la carte')}
+            aria-label={expanded ? t('Exit expanded view', 'Quitter le plein écran') : t('Expand map', 'Agrandir la carte')}
+            className="absolute top-3 left-3 z-10 w-8 h-8 rounded-lg bg-white/95 hover:bg-white shadow-md border border-gray-200 flex items-center justify-center">
+            {expanded ? <Minimize2 className="w-4 h-4 text-sage-700" /> : <Maximize2 className="w-4 h-4 text-sage-700" />}
+          </button>
           <UsefulLayersMap kbaOutline={kbaOutline} shown={shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
             onArea={(a) => { setArea(a); setAreaName(''); setDrawing(false); setStatus(''); }} />
           {pick && (
