@@ -1,17 +1,20 @@
 # /// script
 # requires-python = ">=3.9"
-# dependencies = ["numpy"]
+# dependencies = ["numpy", "pyproj"]
 # ///
 """Sampling-gap classes from the GBIF occurrence counts summed to 10 km cells, masked to Canada, as small Byte COGs the site serves itself.
 
-Usage: uv run scripts/sampling_gaps.py   (needs gdalwarp and gdal_translate on PATH)
+Usage: uv run scripts/sampling_gaps.py [GBIF_SQL_DOWNLOAD.zip]   (needs gdalwarp and gdal_translate on PATH)
+
+With a zip from the SQL download in scripts/gbif_sampling_gaps_query.json (counts per 0.05 degree bin and taxon), the bins
+are summed into the 10 km cells at their centres; without one, the GEO BON gbif_heatmaps rasters are used.
 
 The count rasters hold 0 over the ocean and the US as well as on unsampled Canadian land, so the classes are cut
 inside Canada (cells at least half land in the Canada area raster). Each taxon gets its own cut-offs at the quartiles
 of its sampled cells inside Canada, rounded: 1 no records, 2 to 4 the lower three quartiles, 5 the top quartile
 (left clear as well sampled); 0 nodata. The cut-offs go to src/data/samplingGapBreaks.ts for the legend.
 """
-import json, math, os, subprocess, tempfile
+import csv, io, json, math, os, subprocess, sys, tempfile, zipfile
 import numpy as np
 
 GBIF = "/vsicurl/https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/gbif_heatmaps/gbif_{}_density_{}.tif"
@@ -33,6 +36,28 @@ def read(src, rs, tmp):
     return np.fromfile(out, np.float32).reshape(NY, NX)
 
 
+def from_download(rows):
+    """Per taxon, the download's 0.05 degree bin counts summed into the 10 km grid at each bin's centre."""
+    from pyproj import Transformer
+    lat = (np.array([float(r["lat20"]) for r in rows]) + 0.5) / 20
+    lon = (np.array([float(r["lon20"]) for r in rows]) + 0.5) / 20
+    x, y = Transformer.from_crs("EPSG:4326", SRS, always_xy=True).transform(lon, lat)
+    col, row = np.floor((x - TE[0]) / RES).astype(int), np.floor((TE[3] - y) / RES).astype(int)
+    ok = (col >= 0) & (col < NX) & (row >= 0) & (row < NY)
+    grids = {}
+    for taxon in TAXA:
+        g = np.zeros((NY, NX), np.float32)
+        np.add.at(g, (row[ok], col[ok]), np.array([float(r[f"n_{taxon}"]) for r in rows])[ok])
+        grids[taxon] = g
+    return grids
+
+
+def read_download(path):
+    with zipfile.ZipFile(path) as z:
+        name = next(n for n in z.namelist() if n.endswith((".csv", ".tsv", ".txt")))
+        return list(csv.DictReader(io.TextIOWrapper(z.open(name), "utf-8"), delimiter="\t"))
+
+
 def nice(x):
     p = 10 ** math.floor(math.log10(x))
     return int(math.floor(x / p + 0.5) * p)
@@ -52,14 +77,15 @@ def classify(counts, canada, b):
     return cls
 
 
-def main():
+def main(download=None):
     cuts = {}
+    grids = from_download(read_download(download)) if download else None
     with tempfile.TemporaryDirectory() as tmp:
         canada = read(MASK, "average", tmp) >= 0.5
         assert 0.3 < canada.mean() < 0.7, canada.mean()
         hdr = open(os.path.join(tmp, "w.hdr")).read()
         for taxon in TAXA:
-            counts = np.nan_to_num(read(GBIF.format(taxon, DATE.get(taxon, "05-2024")), "sum", tmp))
+            counts = grids[taxon] if grids else np.nan_to_num(read(GBIF.format(taxon, DATE.get(taxon, "05-2024")), "sum", tmp))
             cuts[taxon] = b = breaks(counts[canada])
             cls = classify(counts, canada, b)
             raw = os.path.join(tmp, "c.bin")
@@ -79,4 +105,8 @@ if __name__ == "__main__":
     assert (classify(np.array([0, 1, 9, 10, 49, 50, 249, 250, np.nan], np.float32), np.ones(9, bool), [1, 10, 50, 250]) == [1, 2, 2, 3, 3, 4, 4, 5, 1]).all()
     assert breaks(np.array([0, 1, 1, 1, 1, 2, 3, 37, 400, 9000], np.float32)) == [1, 2, 3, 40]
     assert nice(37) == 40 and nice(2) == 2 and nice(250) == 300
-    main()
+    # Two bins near the LAEA origin (45 N, 100 W) land in one cell; a bin in Europe falls off the grid
+    g = from_download([{"lat20": "900", "lon20": "-2000", **{f"n_{t}": "2" for t in TAXA}}, {"lat20": "900", "lon20": "-2000", **{f"n_{t}": "3" for t in TAXA}},
+                       {"lat20": "1000", "lon20": "40", **{f"n_{t}": "7" for t in TAXA}}])
+    assert g["birds"].sum() == 5 and g["birds"].max() == 5
+    main(sys.argv[1] if len(sys.argv) > 1 else None)
