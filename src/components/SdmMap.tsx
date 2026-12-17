@@ -664,28 +664,28 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     let worker: Worker | undefined;
     let blobUrl = '';
     let live = true;
-    const apply = () => {
-      const src = map.getSource(OCC) as maplibregl.GeoJSONSource | undefined;
-      if (!src) return;
-      src.setData(EMPTY);
-      setYearLegend(null);
-      if (!slug || !showOcc) return;
-      setOccBusy(true); setOccErr(false);
-      worker = new Worker(new URL('../data/sdmOccWorker.ts', import.meta.url), { type: 'module' });
-      worker.onmessage = ({ data }: MessageEvent<OccWorkerResult | string>) => {
-        setOccBusy(false);
-        if (typeof data === 'string') return (setOccErr(true), console.warn('GBIF occurrences unavailable', data));
-        if (live && mapRef.current === map) {
-          setYearLegend(data.yearLegend);
-          src.setData(blobUrl = URL.createObjectURL(data.points));
-          if (occByRef.current === 'value') addMapValues(map, slug);
-        }
+    const src = () => map.getSource(OCC) as maplibregl.GeoJSONSource | undefined;
+    src()?.setData(EMPTY);
+    setYearLegend(null);
+    if (!slug || !showOcc) return;
+    // Download in parallel with the map's first load; draw once the source exists
+    let draw = () => {};
+    setOccBusy(true); setOccErr(false);
+    worker = new Worker(new URL('../data/sdmOccWorker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<OccWorkerResult | string>) => {
+      setOccBusy(false);
+      if (typeof data === 'string') return (setOccErr(true), console.warn('GBIF occurrences unavailable', data));
+      draw = () => {
+        if (!live || mapRef.current !== map) return;
+        setYearLegend(data.yearLegend);
+        src()!.setData(blobUrl = URL.createObjectURL(data.points));
+        if (occByRef.current === 'value') addMapValues(map, slug);
       };
-      worker.onerror = (e) => { setOccBusy(false); setOccErr(true); console.warn('GBIF occurrences unavailable', e.message); };
-      worker.postMessage({ occUrl: sdmOccurrenceUrl(slug), rangeUrl: sdmRangeUrl(slug), maskUrl: new URL(`${import.meta.env.BASE_URL}outside-ca-us.geojson`, location.href).href });
+      if (src()) draw(); else map.once('load', draw);
     };
-    if (map.getSource(OCC)) apply(); else map.once('load', apply);
-    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); setOccErr(false); map.off('load', apply); };
+    worker.onerror = (e) => { setOccBusy(false); setOccErr(true); console.warn('GBIF occurrences unavailable', e.message); };
+    worker.postMessage({ occUrl: sdmOccurrenceUrl(slug), rangeUrl: sdmRangeUrl(slug), maskUrl: new URL(`${import.meta.env.BASE_URL}outside-ca-us.geojson`, location.href).href });
+    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); setOccErr(false); map.off('load', draw); };
   }, [slug, showOcc]);
 
   useEffect(() => {
