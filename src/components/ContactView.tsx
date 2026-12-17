@@ -12,12 +12,9 @@ export default function ContactView() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // shortcut: no form backend, so the message goes out from the visitor's own mail app; add one (e.g. Formspree) to send from the page
+    window.location.href = `mailto:blitzthegap@gmail.com?subject=${encodeURIComponent(`openbiodiversity.ca: ${name}`)}&body=${encodeURIComponent(`${message}\n\n${name} <${email}>`)}`;
     setSubmitted(true);
-    setTimeout(() => {
-      setName('');
-      setEmail('');
-      setMessage('');
-    }, 1000);
   };
 
   return (
@@ -43,18 +40,18 @@ export default function ContactView() {
               <CheckCircle2 className="w-10 h-10" />
             </div>
             <h3 className="font-display font-semibold text-lg text-wood-950">
-              {lang === 'EN' ? "Message Sent" : "Message envoyé"}
+              {lang === 'EN' ? "Check your email app" : "Vérifiez votre application de courriel"}
             </h3>
             <p className="text-sm text-gray-500 max-w-sm mx-auto leading-relaxed font-sans">
               {lang === 'EN' 
-                ? "Thank you for reaching out to us. A laboratory representative will reply shortly."
-                : "Merci de nous avoir contactés. Un représentant du laboratoire vous répondra sous peu."}
+                ? "Your message is ready in a new email: press send there. If no email opened, write to blitzthegap@gmail.com."
+                : "Votre message est prêt dans un nouveau courriel : envoyez-le depuis votre application. Si aucun courriel ne s'est ouvert, écrivez à blitzthegap@gmail.com."}
             </p>
             <button
               onClick={() => setSubmitted(false)}
               className="mt-4 text-xs text-sage-600 font-bold hover:text-sage-700 cursor-pointer underline flex items-center gap-1 mx-auto"
             >
-              {lang === 'EN' ? "Send another message" : "Envoyer un autre message"} <ArrowRight className="w-3.5 h-3.5" />
+              {lang === 'EN' ? "Back to the form" : "Retour au formulaire"} <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         ) : (
