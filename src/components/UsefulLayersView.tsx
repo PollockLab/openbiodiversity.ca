@@ -51,6 +51,9 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
   );
 }
 
+// Cookieless download counts on goatcounter.com; a no-op when the script is blocked
+const count = (what: string) => (window as { goatcounter?: { count: (o: object) => void } }).goatcounter?.count({ path: `download/${what}`, event: true });
+
 export default function UsefulLayersView() {
   const { lang: L } = useLanguage();
   const lang: 0 | 1 = L === 'FR' ? 1 : 0;
@@ -176,6 +179,7 @@ export default function UsefulLayersView() {
   };
   const cropAll = async () => {
     if (!area) return;
+    count('area');
     const slug = (areaName || 'area').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const files: { name: string; data: Uint8Array }[] = [];
     // Loaded on first crop: the reader and its decoders are only needed here
@@ -214,6 +218,7 @@ export default function UsefulLayersView() {
   const sets = LAYERS.filter((d) => d.variants.length > 1).map((def) => ({ def, mb: def.variants.reduce((s, v) => s + v.mb, 0) })).filter((s) => s.mb <= 500);
   const zipLayer = async (def: LayerDef) => {
     setZipping(true);
+    count(`zip/${def.id}`);
     try { await fetchZip(def); } finally { setZipping(false); }
   };
   const fetchZip = async (def: LayerDef) => {
@@ -235,8 +240,8 @@ export default function UsefulLayersView() {
     setBulkStatus(t('Done.', 'Terminé.'));
   };
   const wget = 'wget -i openbiodiversity-useful-layers.txt';
-  const bulk = () => { save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
-  const copy = () => navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
+  const bulk = () => { count('list'); save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
+  const copy = () => { count('wget'); return navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); };
   const totalGb = (LAYERS.reduce((s, d) => s + d.variants.reduce((x, v) => x + v.mb, 0), 0) / 1000).toFixed(1);
 
   const panel = (
@@ -297,7 +302,7 @@ export default function UsefulLayersView() {
                     {shown.length > 1 && shown[0].id !== def.id && shown.some((x) => x.id === def.id) && (
                       <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
-                    <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
+                    <a href={r.variant.url} download onClick={() => count(`file/${def.id}/${r.variant.key}`)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
                       <Download className="w-3 h-3" />{size(r.variant.mb)}
                     </a>
                   </div>
