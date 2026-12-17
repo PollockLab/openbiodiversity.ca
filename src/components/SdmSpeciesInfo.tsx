@@ -34,6 +34,16 @@ const THREATS_FR: Record<string, string> = {
   '11.4': 'Tempêtes et inondations', '11.5': 'Autres effets', '12.1': 'Autre menace',
 };
 
+// IUCN use and trade categories; anything else stays as published
+const USES_FR: Record<string, string> = {
+  'food - human': 'Alimentation humaine', 'food - animal': 'Alimentation animale', 'medicine - human & veterinary': 'Médecine humaine et vétérinaire',
+  'poisons': 'Poisons', 'manufacturing chemicals': 'Produits chimiques industriels', 'other chemicals': 'Autres produits chimiques', 'fuels': 'Combustibles',
+  'fibre': 'Fibres', 'construction or structural materials': 'Matériaux de construction', 'wearing apparel, accessories': 'Vêtements et accessoires',
+  'other household goods': 'Autres articles ménagers', 'handicrafts, jewellery, etc.': 'Artisanat, bijoux, etc.', 'pets/display animals, horticulture': 'Animaux de compagnie ou d’exposition, horticulture',
+  'research': 'Recherche', 'sport hunting/specimen collecting': 'Chasse sportive et collecte de spécimens', 'establishing ex-situ production': 'Production ex situ',
+  'other': 'Autre', 'unknown': 'Inconnu',
+};
+
 // The pipeline marks scientific names with <i>; render those as italics and everything else as text, never as HTML
 const withItalics = (s: string) => s.split(/<i>(.*?)<\/i>/).map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 
@@ -160,7 +170,7 @@ export default function SdmSpeciesInfo({ slug, lang, onIucnAssessmentUrl, onCoun
             .filter((category): category is string => Boolean(category));
           return (
             <Tile key={`${use.source ?? 'uses'}-${index}`} label={indigenousPlantUses ? (en ? 'Indigenous Plant Uses' : 'Utilisations des plantes autochtones') : (en ? 'Uses' : 'Utilisations')} title={use.citation ?? use.source} href={href}>
-              {categories.join(', ')}
+              {categories.map((c) => (en || indigenousPlantUses ? c : USES_FR[c.toLowerCase()] ?? c)).join(', ')}
             </Tile>
           );
         })}
