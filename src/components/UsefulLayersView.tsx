@@ -61,6 +61,8 @@ export default function UsefulLayersView() {
   const [copied, setCopied] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  // On phones the panel sits below the map; bring the map back on screen when an action needs it
+  const showMap = () => mapRef.current?.getContainer().scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
@@ -124,6 +126,7 @@ export default function UsefulLayersView() {
         : (() => { const [s, n, w, e2] = hit.boundingbox.map(Number); return { type: 'Polygon', coordinates: [[[w, s], [e2, s], [e2, n], [w, n], [w, s]]] }; })();
       const f: Area = { type: 'Feature', properties: {}, geometry: geom };
       setArea(f); setAreaName(hit.display_name.split(',')[0]); setStatus('');
+      showMap();
       mapRef.current?.fitBounds(areaBounds(f), { padding: 60, duration: 800 });
     } catch { setStatus(t('Place search failed. Try again or draw a box.', 'La recherche a échoué. Réessayez ou tracez un rectangle.')); }
   };
@@ -241,7 +244,7 @@ export default function UsefulLayersView() {
             className="w-full border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#4b4759]" />
         </form>
         <div className="flex gap-2">
-          <button onClick={() => setDrawing(!drawing)} aria-pressed={drawing} className={`flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${drawing ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 hover:bg-gray-50'}`}>
+          <button onClick={() => { if (!drawing) showMap(); setDrawing(!drawing); }} aria-pressed={drawing} className={`flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${drawing ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 hover:bg-gray-50'}`}>
             <Square className="w-3.5 h-3.5" />{drawing ? t('Drag on the map…', 'Glissez sur la carte…') : t('Draw a box', 'Tracer un rectangle')}
           </button>
           {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
