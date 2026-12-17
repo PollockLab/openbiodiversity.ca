@@ -64,7 +64,7 @@ export default function HomeView() {
         <div className="w-full relative">
 
           <h1 className="font-display font-medium text-4xl sm:text-5xl text-wood-900 tracking-tight leading-[1.15] w-full">
-            {lang === 'EN' ? "Canada's Spatial Biodiversity Portal" : "Portail de biodiversité spatiale du Canada"}
+            {lang === 'EN' ? "Canada's spatial biodiversity portal" : "Portail de biodiversité spatiale du Canada"}
           </h1>
 
           <p className="mt-6 text-sm sm:text-base text-gray-500 leading-relaxed w-full font-sans">
@@ -93,7 +93,7 @@ export default function HomeView() {
 
       <section className="space-y-6">
         <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
-          {lang === 'EN' ? "Tools We Offer" : "Outils disponibles"}
+          {lang === 'EN' ? "Tools we offer" : "Outils disponibles"}
         </h2>
 
         <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
@@ -121,7 +121,7 @@ export default function HomeView() {
       <section className="space-y-6">
         <div>
           <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
-            {lang === 'EN' ? "Canada's Biodiversity Data" : "Données de biodiversité du Canada"}
+            {lang === 'EN' ? "Canada's biodiversity data" : "Données de biodiversité du Canada"}
           </h2>
           <p className="text-sm text-gray-500 mt-1 max-w-2xl text-pretty">
             {lang === 'EN'

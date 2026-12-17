@@ -28,10 +28,10 @@ export const ZONES: { code: number; label: L; tip: L; rgb: [number, number, numb
   { code: 2, label: ['Expected', 'Attendue'], tip: ['Suitable now, inside the range map, with no record within 10 km', "Favorable aujourd'hui, dans l'aire de répartition, sans mention à moins de 10 km"], rgb: [205, 199, 216], future: false },
   { code: 3, label: ['Range extension', "Extension de l'aire"], tip: ['Suitable now, outside the range map, with a record within 10 km', "Favorable aujourd'hui, hors de l'aire de répartition, avec une mention à moins de 10 km"], rgb: [120, 149, 120], future: false },
   { code: 4, label: ['Potential range', 'Aire potentielle'], tip: ['Suitable now, outside the range map, with no record within 10 km', "Favorable aujourd'hui, hors de l'aire de répartition, sans mention à moins de 10 km"], rgb: [189, 209, 185], future: false },
-  { code: 5, label: ['Climate risk', 'Risque climatique'], tip: ['Suitable now but not in 2071-2100, with a record within 10 km', "Favorable aujourd'hui mais pas en 2071-2100, avec une mention à moins de 10 km"], rgb: [216, 154, 134], future: true },
-  { code: 6, label: ['Climate watch', 'Veille climatique'], tip: ['Suitable now but not in 2071-2100, with no record within 10 km', "Favorable aujourd'hui mais pas en 2071-2100, sans mention à moins de 10 km"], rgb: [224, 197, 174], future: true },
-  { code: 7, label: ['Potential colonization', 'Colonisation potentielle'], tip: ['Suitable only in 2071-2100, with a record within 10 km', 'Favorable seulement en 2071-2100, avec une mention à moins de 10 km'], rgb: [96, 137, 139], future: true },
-  { code: 8, label: ['Newly suitable', 'Nouvellement favorable'], tip: ['Suitable only in 2071-2100, with no record within 10 km', 'Favorable seulement en 2071-2100, sans mention à moins de 10 km'], rgb: [177, 210, 209], future: true },
+  { code: 5, label: ['Climate risk', 'Risque climatique'], tip: ['Suitable now but not in 2071–2100, with a record within 10 km', "Favorable aujourd'hui mais pas en 2071–2100, avec une mention à moins de 10 km"], rgb: [216, 154, 134], future: true },
+  { code: 6, label: ['Climate watch', 'Veille climatique'], tip: ['Suitable now but not in 2071–2100, with no record within 10 km', "Favorable aujourd'hui mais pas en 2071–2100, sans mention à moins de 10 km"], rgb: [224, 197, 174], future: true },
+  { code: 7, label: ['Potential colonization', 'Colonisation potentielle'], tip: ['Suitable only in 2071–2100, with a record within 10 km', 'Favorable seulement en 2071–2100, avec une mention à moins de 10 km'], rgb: [96, 137, 139], future: true },
+  { code: 8, label: ['Newly suitable', 'Nouvellement favorable'], tip: ['Suitable only in 2071–2100, with no record within 10 km', 'Favorable seulement en 2071–2100, sans mention à moins de 10 km'], rgb: [177, 210, 209], future: true },
 ];
 export const UNSUITABLE_LABEL: L = ['Unsuitable', 'Non favorable'];
 
