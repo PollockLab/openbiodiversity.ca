@@ -104,7 +104,7 @@ export default function UsefulLayersView() {
         if (def.kind === 'classes') return [def.id, classLabel(m?.classes?.find((c) => c.value === x)?.label ?? '—', lang)];
         if (def.kind === 'gaps') return [def.id, x === 5 ? t('250 or more', '250 et plus') : GAP_CLASSES.find((c) => c.value === x)?.label[lang] ?? '—'];
         return [def.id, fmt(x)];
-      } catch { return [def.id, '—']; }
+      } catch { return [def.id, t('unavailable', 'indisponible')]; } // network failure, not no-data (outside a layer the server answers 500)
     })).then((v) => { if (live) setPick((p) => p && { ...p, values: Object.fromEntries(v) }); });
     return () => { live = false; };
   }, [pickKey]);
