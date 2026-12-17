@@ -32,8 +32,11 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
     // Bioregion clusters share names; one swatch per name
     const seen = new Map<string, string>();
     (meta?.classes ?? []).forEach((c) => { if (!seen.has(c.label)) seen.set(c.label, c.color); });
+    const scrolls = seen.size > 2;
+    // A scrolling list needs a tab stop so keyboard users can scroll it
     return (
-      <ul className={`text-[11px] text-gray-600 grid gap-x-3 gap-y-1 ${seen.size > 2 ? 'grid-cols-2 max-h-36 overflow-y-auto pr-1' : ''}`}>
+      <ul tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? `${def.name[lang]}${lang ? ' : légende' : ': legend'}` : undefined}
+        className={`text-[11px] text-gray-600 grid gap-x-3 gap-y-1 ${scrolls ? 'grid-cols-2 max-h-36 overflow-y-auto pr-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-700' : ''}`}>
         {[...seen].map(([label, color]) => <li key={label} className="flex items-start gap-1.5 min-w-0"><span className="w-3 h-3 mt-px rounded-sm shrink-0" style={{ background: color }} /><span className="leading-tight">{classLabel(label, lang)}</span></li>)}
       </ul>
     );
