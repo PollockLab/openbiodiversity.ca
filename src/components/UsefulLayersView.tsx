@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, X, Info, Copy, Check } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, cropUrl, metaOf, withRange, allUrls, CROP_MAX } from '../data/usefulLayers';
+import { LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, cropUrl, metaOf, withRange, allUrls, citation, CROP_MAX } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
@@ -136,6 +136,7 @@ export default function UsefulLayersView() {
       }
     }
     setStatus(t('Compressing…', 'Compression…'));
+    files.push({ name: 'README.txt', data: new TextEncoder().encode(citation(resolved.map((r) => r.def))) });
     save(await zip(files), `openbiodiversity-layers_${slug}.zip`);
     setStatus(t('Done. GeoTIFFs on the source grid (Lambert equal-area).', 'Terminé. GeoTIFF sur la grille source (Lambert équivalente).'));
   };
@@ -224,6 +225,7 @@ export default function UsefulLayersView() {
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
         <h2 className="text-sm font-semibold">{t('Download everything', 'Tout télécharger')}</h2>
         <p className="text-[11px] text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
+        <p className="text-[11px] text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}</p>
         <button onClick={bulk} className="w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
         <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
           <code className="flex-1 text-[11px] text-gray-700 truncate">{wget}</code>

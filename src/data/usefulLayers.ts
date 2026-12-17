@@ -109,4 +109,18 @@ export const metaOf = (all: Record<string, unknown> | null, def: LayerDef, varia
 export const withRange = (variant: Variant, meta?: Meta): Variant =>
   variant.range || meta?.vmin === undefined ? variant : { ...variant, range: [meta.vmin, meta.vmax!] };
 
-export const allUrls = () => LAYERS.flatMap((d) => d.variants.map((x) => x.url));
+export const CITATION_URL = 'https://openbiodiversity.ca/data/useful-layers-CITATION.txt';
+export const allUrls = () => [CITATION_URL, ...LAYERS.flatMap((d) => d.variants.map((x) => x.url))];
+
+// Attribution shipped with every download; public/data/useful-layers-CITATION.txt is citation(LAYERS), kept in sync by a test
+export const citation = (defs: LayerDef[]) => [
+  '10 useful layers for conservation in Canada, openbiodiversity.ca',
+  'Quantitative Biodiversity Lab (Pollock Lab), McGill University. https://openbiodiversity.ca/#useful-layers',
+  '',
+  'When you use these layers, cite openbiodiversity.ca and the original source of each layer.',
+  'Layers from third-party sources keep their own licence and citation terms.',
+  '',
+  ...defs.map((d) => `- ${d.name[0]}: ${d.source[0]}`),
+  '',
+].join('\n');
+
