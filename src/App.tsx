@@ -13,7 +13,6 @@ const IdentifyView = React.lazy(() => import('./components/IdentifyView'));
 const BlitzGapView = React.lazy(() => import('./components/BlitzGapView'));
 const AboutView = React.lazy(() => import('./components/AboutView'));
 const ContactView = React.lazy(() => import('./components/ContactView'));
-const BioblitzStandaloneView = React.lazy(() => import('./components/BioblitzStandaloneView'));
 import { LanguageProvider, useLanguage } from './lib/LanguageContext';
 
 export default function App() {
@@ -48,63 +47,42 @@ function AppContent() {
     return 'home';
   });
 
-  // Check for standalone view mode parameter
-  const [params] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const p = new URLSearchParams(window.location.search);
-      return {
-        view: p.get('view'),
-        url: p.get('url') || ''
-      };
-    }
-    return { view: null, url: '' };
-  });
-
   React.useEffect(() => {
     document.documentElement.lang = lang.toLowerCase(); // screen readers pick their voice from this
-    if (params.view === 'bioblitz-analyzer') return;
     const name = TITLES[activeTab]?.[lang === 'FR' ? 1 : 0];
     document.title = name ? `${name} | openbiodiversity.ca` : `openbiodiversity.ca | ${lang === 'FR' ? 'Couches de biodiversité canadienne' : 'Canadian Biodiversity Layers'}`;
-  }, [activeTab, lang, params.view]);
+  }, [activeTab, lang]);
 
   // Sync activeTab to URL Hash
   React.useEffect(() => {
-    if (typeof window !== 'undefined' && params.view !== 'bioblitz-analyzer') {
+    if (typeof window !== 'undefined') {
       const currentHash = window.location.hash.replace('#', '').split('?')[0];
       if (currentHash !== activeTab) {
         window.location.hash = activeTab;
       }
     }
-  }, [activeTab, params.view]);
+  }, [activeTab]);
 
   // Listen for hash changes (e.g., browser back/forward buttons)
   React.useEffect(() => {
-    if (params.view === 'bioblitz-analyzer') return;
-
     const handleHashChange = () => {
       setHashQuery(window.location.hash.split('?')[1] ?? '');
       const hash = window.location.hash.replace('#', '').split('?')[0];
-      if (VALID_TABS.includes(hash)) {
-        setActiveTab(hash);
-      }
+      setActiveTab(VALID_TABS.includes(hash) ? hash : 'home');
     };
 
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [params.view]);
+  }, []);
 
   React.useEffect(() => {
-    if (params.view === 'bioblitz-analyzer') return;
     window.scrollTo({ top: 0, behavior: 'auto' });
     document.documentElement.scrollTop = 0;
     if (document.body) {
       document.body.scrollTop = 0;
     }
-  }, [activeTab, params.view]);
+  }, [activeTab]);
 
-  if (params.view === 'bioblitz-analyzer') {
-    return <Suspense fallback={null}><BioblitzStandaloneView initialUrl={params.url} /></Suspense>;
-  }
 
   const renderActiveView = () => {
     switch (activeTab) {
