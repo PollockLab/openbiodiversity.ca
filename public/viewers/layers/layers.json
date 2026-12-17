@@ -7,7 +7,28 @@
    "vmin": 9.36e-06,
    "vmax": 5.83e-05,
    "src": "layers/endemism_vertebrate.png",
-   "srcHi": "layers/endemism_vertebrate_hi.png"
+   "srcHi": "layers/endemism_vertebrate_hi.png",
+   "kba": {
+    "expected": 0.0161,
+    "top5": {
+     "share": 0.0386,
+     "ratio": 2.4,
+     "null95": [
+      0.0,
+      4.21
+     ],
+     "p": 0.105
+    },
+    "top10": {
+     "share": 0.0423,
+     "ratio": 2.63,
+     "null95": [
+      0.01,
+      4.06
+     ],
+     "p": 0.095
+    }
+   }
   },
   "birds": {
    "title": "Birds",
@@ -16,7 +37,28 @@
    "vmin": 6.88e-06,
    "vmax": 3.63e-05,
    "src": "layers/endemism_birds.png",
-   "srcHi": "layers/endemism_birds_hi.png"
+   "srcHi": "layers/endemism_birds_hi.png",
+   "kba": {
+    "expected": 0.0161,
+    "top5": {
+     "share": 0.0305,
+     "ratio": 1.89,
+     "null95": [
+      0.01,
+      4.13
+     ],
+     "p": 0.175
+    },
+    "top10": {
+     "share": 0.0349,
+     "ratio": 2.17,
+     "null95": [
+      0.02,
+      3.59
+     ],
+     "p": 0.12
+    }
+   }
   },
   "mammals": {
    "title": "Mammals",
@@ -25,7 +67,28 @@
    "vmin": 2.08e-06,
    "vmax": 1.62e-05,
    "src": "layers/endemism_mammals.png",
-   "srcHi": "layers/endemism_mammals_hi.png"
+   "srcHi": "layers/endemism_mammals_hi.png",
+   "kba": {
+    "expected": 0.0161,
+    "top5": {
+     "share": 0.0289,
+     "ratio": 1.8,
+     "null95": [
+      0.0,
+      9.35
+     ],
+     "p": 0.195
+    },
+    "top10": {
+     "share": 0.0414,
+     "ratio": 2.57,
+     "null95": [
+      0.0,
+      5.49
+     ],
+     "p": 0.095
+    }
+   }
   },
   "amphibians": {
    "title": "Amphibians",
@@ -34,7 +97,28 @@
    "vmin": 0.0,
    "vmax": 6.34e-06,
    "src": "layers/endemism_amphibians.png",
-   "srcHi": "layers/endemism_amphibians_hi.png"
+   "srcHi": "layers/endemism_amphibians_hi.png",
+   "kba": {
+    "expected": 0.0161,
+    "top5": {
+     "share": 0.0508,
+     "ratio": 3.15,
+     "null95": [
+      0.0,
+      4.78
+     ],
+     "p": 0.075
+    },
+    "top10": {
+     "share": 0.03,
+     "ratio": 1.86,
+     "null95": [
+      0.0,
+      4.69
+     ],
+     "p": 0.19
+    }
+   }
   },
   "reptiles": {
    "title": "Reptiles",
@@ -43,7 +127,28 @@
    "vmin": 9.08e-09,
    "vmax": 3.74e-06,
    "src": "layers/endemism_reptiles.png",
-   "srcHi": "layers/endemism_reptiles_hi.png"
+   "srcHi": "layers/endemism_reptiles_hi.png",
+   "kba": {
+    "expected": 0.0161,
+    "top5": {
+     "share": 0.0713,
+     "ratio": 4.43,
+     "null95": [
+      0.0,
+      3.98
+     ],
+     "p": 0.03
+    },
+    "top10": {
+     "share": 0.053,
+     "ratio": 3.29,
+     "null95": [
+      0.0,
+      3.55
+     ],
+     "p": 0.04
+    }
+   }
   },
   "threatened": {
    "title": "Threatened species",
@@ -52,7 +157,28 @@
    "vmin": 7.77e-07,
    "vmax": 5.94e-06,
    "src": "layers/endemism_threatened.png",
-   "srcHi": "layers/endemism_threatened_hi.png"
+   "srcHi": "layers/endemism_threatened_hi.png",
+   "kba": {
+    "expected": 0.0161,
+    "top5": {
+     "share": 0.0934,
+     "ratio": 5.8,
+     "null95": [
+      0.03,
+      3.99
+     ],
+     "p": 0.01
+    },
+    "top10": {
+     "share": 0.0603,
+     "ratio": 3.75,
+     "null95": [
+      0.04,
+      3.41
+     ],
+     "p": 0.02
+    }
+   }
   }
  },
  "kba": {
