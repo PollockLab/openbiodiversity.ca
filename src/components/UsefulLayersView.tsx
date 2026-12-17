@@ -85,10 +85,15 @@ export default function UsefulLayersView() {
   const toggle = (id: string) => setActive((cur) => (cur.some((a) => a.id === id) ? cur.filter((a) => a.id !== id) : [{ id, variant: byId[id].variants[0].key, opacity: 0.9 }, ...cur]));
   const update = (id: string, patch: Partial<Active>) => setActive((cur) => cur.map((a) => (a.id === id ? { ...a, ...patch } : a)));
 
-  const onPick = async ({ lng, lat }: maplibregl.LngLat) => {
-    const list = resolved;
-    setPick({ lng, lat, values: {} });
-    const values = Object.fromEntries(await Promise.all(list.map(async ({ def, variant, m }) => {
+  const onPick = ({ lng, lat }: maplibregl.LngLat) => setPick({ lng, lat, values: {} });
+  // Read every active layer at the picked point, again whenever the layers, their variants or the language change
+  const pickKey = pick && `${pick.lng},${pick.lat}|${resolved.map((r) => `${r.def.id}.${r.variant.key}`).join()}|${lang}`;
+  useEffect(() => {
+    if (!pick) return;
+    const { lng, lat } = pick;
+    let live = true;
+    setPick((p) => p && { ...p, values: {} });
+    Promise.all(resolved.map(async ({ def, variant, m }) => {
       try {
         const r = await fetch(pointUrl(variant, lng, lat));
         const x: number | undefined = r.ok ? (await r.json()).values?.[0] : undefined;
@@ -97,9 +102,14 @@ export default function UsefulLayersView() {
         if (def.kind === 'gaps') return [def.id, x === 5 ? t('250 or more', '250 et plus') : GAP_CLASSES.find((c) => c.value === x)?.label[lang] ?? '—'];
         return [def.id, fmt(x)];
       } catch { return [def.id, '—']; }
-    })));
-    setPick((p) => (p && p.lng === lng && p.lat === lat ? { ...p, values } : p));
-  };
+    })).then((v) => { if (live) setPick((p) => p && { ...p, values: Object.fromEntries(v) }); });
+    return () => { live = false; };
+  }, [pickKey]);
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawing(false); setPick(null); } };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, []);
 
   const findPlace = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +192,7 @@ export default function UsefulLayersView() {
                   <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${on ? 'left-[16px]' : 'left-[2px]'}`} />
                   <span className="sr-only">{def.name[lang]}</span>
                 </button>
-                <button onClick={() => toggle(def.id)} className="flex-1 min-w-0 text-left text-sm leading-tight">
+                <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 text-left text-sm leading-tight">
                   <span className="text-gray-400 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
                 </button>
                 <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-400 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>

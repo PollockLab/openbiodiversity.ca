@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
 import { addBorders, withRelief } from './SdmMap';
 import { MIN_ZOOM, globeMinZoom } from './sdmLimits';
+import { useLanguage } from '../lib/LanguageContext';
 
 export type Shown = { id: string; tiles: string; opacity: number };
 export type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
@@ -31,6 +32,8 @@ type Props = {
 export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = false, onArea, onPick, mapRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
+  const [loading, setLoading] = useState(false);
+  const { lang } = useLanguage();
   const latest = useRef({ shown, area, drawing, kbaOutline, onArea, onPick });
   latest.current = { shown, area, drawing, kbaOutline, onArea, onPick };
 
@@ -102,6 +105,9 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     map.on('mousedown', down); map.on('touchstart', down);
     map.on('mousemove', move); map.on('touchmove', move);
     map.on('mouseup', up); map.on('touchend', up);
+    // titiler takes seconds per tile; say so instead of showing an empty map
+    map.on('dataloading', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setLoading(true); });
+    map.on('idle', () => setLoading(false));
     map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
     const resize = new ResizeObserver(() => map.resize());
     resize.observe(containerRef.current);
@@ -116,5 +122,10 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     map.getCanvas().style.cursor = drawing ? 'crosshair' : '';
   }, [drawing]);
 
-  return <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />;
+  return (
+    <>
+      <div ref={containerRef} style={{ position: "absolute", inset: 0 }} />
+      {loading && <div role="status" className="absolute top-3 left-1/2 -translate-x-1/2 bg-white/95 rounded-full shadow border border-gray-200 px-3 py-1 text-xs text-gray-600 pointer-events-none">{lang === 'FR' ? 'Chargement des couches…' : 'Loading layers…'}</div>}
+    </>
+  );
 }
