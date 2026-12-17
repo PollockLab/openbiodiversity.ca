@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, X, Info, Copy, Check } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
+import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
@@ -33,7 +33,7 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
     (meta?.classes ?? []).forEach((c) => { if (!seen.has(c.label)) seen.set(c.label, c.color); });
     return (
       <ul className={`text-[11px] text-gray-600 grid gap-x-3 gap-y-1 ${seen.size > 2 ? 'grid-cols-2 max-h-36 overflow-y-auto pr-1' : ''}`}>
-        {[...seen].map(([label, color]) => <li key={label} className="flex items-start gap-1.5 min-w-0"><span className="w-3 h-3 mt-px rounded-sm shrink-0" style={{ background: color }} /><span className="leading-tight">{label}</span></li>)}
+        {[...seen].map(([label, color]) => <li key={label} className="flex items-start gap-1.5 min-w-0"><span className="w-3 h-3 mt-px rounded-sm shrink-0" style={{ background: color }} /><span className="leading-tight">{classLabel(label, lang)}</span></li>)}
       </ul>
     );
   }
@@ -93,7 +93,7 @@ export default function UsefulLayersView() {
         const r = await fetch(pointUrl(variant, lng, lat));
         const x: number | undefined = r.ok ? (await r.json()).values?.[0] : undefined;
         if (x === undefined || x === null || !Number.isFinite(x) || x < -1e30) return [def.id, '—'];
-        if (def.kind === 'classes') return [def.id, m?.classes?.find((c) => c.value === x)?.label ?? '—'];
+        if (def.kind === 'classes') return [def.id, classLabel(m?.classes?.find((c) => c.value === x)?.label ?? '—', lang)];
         if (def.kind === 'gaps') return [def.id, x === 5 ? t('250 or more', '250 et plus') : GAP_CLASSES.find((c) => c.value === x)?.label[lang] ?? '—'];
         return [def.id, fmt(x)];
       } catch { return [def.id, '—']; }
@@ -241,7 +241,7 @@ export default function UsefulLayersView() {
           </button>
         )}
         {status && <p role="status" className="text-[11px] text-gray-600">{status}</p>}
-        <p className="text-[10px] text-gray-400 leading-snug">{t(`Cells are copied as they are, never resampled, up to ${MAX_PIXELS / 1e6} million per layer. Place search by OpenStreetMap Nominatim.`, `Les cellules sont copiées telles quelles, sans rééchantillonnage, jusqu’à ${MAX_PIXELS / 1e6} millions par couche. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
+        <p className="text-[10px] text-gray-400 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">

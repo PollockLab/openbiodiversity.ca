@@ -98,6 +98,19 @@ const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units
 const CROP_MAX = 4096;
 export const cropUrl = (variant: Variant) => `${TITILER_BASE}/feature.tif?url=${encodeURIComponent(variant.url)}&dst_crs=${encodeURIComponent(LAEA)}&max_size=${CROP_MAX}`;
 
+// French for the generic class names in layers.json; place names (bioregions) stay as published
+const CLASS_FR: Record<string, string> = {
+  'Key Biodiversity Area': 'Zone clé pour la biodiversité', Protected: 'Protégé', Indigenous: 'Autochtone', Public: 'Public', Private: 'Privé', Other: 'Autre',
+  'Temperate or sub-polar needleleaf forest': 'Forêt de conifères tempérée ou subpolaire', 'Sub-polar taiga needleleaf forest': 'Taïga subpolaire de conifères',
+  'Temperate or sub-polar broadleaf deciduous forest': 'Forêt de feuillus tempérée ou subpolaire', 'Mixed forest': 'Forêt mixte',
+  'Temperate or sub-polar shrubland': 'Arbustaie tempérée ou subpolaire', 'Temperate or sub-polar grassland': 'Prairie tempérée ou subpolaire',
+  'Sub-polar or polar shrubland-lichen-moss': 'Arbustaie, lichens et mousses subpolaire ou polaire', 'Sub-polar or polar grassland-lichen-moss': 'Prairie, lichens et mousses subpolaire ou polaire',
+  'Sub-polar or polar barren-lichen-moss': 'Terrain nu, lichens et mousses subpolaire ou polaire', Wetland: 'Milieu humide', Cropland: 'Terre cultivée',
+  'Barren land': 'Terrain nu', Urban: 'Urbain', Water: 'Eau', 'Snow and ice': 'Neige et glace',
+};
+export const classLabel = (label: string, lang: 0 | 1) =>
+  lang ? CLASS_FR[label] ?? label.replace(/^biodiversity (\d), climate (\d)$/, 'biodiversité $1, climat $2').replace(/^Ecoprovince /, 'Écoprovince ') : label;
+
 // Per-layer metadata the render script wrote: class names and colours, the 2-98% stretch, the KBA readout
 export type Meta = { vmin?: number; vmax?: number; classes?: Klass[]; kba?: { expected: number; top5: { ratio: number; p: number } } };
 export const metaOf = (all: Record<string, unknown> | null, def: LayerDef, variant: Variant): Meta | undefined => {
