@@ -62,7 +62,7 @@ export default function UsefulLayersView() {
   const [info, setInfo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   // On phones the panel sits below the map; bring the map back on screen when an action needs it
-  const showMap = () => mapRef.current?.getContainer().scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const showMap = () => mapRef.current?.getContainer().scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
