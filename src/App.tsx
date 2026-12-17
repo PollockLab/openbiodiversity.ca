@@ -3,17 +3,17 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import HomeView from './components/HomeView';
-import UsefulLayersView from './components/UsefulLayersView';
-import SdmExplorerView from './components/SdmExplorerView';
-import IdentifyView from './components/IdentifyView';
-import BlitzGapView from './components/BlitzGapView';
-import AboutView from './components/AboutView';
-import ContactView from './components/ContactView';
-import BioblitzStandaloneView from './components/BioblitzStandaloneView';
+const UsefulLayersView = React.lazy(() => import('./components/UsefulLayersView'));
+const SdmExplorerView = React.lazy(() => import('./components/SdmExplorerView'));
+const IdentifyView = React.lazy(() => import('./components/IdentifyView'));
+const BlitzGapView = React.lazy(() => import('./components/BlitzGapView'));
+const AboutView = React.lazy(() => import('./components/AboutView'));
+const ContactView = React.lazy(() => import('./components/ContactView'));
+const BioblitzStandaloneView = React.lazy(() => import('./components/BioblitzStandaloneView'));
 import { LanguageProvider, useLanguage } from './lib/LanguageContext';
 
 export default function App() {
@@ -87,7 +87,7 @@ function AppContent() {
   }, [activeTab, params.view]);
 
   if (params.view === 'bioblitz-analyzer') {
-    return <BioblitzStandaloneView initialUrl={params.url} />;
+    return <Suspense fallback={null}><BioblitzStandaloneView initialUrl={params.url} /></Suspense>;
   }
 
   const renderActiveView = () => {
@@ -119,7 +119,8 @@ function AppContent() {
 
       {/* Main Structural Layout Content Frame */}
       <main id="main-content-frame" className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
-        {renderActiveView()}
+        {/* Each page is its own chunk, so Home doesn't download the SDM explorer */}
+        <Suspense fallback={<div role="status" className="py-24 text-center text-sm text-gray-500">{lang === 'FR' ? 'Chargement…' : 'Loading…'}</div>}>{renderActiveView()}</Suspense>
       </main>
 
       {/* Dynamic Footer Component */}
