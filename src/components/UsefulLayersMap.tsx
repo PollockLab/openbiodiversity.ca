@@ -8,6 +8,7 @@ import { MIN_ZOOM, globeMinZoom } from './sdmLimits';
 export type Shown = { id: string; tiles: string; opacity: number };
 export type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
 const AREA = 'crop-area';
+const KBA = 'kba-outlines';
 const CANADA: maplibregl.LngLatBoundsLike = [[-141, 41.7], [-52.6, 70]];
 
 const box = (a: maplibregl.LngLat, b: maplibregl.LngLat): Area => {
@@ -22,16 +23,16 @@ export const areaBounds = (f: Area): maplibregl.LngLatBounds => {
 };
 
 type Props = {
-  shown: Shown[]; area: Area | null; drawing: boolean;
+  shown: Shown[]; area: Area | null; drawing: boolean; kbaOutline?: boolean;
   onArea: (a: Area) => void; onPick: (lngLat: maplibregl.LngLat) => void; mapRef: React.MutableRefObject<maplibregl.Map | null>;
 };
 
 // The SDM explorer's basemap (CARTO grey, relief, OpenFreeMap borders, globe zoomed out) with the active layers stacked on it, first in the list on top
-export default function UsefulLayersMap({ shown, area, drawing, onArea, onPick, mapRef }: Props) {
+export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = false, onArea, onPick, mapRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
-  const latest = useRef({ shown, area, drawing, onArea, onPick });
-  latest.current = { shown, area, drawing, onArea, onPick };
+  const latest = useRef({ shown, area, drawing, kbaOutline, onArea, onPick });
+  latest.current = { shown, area, drawing, kbaOutline, onArea, onPick };
 
   const sync = () => {
     const map = mapRef.current;
@@ -53,6 +54,12 @@ export default function UsefulLayersMap({ shown, area, drawing, onArea, onPick, 
       }
     });
     (map.getSource(AREA) as maplibregl.GeoJSONSource).setData(a ?? { type: 'FeatureCollection', features: [] });
+    // KBA outlines load on first use and sit above every raster
+    if (latest.current.kbaOutline && !map.getSource(KBA)) {
+      map.addSource(KBA, { type: 'geojson', data: `${import.meta.env.BASE_URL}data/kba-outlines.geojson`, attribution: 'KBA Canada' });
+      map.addLayer({ id: KBA, type: 'line', source: KBA, paint: { 'line-color': '#c2410c', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.8, 8, 2] } }, `${AREA}-fill`);
+    }
+    if (map.getLayer(KBA)) map.setLayoutProperty(KBA, 'visibility', latest.current.kbaOutline ? 'visible' : 'none');
   };
 
   useEffect(() => {
@@ -101,7 +108,7 @@ export default function UsefulLayersMap({ shown, area, drawing, onArea, onPick, 
     return () => { resize.disconnect(); map.remove(); mapRef.current = null; ready.current = false; };
   }, []);
 
-  useEffect(sync, [shown, area]);
+  useEffect(sync, [shown, area, kbaOutline]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;

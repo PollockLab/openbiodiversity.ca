@@ -6,7 +6,7 @@ import { LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, 
 import { zip } from '../lib/zip';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
-type Active = { id: string; variant: string; opacity: number };
+type Active = { id: string; variant: string; opacity: number; outline?: boolean };
 type Pick = { lng: number; lat: number; values: Record<string, string> };
 const byId = Object.fromEntries(LAYERS.map((d) => [d.id, d]));
 const variantOf = (d: LayerDef, key: string) => d.variants.find((x) => x.key === key) ?? d.variants[0];
@@ -77,7 +77,8 @@ export default function UsefulLayersView() {
     return { a, def, m, variant: withRange(variantOf(def, a.variant), m) };
   }), [active, meta]);
   // Continuous layers wait for their stretch, class layers for their colours
-  const shown: Shown[] = resolved.filter(({ def, variant, m }) => def.kind === 'gaps' || (def.kind === 'classes' ? m?.classes : variant.range))
+  const kbaOutline = active.some((a) => a.id === 'kba' && a.outline);
+  const shown: Shown[] = resolved.filter(({ a }) => !a.outline).filter(({ def, variant, m }) => def.kind === 'gaps' || (def.kind === 'classes' ? m?.classes : variant.range))
     .map(({ a, def, variant, m }) => ({ id: a.id, tiles: tileUrl(def, variant, m?.classes), opacity: a.opacity }));
 
   const toggle = (id: string) => setActive((cur) => (cur.some((a) => a.id === id) ? cur.filter((a) => a.id !== id) : [{ id, variant: byId[id].variants[0].key, opacity: 0.9 }, ...cur]));
@@ -184,6 +185,12 @@ export default function UsefulLayersView() {
                   {r.m?.kba && def.kind === 'continuous' && (
                     <p className="text-[11px] text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-400">(p = {r.m.kba.top5.p})</span></p>
                   )}
+                  {def.id === 'kba' && (
+                    <label className="flex items-center gap-2 text-[11px] text-gray-600">
+                      <input type="checkbox" checked={!!r.a.outline} onChange={(e) => update('kba', { outline: e.target.checked })} className="accent-[#4b4759]" />
+                      {t('Outlines only, over all layers (approximate, traced from the 300 m raster)', 'Contours seulement, par-dessus les couches (approximatifs, tracés depuis la trame de 300 m)')}
+                    </label>
+                  )}
                   <div className="flex items-center gap-2">
                     <label className="flex-1 flex items-center gap-2 text-[11px] text-gray-500">{t('Opacity', 'Opacité')}
                       <input type="range" min={0.1} max={1} step={0.05} value={r.a.opacity} onChange={(e) => update(def.id, { opacity: +e.target.value })} className="flex-1 accent-[#4b4759]" />
@@ -240,7 +247,7 @@ export default function UsefulLayersView() {
       <div className="relative w-full flex flex-col md:flex-row rounded-2xl overflow-hidden card-shadow border border-gray-200 bg-[#e8eae8] md:h-[clamp(560px,calc(100dvh-8rem),900px)]">
         <aside className="order-2 md:order-1 md:w-[340px] shrink-0 bg-wood-50/95 md:border-r border-gray-200 md:overflow-y-auto">{panel}</aside>
         <div className="order-1 md:order-2 relative flex-1 h-[60dvh] min-h-[360px] md:h-auto">
-          <UsefulLayersMap shown={shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
+          <UsefulLayersMap kbaOutline={kbaOutline} shown={shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
             onArea={(a) => { setArea(a); setAreaName(''); setDrawing(false); setStatus(''); }} />
           {pick && (
             <div className="absolute left-3 bottom-3 max-w-[min(320px,calc(100%-1.5rem))] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-gray-200 p-3 text-xs">
