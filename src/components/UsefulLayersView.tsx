@@ -221,8 +221,8 @@ export default function UsefulLayersView() {
           <p className="mt-1 leading-relaxed">{t("Key layers to inform conservation planning and guide land use decisions. These layers were identified with the aim of providing useful and transparent data, accessible and applicable Canada-wide. They do not stand to replace local knowledge or detailed regional datasets, but rather to provide a groundwork from which more specific assessments can take shape.", "Couches clés pour éclairer la planification de la conservation et guider les décisions d'utilisation du territoire. Ces couches ont été identifiées dans le but de fournir des données utiles et transparentes, accessibles et applicables à l'échelle du Canada. Elles ne visent pas à remplacer les connaissances locales ou les ensembles de données régionaux détaillés, mais plutôt à fournir une base à partir de laquelle des évaluations plus spécifiques peuvent prendre forme.")}</p>
         </details>
       </div>
-      {shown.length > 1 && (
-        <button onClick={() => setCmp(!cmp)} aria-pressed={cmp} className={`inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${cmp ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>{t('Compare', 'Comparer')}</button>
+      {shown.length > 0 && (
+        <button onClick={() => setCmp(!cmp)} aria-pressed={comparing} disabled={shown.length < 2} title={shown.length < 2 ? t('Turn on two layers to compare', 'Activez deux couches pour comparer') : undefined} className={`disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${cmp ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>{t('Compare', 'Comparer')}</button>
       )}
       <ul className="space-y-1.5">
         {LAYERS.map((def, i) => {
@@ -331,7 +331,7 @@ export default function UsefulLayersView() {
           </button>
           <UsefulLayersMap kbaOutline={kbaOutline} shown={comparing ? shown.slice(1) : shown} area={area} drawing={drawing} mapRef={mapRef} onPick={onPick}
             onArea={(a) => { setArea(a); setAreaName(''); setDrawing(false); setStatus(''); }} />
-          {comparing && <SwipeCompare main={mapRef} layer={shown[0]} name={byId[shown[0].id].name[lang]} label={t('Compare layers: divider position', 'Comparer les couches : position du séparateur')} pos={split} onPos={setSplit} />}
+          {comparing && <SwipeCompare main={mapRef} layer={shown[0]} name={byId[shown[0].id].name[lang]} label={t('Compare layers: divider position', 'Comparer les couches : position du séparateur')} failedText={t('The layer could not load. Try again later.', 'La couche n’a pas pu être chargée. Réessayez plus tard.')} pos={split} onPos={setSplit} />}
           {pick && (
             <div className="absolute left-3 bottom-3 max-w-[min(320px,calc(100%-1.5rem))] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-gray-200 p-3 text-xs">
               <div className="flex items-start justify-between gap-3 mb-1.5">

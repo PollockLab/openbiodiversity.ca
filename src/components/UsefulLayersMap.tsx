@@ -31,6 +31,17 @@ type Props = {
 };
 
 // The SDM explorer's basemap (CARTO grey, relief, OpenFreeMap borders, globe zoomed out) with the active layers stacked on it, first in the list on top
+export const retryTiles = (map: maplibregl.Map, prefix: string, onGiveUp: () => void) => {
+  const retries: Record<string, number> = {};
+  map.on('error', (e) => {
+    const id = (e as { sourceId?: string }).sourceId;
+    if (!id?.startsWith(prefix)) return;
+    if ((retries[id] ?? 0) >= 2) { onGiveUp(); return; }
+    retries[id] = (retries[id] ?? 0) + 1;
+    setTimeout(() => { const s = map.getSource(id) as maplibregl.RasterTileSource | undefined; if (s?.tiles) s.setTiles(s.tiles); }, 1500 * retries[id]);
+  });
+};
+
 export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = false, onArea, onPick, mapRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
@@ -113,14 +124,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     map.on('idle', () => setLoading(false));
     // A tile server outage otherwise leaves a silently empty map
     // tiler2 answers 500 to some tiles under load and a missing gaps tile reads as well sampled, so re-request a source's tiles twice
-    const retries: Record<string, number> = {};
-    map.on('error', (e) => {
-      const id = (e as { sourceId?: string }).sourceId;
-      if (!id?.startsWith('ul-')) return;
-      if ((retries[id] ?? 0) >= 2) { setFailed(true); return; }
-      retries[id] = (retries[id] ?? 0) + 1;
-      setTimeout(() => { const s = map.getSource(id) as maplibregl.RasterTileSource | undefined; if (s?.tiles) s.setTiles(s.tiles); }, 1500 * retries[id]);
-    });
+    retryTiles(map, 'ul-', () => setFailed(true));
     map.on('sourcedata', (e) => { if (e.tile && e.sourceId.startsWith('ul-')) setFailed(false); });
     map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
     // Keyboard users read the layers at the map centre
