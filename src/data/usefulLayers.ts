@@ -49,7 +49,7 @@ export const LAYERS: LayerDef[] = [
   { id: 'gaps', kind: 'gaps', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, unit: ['iNaturalist records per 10 km cell', 'Observations iNaturalist par cellule de 10 km'],
     desc: ['Where iNaturalist records are missing or scarce. Records are counted per 10 km cell; cells with 250 or more are left clear as well sampled.', 'Là où les observations iNaturalist manquent ou sont rares. Les observations sont comptées par cellule de 10 km; celles de 250 ou plus restent transparentes.'],
     source: ['iNaturalist, December 2025', 'iNaturalist, décembre 2025'],
-    variants: INAT.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}${k.toLowerCase()}_gaps_10km.tif`, mb: 2 })) },
+    variants: INAT.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}${k.toLowerCase()}_gaps_10km.tif`, mb: 0.03 })) },
   { id: 'ecoregions', kind: 'classes', name: ['Bioregions', 'Biorégions'], variantLabel: ['Level', 'Niveau'],
     desc: ['Clusters of species distribution models at three nested levels, each named after the official unit it overlaps most.', 'Regroupements de MDE à trois niveaux emboîtés, chacun nommé d’après l’unité officielle qu’il recouvre le plus.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'],

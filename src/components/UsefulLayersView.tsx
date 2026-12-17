@@ -188,7 +188,7 @@ export default function UsefulLayersView() {
                       <input type="range" min={0.1} max={1} step={0.05} value={r.a.opacity} onChange={(e) => update(def.id, { opacity: +e.target.value })} className="flex-1 accent-[#4b4759]" />
                     </label>
                     <a href={r.variant.url} download className="inline-flex items-center gap-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
-                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} GB` : `${r.variant.mb} MB`}
+                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toFixed(1)} GB` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} KB` : `${r.variant.mb} MB`}
                     </a>
                   </div>
                 </div>
