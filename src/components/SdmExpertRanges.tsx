@@ -45,8 +45,8 @@ export function useExpertRanges(mapRef: React.RefObject<maplibregl.Map | null>, 
         (map.getSource(EBAR) as maplibregl.GeoJSONSource).setData({ ...fc, features });
       }).catch((x) => console.warn('EBAR range unavailable', x));
     };
-    if (map.getSource(GAP)) apply(); else map.once('load', apply);
-    return () => { live = false; map.off('load', apply); };
+    if (map.getSource(GAP)) apply(); else map.once('style.load', apply);
+    return () => { live = false; map.off('style.load', apply); };
   }, [slug]);
   useEffect(() => {
     const map = mapRef.current;

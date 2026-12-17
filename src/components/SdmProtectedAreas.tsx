@@ -29,8 +29,8 @@ export function useProtectedAreas(mapRef: React.RefObject<maplibregl.Map | null>
       } catch (e) { console.warn('Protected areas unavailable', e); }
       setBusy(false);
     };
-    if (map.getLayer(PA)) apply(); else map.once('load', apply);
-    return () => { map.off('load', apply); };
+    if (map.getLayer(PA)) apply(); else map.once('style.load', apply);
+    return () => { map.off('style.load', apply); };
   }, [show]);
   return busy;
 }

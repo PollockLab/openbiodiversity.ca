@@ -417,7 +417,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     // A 404 is a tile outside the raster, not an outage
     map.on('error', (e) => { const x = e as { sourceId?: string; error?: { status?: number } }; if (isModel(x.sourceId) && x.error?.status !== 404) setTilesFailed(true); });
     map.on('sourcedata', (e) => { if (e.tile && isModel(e.sourceId)) setTilesFailed(false); });
-    map.on('load', () => {
+    // Not 'load': that waits for every relief and basemap tile, which held the model and records back by seconds
+    map.once('style.load', () => {
       // Shadows only, above the model, so the terrain still reads through its darkest cells
       if (!CLASSIC) map.addLayer({ id: RELIEF_OVER, type: 'hillshade', source: 'relief', paint: { 'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': 'rgba(30, 20, 40, 0.45)', 'hillshade-highlight-color': 'rgba(255, 255, 255, 0.12)', 'hillshade-accent-color': 'rgba(30, 20, 40, 0.2)', 'hillshade-illumination-direction': 315 } });
       addBorders(map);
@@ -594,8 +595,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       // The suitability ramp carries its own alpha; past its 1 km cells it also fades so the basemap shows when zoomed in
       map.addLayer({ id: LAYER, type: 'raster', source: SRC, paint: { 'raster-opacity': view === 'uncertainty' ? 0.85 : CLASSIC ? (cats ? 0.75 : 0.85) : cats ? 0.85 : ['interpolate', ['linear'], ['zoom'], 6, 1, 9, 0.55], 'raster-resampling': cats || view === 'uncertainty' ? 'nearest' : 'linear' } }, map.getLayer(RELIEF_OVER) ? RELIEF_OVER : map.getLayer(BORDER_LINE) ? BORDER_LINE : map.getLayer(RANGE) ? RANGE : undefined);
     };
-    if (map.getSource(RANGE)) apply(); else map.once('load', apply); // not isStyleLoaded(): it is false while any tile loads, and 'load' fires once
-    return () => { live = false; map.off('load', apply); };
+    if (map.getSource(RANGE)) apply(); else map.once('style.load', apply); // not isStyleLoaded(): it is false while any tile loads, and 'style.load' fires once
+    return () => { live = false; map.off('style.load', apply); };
   }, [slug, view, spanKey, shown, biv, zfut, zthr]);
 
   // Records added after the evidence period, coloured by the zone they land in, and the zone shares for the legend bars
@@ -618,8 +619,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       const kept = own === null ? await zonesOf(slug, spanKey) : null;
       if (live) setZoneStats({ thr: own ?? kept?.threshold ?? SUITABLE, own: own === null ? null : own !== undefined, cells, features: fresh?.features ?? [] });
     };
-    if (map.getSource(NEW)) apply().catch((e) => console.warn('New GBIF records unavailable', e)); else map.once('load', apply);
-    return () => { live = false; map.off('load', apply); };
+    if (map.getSource(NEW)) apply().catch((e) => console.warn('New GBIF records unavailable', e)); else map.once('style.load', apply);
+    return () => { live = false; map.off('style.load', apply); };
   }, [slug, view, spanKey]);
   useEffect(() => {
     setInView(null);
@@ -649,8 +650,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         if (box) map.fitBounds(box, { maxZoom: 7 }); else map.easeTo(FULL_VIEW);
       }).catch((e) => { console.warn('IUCN range unavailable', e); if (current() && !atRef.current) map.easeTo(FULL_VIEW); });
     };
-    if (map.getSource(RANGE)) apply(); else map.once('load', apply);
-    return () => { map.off('load', apply); };
+    if (map.getSource(RANGE)) apply(); else map.once('style.load', apply);
+    return () => { map.off('style.load', apply); };
   }, [slug]);
 
   const { entry } = useExpertRanges(mapRef, slug, showGap, showEbar);
@@ -681,11 +682,11 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
         src()!.setData(blobUrl = URL.createObjectURL(data.points));
         if (occByRef.current === 'value') addMapValues(map, slug);
       };
-      if (src()) draw(); else map.once('load', draw);
+      if (src()) draw(); else map.once('style.load', draw);
     };
     worker.onerror = (e) => { setOccBusy(false); setOccErr(true); console.warn('GBIF occurrences unavailable', e.message); };
     worker.postMessage({ occUrl: sdmOccurrenceUrl(slug), rangeUrl: sdmRangeUrl(slug), maskUrl: new URL(`${import.meta.env.BASE_URL}outside-ca-us.geojson`, location.href).href });
-    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); setOccErr(false); map.off('load', draw); };
+    return () => { live = false; worker?.terminate(); URL.revokeObjectURL(blobUrl); setOccBusy(false); setOccErr(false); map.off('style.load', draw); };
   }, [slug, showOcc]);
 
   useEffect(() => {
@@ -693,8 +694,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     if (!map) return;
     occByRef.current = occBy;
     const apply = () => { map.setPaintProperty(OCC, 'circle-color', occPaint(occBy, view === 'uncertainty')); if (occBy === 'value' && slug) addMapValues(map, slug); };
-    if (map.getLayer(OCC)) apply(); else map.once('load', apply);
-    return () => { map.off('load', apply); };
+    if (map.getLayer(OCC)) apply(); else map.once('style.load', apply);
+    return () => { map.off('style.load', apply); };
   }, [occBy, view]);
 
   // Dated GBIF cells in the timeline's span (white); in the suitability views the later test-period cells too (amber), in categories those are the coloured new records
@@ -721,8 +722,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       }).then((fc) => { if (live && mapRef.current === map) src.setData(fc); })
         .catch((e) => console.warn('GBIF records by year unavailable', e));
     };
-    if (map.getSource(OBS)) apply(); else map.once('load', apply);
-    return () => { live = false; map.off('load', apply); };
+    if (map.getSource(OBS)) apply(); else map.once('style.load', apply);
+    return () => { live = false; map.off('style.load', apply); };
   }, [slug, showObs, view, spanKey]);
   useEffect(() => {
     const map = mapRef.current;
