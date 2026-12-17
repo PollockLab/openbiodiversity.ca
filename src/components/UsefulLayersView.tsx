@@ -279,7 +279,10 @@ export default function UsefulLayersView() {
                   )}
                   <Legend def={def} variant={r.variant} meta={r.m} lang={lang} />
                   {r.m?.kba && def.kind === 'continuous' && (
-                    <p className="text-xs text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {r.m.kba.top5.p})</span></p>
+                    <details className="text-xs text-gray-500 leading-snug">
+                      <summary className="cursor-pointer">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {r.m.kba.top5.p})</span></summary>
+                      <p className="pt-1">{t(`Of the 5% of cells with the highest values, ${r.m.kba.top5.ratio} times as many fall in Key Biodiversity Areas as chance would put there. p is how often shifting the KBA map to random positions gives a ratio this high. It shows overlap, not cause: KBAs were partly chosen from similar species data.`, `Parmi les 5 % de cellules aux valeurs les plus élevées, ${r.m.kba.top5.ratio} fois plus tombent dans des zones clés pour la biodiversité que le hasard ne le prévoit. p indique à quelle fréquence déplacer la carte des ZCB au hasard donne un rapport aussi élevé. Cela montre un chevauchement, pas une cause : les ZCB ont été choisies en partie à partir de données d’espèces semblables.`)}</p>
+                    </details>
                   )}
                   {def.id === 'kba' && (
                     <label className="flex items-center gap-2 text-xs text-gray-600">
