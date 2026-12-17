@@ -41,18 +41,23 @@ export default function Footer({ setActiveTab }: FooterProps) {
             </h4>
             <ul className="space-y-1.5 text-xs text-gray-600">
               <li>
+                <button onClick={() => setActiveTab('blitz-gap')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                  Blitz the Gap 2026
+                </button>
+              </li>
+              <li>
                 <button onClick={() => setActiveTab('useful-layers')} className="hover:text-sage-500 transition-colors cursor-pointer">
-                  {lang === 'EN' ? "10 Useful Layers for Conservation" : "10 couches utiles pour la conservation"}
+                  {lang === 'EN' ? "10 useful layers for conservation" : "10 couches utiles pour la conservation"}
                 </button>
               </li>
               <li>
                 <button onClick={() => setActiveTab('sdm-explorer')} className="hover:text-sage-500 transition-colors cursor-pointer">
-                  {lang === 'EN' ? "Species Distributions" : "Distributions des espèces"}
+                  {lang === 'EN' ? "Species distribution models" : "Modèles de distribution d'espèces"}
                 </button>
               </li>
               <li>
-                <button onClick={() => setActiveTab('blitz-gap')} className="hover:text-sage-500 transition-colors cursor-pointer">
-                  Blitz the Gap 2026
+                <button onClick={() => setActiveTab('identify')} className="hover:text-sage-500 transition-colors cursor-pointer">
+                  {lang === 'EN' ? "What to identify next" : "Quoi identifier ensuite"}
                 </button>
               </li>
               <li>

@@ -1,31 +1,72 @@
 import React from 'react';
-import { Globe, BookOpen, Layers, Award, ShieldAlert, ArrowRight, CheckCircle2, ChevronRight, Sparkles } from 'lucide-react';
+import { Layers, ArrowRight, ScanSearch } from 'lucide-react';
 import BaseMap from './BaseMap';
 import LogoIcon from './LogoIcon';
 import CanadaMapIcon from './CanadaMapIcon';
-import { useLanguage } from '../lib/LanguageContext';
+import { useLanguage, type Language } from '../lib/LanguageContext';
 
+type Copy = Record<Language, React.ReactNode>;
 
-interface HomeViewProps {
-  setActiveTab: (tab: string) => void;
-}
+// Same tools and order as the header nav
+const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta: Copy }[] = [
+  {
+    tab: 'blitz-gap',
+    icon: <LogoIcon className="w-10 h-10" />,
+    title: { EN: 'Blitz the Gap 2026', FR: 'Blitz the Gap 2026' },
+    desc: {
+      EN: 'A Canada-wide bioblitz to fill gaps in our knowledge of biodiversity. Plan where to go and add your iNaturalist observations.',
+      FR: 'Un bioblitz pancanadien pour combler les lacunes dans nos connaissances sur la biodiversité. Planifiez vos sorties et ajoutez vos observations iNaturalist.',
+    },
+    cta: { EN: 'How to contribute', FR: 'Comment contribuer' },
+  },
+  {
+    tab: 'useful-layers',
+    icon: <Layers className="w-6 h-6" />,
+    title: { EN: '10 useful layers for conservation', FR: '10 couches utiles pour la conservation' },
+    desc: {
+      EN: <>Key layers for conservation planning in Canada, developed with <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Stack them on one map and download GeoTIFFs for Canada or any area.</>,
+      FR: <>Couches clés pour la planification de la conservation au Canada, développées avec <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Superposez-les sur une carte et téléchargez les GeoTIFF pour le Canada ou une zone choisie.</>,
+    },
+    cta: { EN: 'See 10 useful layers', FR: 'Voir les 10 couches utiles' },
+  },
+  {
+    tab: 'sdm-explorer',
+    icon: <CanadaMapIcon className="w-7 h-7" />,
+    title: { EN: 'Species distribution models', FR: "Modèles de distribution d'espèces" },
+    desc: {
+      EN: 'Suitable habitat for mammals, birds, reptiles, amphibians and plants across Canada and the United States, for today and 2071–2100.',
+      FR: "Habitat favorable pour les mammifères, oiseaux, reptiles, amphibiens et plantes au Canada et aux États-Unis, aujourd'hui et pour 2071–2100.",
+    },
+    cta: { EN: 'View distributions', FR: 'Voir les distributions' },
+  },
+  {
+    tab: 'identify',
+    icon: <ScanSearch className="w-6 h-6" />,
+    title: { EN: 'What to identify next', FR: 'Quoi identifier ensuite' },
+    desc: {
+      EN: 'iNaturalist records in British Columbia that still need an ID, ranked for Blitz the Gap 2026.',
+      FR: "Observations iNaturalist de la Colombie-Britannique qui attendent une identification, classées pour Blitz the Gap 2026.",
+    },
+    cta: { EN: 'Start identifying', FR: 'Commencer à identifier' },
+  },
+];
 
-export default function HomeView({ setActiveTab }: HomeViewProps) {
+export default function HomeView() {
   const { lang } = useLanguage();
 
   return (
     <div className="space-y-12 pb-16">
-      
+
       {/* Prime Hero Section */}
       <section className="relative overflow-hidden bg-white rounded-3xl p-8 md:p-12 shadow-md shadow-gray-300 animate-fadeIn">
         <div className="absolute top-0 right-0 w-80 h-80 bg-sage-50/40 rounded-full blur-3xl pointer-events-none" />
 
         <div className="w-full relative">
-          
+
           <h1 className="font-display font-medium text-4xl sm:text-5xl text-wood-900 tracking-tight leading-[1.15] w-full">
             {lang === 'EN' ? "Canada's Spatial Biodiversity Portal" : "Portail de biodiversité spatiale du Canada"}
           </h1>
-          
+
           <p className="mt-6 text-sm sm:text-base text-gray-500 leading-relaxed w-full font-sans">
             {lang === 'EN' ? (
               <>
@@ -40,107 +81,45 @@ export default function HomeView({ setActiveTab }: HomeViewProps) {
         </div>
       </section>
 
-      {/* The Three Site Pillars Section */}
       <section className="space-y-6">
-        <div className="max-w-2xl">
-          <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
-             {lang === 'EN' ? "Tools We Offer" : "Outils disponibles"} 
-          </h2>
-        </div>
+        <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
+          {lang === 'EN' ? "Tools We Offer" : "Outils disponibles"}
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Pillar 1: Blitz the Gap 2026 (Now First) */}
-          <div className="bg-white rounded-2xl p-6 shadow-md shadow-gray-300 flex flex-col justify-between hover:scale-[1.01] transition-all duration-200">
-            <div className="space-y-4">
-              <div className="w-12 h-12 bg-sage-50 text-sage-500 rounded-xl flex items-center justify-center font-bold overflow-hidden">
-                <LogoIcon className="w-10 h-10" />
+        <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-6">
+          {TOOLS.map((tool) => (
+            // The CTA's ::after covers the card, so a click anywhere on it follows the link
+            <li key={tool.tab} className="group relative bg-white rounded-2xl p-6 shadow-md shadow-gray-300 flex flex-col gap-4 hover:scale-[1.01] transition-all duration-200">
+              <div aria-hidden="true" className="w-12 h-12 bg-sage-50 text-sage-600 rounded-xl flex items-center justify-center overflow-hidden">
+                {tool.icon}
               </div>
-              <h3 className="font-display font-semibold text-base text-wood-900">
-                Blitz the Gap 2026
-              </h3>
-              <p className="text-xs text-gray-500 leading-relaxed font-sans">
-                {lang === 'EN' 
-                  ? "Help us improve our models by participating in a Canada-wide citizen science initiative aiming to fill gaps in our knowledge of biodiversity!"
-                  : "Aidez-nous à améliorer nos modèles en participant à une initiative pancanadienne de science citoyenne visant à combler les lacunes de nos connaissances sur la biodiversité!"}
-              </p>
-            </div>
-            <button
-              onClick={() => setActiveTab('blitz-gap')}
-              className="mt-6 text-xs bg-sage-500 hover:bg-sage-600 text-white font-semibold py-3 px-4 rounded-xl inline-flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md transition-all duration-250 cursor-pointer text-center w-full"
-            >
-              {lang === 'EN' ? "How to Contribute" : "Comment contribuer"} <ArrowRight className="w-4 h-4 animate-pulse" />
-            </button>
-          </div>
-
-          {/* Pillar 2: 10 Useful Layers for Conservation (Now Second) */}
-          <div className="bg-white rounded-2xl p-6 shadow-md shadow-gray-300 flex flex-col justify-between hover:scale-[1.01] transition-all duration-200">
-            <div className="space-y-4">
-              <div className="w-12 h-12 bg-sage-50 text-sage-500 rounded-xl flex items-center justify-center font-bold">
-                <Layers className="w-6 h-6" />
-              </div>
-              <h3 className="font-display font-semibold text-base text-wood-900">
-                {lang === 'EN' ? "10 Useful Layers for Conservation" : "10 couches utiles pour la conservation"}
-              </h3>
-              <p className="text-xs text-gray-500 leading-relaxed font-sans">
-                {lang === 'EN' ? (
-                  <>
-                    The ten most important spatial layers for modern conservation planning in Canada, developed in collaboration with <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="text-sage-600 hover:underline">WCS Canada</a>.
-                  </>
-                ) : (
-                  <>
-                    Les dix couches spatiales les plus importantes pour la planification de la conservation moderne au Canada, développées en collaboration avec <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="text-sage-600 hover:underline">WCS Canada</a>.
-                  </>
-                )} 
-              </p>
-            </div>
-            <button
-              onClick={() => setActiveTab('useful-layers')}
-              className="mt-6 text-xs text-sage-500 font-semibold inline-flex items-center gap-1 hover:text-sage-700 cursor-pointer text-left"
-            >
-              {lang === 'EN' ? "See 10 Useful Layers" : "Voir les 10 couches utiles"} <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Pillar 3: Species Distributions (Now Third) */}
-          <div className="bg-white rounded-2xl p-6 shadow-md shadow-gray-300 flex flex-col justify-between hover:scale-[1.01] transition-all duration-200">
-            <div className="space-y-4">
-              <div className="w-12 h-12 bg-sage-50 text-sage-600 rounded-xl flex items-center justify-center font-bold">
-                <CanadaMapIcon className="w-7 h-7 text-sage-600" />
-              </div>
-              <h3 className="font-display font-semibold text-base text-wood-900">
-                {lang === 'EN' ? "Species Distributions" : "Distributions des espèces"}
-              </h3>
-              <p className="text-xs text-gray-500 leading-relaxed font-sans">
-                {lang === 'EN'
-                  ? "Explore hundreds of Species Distribution Models for the terrestrial vertebrates, butterflies, plants, and trees of Canada."
-                  : "Explorez des centaines de modèles de distribution d'espèces (SDM) pour les vertébrés terrestres, les papillons, les plantes et les arbres du Canada."}
-              </p>
-            </div>
-            <button
-              onClick={() => setActiveTab('sdm-explorer')}
-              className="mt-6 text-xs text-sage-500 font-semibold inline-flex items-center gap-1 hover:text-sage-700 cursor-pointer text-left"
-            >
-              {lang === 'EN' ? "View Distributions" : "Voir les distributions"} <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
+              <h3 className="font-display font-semibold text-base text-wood-900 text-balance">{tool.title[lang]}</h3>
+              <p className="text-sm text-gray-500 leading-relaxed font-sans">{tool.desc[lang]}</p>
+              <a
+                href={`#${tool.tab}`}
+                className="mt-auto pt-2 text-sm text-sage-600 font-semibold inline-flex items-center gap-1.5 hover:text-sage-700 after:absolute after:inset-0 after:rounded-2xl"
+              >
+                {tool.cta[lang]}
+                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Main Interactive Map Showcase segment */}
       <section className="space-y-6">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
-              {lang === 'EN' ? "Canada's Biodiversity Data" : "Données de biodiversité du Canada"}
-            </h2>
-            <p className="text-sm text-gray-500 mt-1 max-w-xl">
-             {lang === 'EN' 
-               ? "Explore our current observations of the country's wildlife."
-               : "Explorez nos observations actuelles de la faune du pays."}
-            </p>
-          </div>
+        <div>
+          <h2 className="font-display font-semibold text-2xl text-wood-900 tracking-tight">
+            {lang === 'EN' ? "Canada's Biodiversity Data" : "Données de biodiversité du Canada"}
+          </h2>
+          <p className="text-sm text-gray-500 mt-1 max-w-2xl">
+            {lang === 'EN'
+              ? "Where iNaturalist observations have been recorded across Canada, by group. Zoom in for 100 m detail."
+              : "Où les observations iNaturalist ont été faites au Canada, par groupe. Zoomez pour un détail de 100 m."}
+          </p>
         </div>
- 
+
         {/* Embedded clean Base Map using MapLibre with full satellite & terrain raster capability */}
         <BaseMap />
       </section>

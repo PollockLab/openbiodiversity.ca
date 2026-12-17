@@ -93,7 +93,7 @@ function AppContent() {
   const renderActiveView = () => {
     switch (activeTab) {
       case 'home':
-        return <HomeView setActiveTab={setActiveTab} />;
+        return <HomeView />;
       case 'useful-layers':
         return <UsefulLayersView />;
       case 'sdm-explorer':
@@ -107,7 +107,7 @@ function AppContent() {
       case 'contact':
         return <ContactView />;
       default:
-        return <HomeView setActiveTab={setActiveTab} />;
+        return <HomeView />;
     }
   };
 

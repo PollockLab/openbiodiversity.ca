@@ -74,7 +74,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
                     openbiodiversity<span className="text-sage-600">.ca</span>
                   </span>
                   <span className="text-xs font-sans font-medium tracking-normal text-wood-500 mt-1">
-                    {lang === 'EN' ? 'Canadian Biodiversity Layers' : 'Couches De Biodiversité Canadienne'}
+                    {lang === 'EN' ? 'Canadian Biodiversity Layers' : 'Couches de biodiversité canadienne'}
                   </span>
                 </div>
               </div>

@@ -3,12 +3,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { TITILER_BASE } from '../data/sdmSource';
+import { useLanguage } from '../lib/LanguageContext';
 import { 
   Layers, 
   Eye, 
   EyeOff, 
   Sliders, 
-  Compass, 
   ZoomIn, 
   ZoomOut, 
   Check, 
@@ -73,7 +73,7 @@ const densityLayers = [
   {
     id: 'all',
     name: 'All Species',
-    description: 'Overall iNaturalist observation density across all recorded kingdoms in Canada.',
+    nameFr: 'Toutes les espèces',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/All_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/All_density_inat_dec25_100m.tif',
     has1km: true,
@@ -81,7 +81,7 @@ const densityLayers = [
   {
     id: 'mammalia',
     name: 'Mammals (Mammalia)',
-    description: 'Observations of terrestrial and marine mammals across Canada.',
+    nameFr: 'Mammifères (Mammalia)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Mammalia_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Mammalia_density_inat_dec25_100m.tif',
     has1km: true,
@@ -89,7 +89,7 @@ const densityLayers = [
   {
     id: 'aves',
     name: 'Birds (Aves)',
-    description: 'Bird observation density, showing hotspots, flyways, and breeding sites.',
+    nameFr: 'Oiseaux (Aves)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Aves_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Aves_density_inat_dec25_100m.tif',
     has1km: true,
@@ -97,7 +97,7 @@ const densityLayers = [
   {
     id: 'reptilia',
     name: 'Reptiles (Reptilia)',
-    description: 'Observations of snakes, lizards, and turtles across the country.',
+    nameFr: 'Reptiles (Reptilia)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Reptilia_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Reptilia_density_inat_dec25_100m.tif',
     has1km: true,
@@ -105,7 +105,7 @@ const densityLayers = [
   {
     id: 'amphibia',
     name: 'Amphibians (Amphibia)',
-    description: 'Focal zones for frogs, toads, newts, and salamanders.',
+    nameFr: 'Amphibiens (Amphibia)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Amphibia_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Amphibia_density_inat_dec25_100m.tif',
     has1km: true,
@@ -113,7 +113,7 @@ const densityLayers = [
   {
     id: 'actinopterygii',
     name: 'Ray-finned Fishes',
-    description: 'Observations of freshwater and marine ray-finned fish species.',
+    nameFr: 'Poissons à nageoires rayonnées',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Actinopterygii_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Actinopterygii_density_inat_dec25_100m.tif',
     has1km: true,
@@ -121,7 +121,7 @@ const densityLayers = [
   {
     id: 'insecta',
     name: 'Insects (Insecta)',
-    description: 'Observations of butterflies, bees, beetles, and other insect orders.',
+    nameFr: 'Insectes (Insecta)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Insecta_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Insecta_density_inat_dec25_100m.tif',
     has1km: true,
@@ -129,7 +129,7 @@ const densityLayers = [
   {
     id: 'arachnida',
     name: 'Arachnids (Arachnida)',
-    description: 'Spiders, ticks, mites, and harvestmen observations.',
+    nameFr: 'Arachnides (Arachnida)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Arachnida_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Arachnida_density_inat_dec25_100m.tif',
     has1km: true,
@@ -137,7 +137,7 @@ const densityLayers = [
   {
     id: 'mollusca',
     name: 'Molluscs (Mollusca)',
-    description: 'Observations of snails, slugs, clams, and other molluscs.',
+    nameFr: 'Mollusques (Mollusca)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Mollusca_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Mollusca_density_inat_dec25_100m.tif',
     has1km: true,
@@ -145,7 +145,7 @@ const densityLayers = [
   {
     id: 'plantae',
     name: 'Plants (Plantae)',
-    description: 'Trees, vascular plants, ferns, and mosses observation density.',
+    nameFr: 'Plantes (Plantae)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Plantae_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Plantae_density_inat_dec25_100m.tif',
     has1km: true,
@@ -153,7 +153,7 @@ const densityLayers = [
   {
     id: 'animalia',
     name: 'All Animals (Animalia)',
-    description: 'Hotspots for all zoological observations across Canada.',
+    nameFr: 'Tous les animaux (Animalia)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Animalia_density_inat_dec25_1km.tif',
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Animalia_density_inat_dec25_100m.tif',
     has1km: true,
@@ -161,7 +161,7 @@ const densityLayers = [
   {
     id: 'fungi',
     name: 'Fungi',
-    description: 'Mushrooms, bracket fungi, lichens, and molds observations.',
+    nameFr: 'Champignons (Fungi)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Fungi_density_inat_dec25_100m.tif', // Fallback to 100m
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Fungi_density_inat_dec25_100m.tif',
     has1km: false,
@@ -169,7 +169,7 @@ const densityLayers = [
   {
     id: 'chromista',
     name: 'Chromista',
-    description: 'Recorded diatoms, brown algae, and water molds.',
+    nameFr: 'Chromistes (Chromista)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Chromista_density_inat_dec25_100m.tif', // Fallback to 100m
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Chromista_density_inat_dec25_100m.tif',
     has1km: false,
@@ -177,7 +177,7 @@ const densityLayers = [
   {
     id: 'protozoa',
     name: 'Protozoa',
-    description: 'Observations of single-celled eukaryotic amoebae and protozoans.',
+    nameFr: 'Protozoaires (Protozoa)',
     url1km: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Protozoa_density_inat_dec25_100m.tif', // Fallback to 100m
     url100m: 'https://object-arbutus.alliancecan.ca/86e1f3d5df8442d39450533329f621ae:stac/inat_canada_heatmaps/Protozoa_density_inat_dec25_100m.tif',
     has1km: false,
@@ -188,6 +188,7 @@ const densityLayers = [
 const RESOLUTION_TRANSITION_ZOOM = 7.5;
 
 export default function BaseMap() {
+  const { lang } = useLanguage();
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   
@@ -240,6 +241,7 @@ export default function BaseMap() {
       minZoom: 2.5,
       maxBounds: [[-145, 41.0], [-50, 83.5]], // strictly restrict viewport to Canada and avoid showing/panning to US points
       projection: { type: 'globe' },
+      attributionControl: { compact: true },
     } as any);
 
     mapRef.current = map;
@@ -257,6 +259,8 @@ export default function BaseMap() {
     map.on('load', () => {
       map.resize();
       applyDensityLayers();
+      // Compact attribution opens expanded on load; start it collapsed so it doesn't cover the legend on phones
+      mapContainer.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
     });
 
     // Re-add custom COG sources and layers upon style updates (to prevent loss during street/satellite switches)
@@ -413,9 +417,6 @@ export default function BaseMap() {
   // North arrow needle rotates opposite to map bearing so it always points north
   const arrowRotation = -bearing;
 
-  // Selected layer description details
-  const activeLayerDetails = densityLayers.find(l => l.id === selectedLayerId) || densityLayers[0];
-
   // Dynamic status indicators for resolution
   const is1kmActive = zoom < RESOLUTION_TRANSITION_ZOOM;
   const resolutionStatusLabel = is1kmActive 
@@ -434,7 +435,7 @@ export default function BaseMap() {
         <div className="absolute top-3 left-3 z-20 flex items-center font-sans">
           {/* Dropdown Box */}
           <div className="bg-white/95 backdrop-blur-md rounded-xl shadow-xl p-1.5 pr-2.5 relative flex items-center border-none">
-            <div className="relative min-w-[155px]">
+            <div className="relative min-w-[155px] max-w-[160px] sm:max-w-none">
               <select
                 id="density-layer-selector"
                 value={selectedLayerId}
@@ -443,7 +444,7 @@ export default function BaseMap() {
               >
                 {densityLayers.map((layer) => (
                   <option key={layer.id} value={layer.id}>
-                    {layer.name}
+                    {lang === 'EN' ? layer.name : layer.nameFr}
                   </option>
                 ))}
               </select>
@@ -453,8 +454,8 @@ export default function BaseMap() {
           {/* Separate, smaller round collapse button overlapping slightly */}
           <button 
             onClick={() => setIsExpanded(false)}
-            title="Collapse panel"
-            aria-label="Collapse panel"
+            title={lang === 'EN' ? "Collapse panel" : "Réduire le panneau"}
+            aria-label={lang === 'EN' ? "Collapse panel" : "Réduire le panneau"}
             className="-ml-1.5 z-30 w-5 h-5 bg-white hover:bg-gray-50 text-gray-500 hover:text-gray-700 rounded-full flex items-center justify-center cursor-pointer shadow-md transition-all border-none focus:outline-none focus:ring-0 outline-none"
           >
             <ChevronLeft className="w-3 h-3" />
@@ -463,8 +464,8 @@ export default function BaseMap() {
       ) : (
         <button
           onClick={() => setIsExpanded(true)}
-          title="Expand panel"
-          aria-label="Expand panel"
+          title={lang === 'EN' ? "Expand panel" : "Ouvrir le panneau"}
+          aria-label={lang === 'EN' ? "Expand panel" : "Ouvrir le panneau"}
           className="absolute top-3 left-3 z-20 w-8 h-8 bg-white/95 backdrop-blur-md rounded-lg shadow-xl flex items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors border-none focus:outline-none focus:ring-0 outline-none"
         >
           <Layers className="w-4 h-4 text-sage-700" />
@@ -481,8 +482,8 @@ export default function BaseMap() {
       {/* ── North arrow (Placed in the bottom left, above zoom controls) ── */}
       <button
         onClick={handleResetNorth}
-        title="Reset North"
-        aria-label="Reset North"
+        title={lang === 'EN' ? "Reset North" : "Réorienter vers le nord"}
+        aria-label={lang === 'EN' ? "Reset North" : "Réorienter vers le nord"}
         className="absolute bottom-24 left-3 w-9 h-9 bg-white rounded-full shadow-xl cursor-pointer flex items-center justify-center p-0 z-10 hover:bg-gray-50 transition-colors border-none focus:outline-none focus:ring-0 outline-none"
       >
         <svg
@@ -517,16 +518,16 @@ export default function BaseMap() {
         <button
           onClick={handleZoomIn}
           className="w-9 h-9 bg-white border-none text-base font-bold cursor-pointer text-slate-700 flex items-center justify-center p-0 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-0 outline-none"
-          title="Zoom In"
-          aria-label="Zoom In"
+          title={lang === 'EN' ? "Zoom In" : "Zoom avant"}
+          aria-label={lang === 'EN' ? "Zoom In" : "Zoom avant"}
         >
           <ZoomIn className="w-4 h-4" />
         </button>
         <button
           onClick={handleZoomOut}
           className="w-9 h-9 bg-white border-t border-slate-100 text-base font-bold cursor-pointer text-slate-700 flex items-center justify-center p-0 hover:bg-gray-50 transition-colors focus:outline-none focus:ring-0 outline-none"
-          title="Zoom Out"
-          aria-label="Zoom Out"
+          title={lang === 'EN' ? "Zoom Out" : "Zoom arrière"}
+          aria-label={lang === 'EN' ? "Zoom Out" : "Zoom arrière"}
         >
           <ZoomOut className="w-4 h-4" />
         </button>
@@ -537,8 +538,8 @@ export default function BaseMap() {
         <button
           onClick={() => setIsFullscreen(!isFullscreen)}
           className="w-8 h-8 rounded-xl bg-white text-slate-800 hover:bg-gray-50 flex items-center justify-center cursor-pointer shadow-xl transition-all border-none focus:outline-none focus:ring-0 outline-none"
-          title={isFullscreen ? "Exit Fullscreen (Esc)" : "Expand Map to Fullscreen"}
-          aria-label={isFullscreen ? "Exit Fullscreen" : "Expand Map to Fullscreen"}
+          title={lang === 'EN' ? (isFullscreen ? "Exit Fullscreen (Esc)" : "Expand Map to Fullscreen") : (isFullscreen ? "Quitter le plein écran (Échap)" : "Afficher la carte en plein écran")}
+          aria-label={lang === 'EN' ? (isFullscreen ? "Exit Fullscreen" : "Expand Map to Fullscreen") : (isFullscreen ? "Quitter le plein écran" : "Afficher la carte en plein écran")}
         >
           {isFullscreen ? (
             <X className="w-4 h-4 text-red-600 font-bold" />
@@ -553,30 +554,19 @@ export default function BaseMap() {
               ? 'bg-slate-900 text-slate-50 hover:bg-slate-800' 
               : 'bg-white text-slate-800 hover:bg-gray-50'
           }`}
-          title={isSatellite ? 'Switch to map view' : 'Switch to satellite view'}
+          title={lang === 'EN' ? (isSatellite ? 'Switch to map view' : 'Switch to satellite view') : (isSatellite ? 'Passer à la vue carte' : 'Passer à la vue satellite')}
         >
-          {isSatellite ? 'Map' : 'Satellite'}
+          {isSatellite ? (lang === 'EN' ? 'Map' : 'Carte') : 'Satellite'}
         </button>
-      </div>
-
-      {/* ── Compass Rose illustration (bottom right) ── */}
-      <div className="absolute bottom-3 right-3 flex flex-col items-center gap-1 opacity-90 text-slate-800 pointer-events-none z-10">
-        <div className="relative w-11 h-11 rounded-full flex items-center justify-center bg-white/90 backdrop-blur-md shadow-xl border-none">
-          <Compass className="w-7 h-7 text-slate-700 transition-transform duration-100" style={{ transform: `rotate(${bearing}deg)` }} />
-          <span className="absolute -top-3 text-[8px] font-sans font-bold text-slate-900">N</span>
-          <span className="absolute -bottom-3 text-[8px] font-sans font-bold text-slate-400">S</span>
-          <span className="absolute -left-3 text-[8px] font-sans font-bold text-slate-400">W</span>
-          <span className="absolute -right-3 text-[8px] font-sans font-bold text-slate-400">E</span>
-        </div>
       </div>
 
       {/* Custom Heatmap colormap legend inside the map footer */}
       {densityEnabled && (
         <div className="absolute bottom-3 left-16 z-10 pointer-events-auto bg-white/95 backdrop-blur-md rounded-lg p-2 flex items-center gap-2.5 font-sans shadow-xl border-none">
           <div className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-sans font-bold text-gray-500 uppercase">Density Scale</span>
+            <span className="text-[9px] font-sans font-bold text-gray-500 uppercase">{lang === 'EN' ? 'Density Scale' : 'Échelle de densité'}</span>
             <div className="flex items-center gap-1">
-              <span className="text-[8px] text-gray-400 font-sans">Low</span>
+              <span className="text-[8px] text-gray-400 font-sans">{lang === 'EN' ? 'Low' : 'Faible'}</span>
               {/* Visual gradient showing the magma colormap used by TiTiler */}
               <div 
                 className="w-24 h-2 rounded" 
@@ -584,7 +574,7 @@ export default function BaseMap() {
                   background: 'linear-gradient(to right, #000004, #3b0f70, #8c2981, #de4968, #fe9f6d, #fcfdbf)' 
                 }} 
               />
-              <span className="text-[8px] text-gray-400 font-sans">High</span>
+              <span className="text-[8px] text-gray-400 font-sans">{lang === 'EN' ? 'High' : 'Élevée'}</span>
             </div>
           </div>
         </div>
