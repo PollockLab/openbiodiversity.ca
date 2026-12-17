@@ -23,7 +23,7 @@ const readOn = (): Active[] => {
 
 function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant; meta?: Meta; lang: 0 | 1 }) {
   if (def.kind === 'gaps') return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-gray-600">
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
       {GAP_CLASSES.map((c) => <li key={c.value} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: c.color }} />{c.label[lang]}</li>)}
       <li className="flex items-center gap-1.5 col-span-2"><span className="w-3 h-3 rounded-sm shrink-0 border border-gray-300 bg-transparent" />{lang ? '250 et plus : bien échantillonné (transparent)' : '250 or more: well sampled (clear)'}</li>
     </ul>
@@ -36,14 +36,14 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
     // A scrolling list needs a tab stop so keyboard users can scroll it
     return (
       <ul tabIndex={scrolls ? 0 : undefined} aria-label={scrolls ? `${def.name[lang]}${lang ? ' : légende' : ': legend'}` : undefined}
-        className={`text-[11px] text-gray-600 grid gap-x-3 gap-y-1 ${scrolls ? 'grid-cols-2 max-h-36 overflow-y-auto pr-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-700' : ''}`}>
+        className={`text-xs text-gray-600 grid gap-x-3 gap-y-1 ${scrolls ? 'grid-cols-2 max-h-36 overflow-y-auto pr-1 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-gray-700' : ''}`}>
         {[...seen].map(([label, color]) => <li key={label} className="flex items-start gap-1.5 min-w-0"><span className="w-3 h-3 mt-px rounded-sm shrink-0" style={{ background: color }} /><span className="leading-tight">{classLabel(label, lang)}</span></li>)}
       </ul>
     );
   }
   const r = variant.range;
   return (
-    <div className="text-[11px] text-gray-600">
+    <div className="text-xs text-gray-600">
       <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
       <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0]) : ''}</span><span className="text-gray-500">{def.unit?.[lang]}</span><span>{r ? fmt(r[1]) : ''}</span></div>
     </div>
@@ -229,7 +229,7 @@ export default function UsefulLayersView() {
                 </button>
                 <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
               </div>
-              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-[11px] leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-500">{t('Source', 'Source')}: {def.source[lang]}.</span></p>}
+              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-xs leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-500">{t('Source', 'Source')}: {def.source[lang]}.</span></p>}
               {r && (
                 <div className="px-2.5 pb-2.5 space-y-2">
                   {def.variants.length > 1 && (
@@ -240,22 +240,22 @@ export default function UsefulLayersView() {
                   )}
                   <Legend def={def} variant={r.variant} meta={r.m} lang={lang} />
                   {r.m?.kba && def.kind === 'continuous' && (
-                    <p className="text-[11px] text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {r.m.kba.top5.p})</span></p>
+                    <p className="text-xs text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {r.m.kba.top5.p})</span></p>
                   )}
                   {def.id === 'kba' && (
-                    <label className="flex items-center gap-2 text-[11px] text-gray-600">
+                    <label className="flex items-center gap-2 text-xs text-gray-600">
                       <input type="checkbox" checked={!!r.a.outline} onChange={(e) => update('kba', { outline: e.target.checked })} className="accent-[#4b4759]" />
                       {t('Outlines only, over all layers (approximate, traced from the 300 m raster)', 'Contours seulement, par-dessus les couches (approximatifs, tracés depuis la trame de 300 m)')}
                     </label>
                   )}
                   <div className="flex items-center gap-2">
-                    <label className="flex-1 flex items-center gap-2 text-[11px] text-gray-500">{t('Opacity', 'Opacité')}
+                    <label className="flex-1 flex items-center gap-2 text-xs text-gray-500">{t('Opacity', 'Opacité')}
                       <input type="range" aria-label={`${t('Opacity', 'Opacité')}: ${def.name[lang]}`} aria-valuetext={`${Math.round(r.a.opacity * 100)} %`} min={0.1} max={1} step={0.05} value={r.a.opacity} onChange={(e) => update(def.id, { opacity: +e.target.value })} className="flex-1 accent-[#4b4759]" />
                     </label>
                     {shown.length > 1 && shown[0].id !== def.id && shown.some((x) => x.id === def.id) && (
-                      <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
+                      <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
-                    <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-[11px] font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
+                    <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
                       <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${r.variant.mb} ${lang ? 'Mo' : 'MB'}`}
                     </a>
                   </div>
@@ -268,11 +268,11 @@ export default function UsefulLayersView() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2.5">
         <h2 className="text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2>
-        <p className="text-[11px] text-gray-500 leading-snug">{t('Crop every active layer to a place, a box you draw or your own polygon, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu, un rectangle tracé ou votre propre polygone, en GeoTIFF sur la grille source.')}</p>
+        <p className="text-xs text-gray-500 leading-snug">{t('Crop every active layer to a place, a box you draw or your own polygon, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu, un rectangle tracé ou votre propre polygone, en GeoTIFF sur la grille source.')}</p>
         <form onSubmit={findPlace} className="relative">
           <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Park, region, province…', 'Parc, région, province…')} aria-label={t('Find a place', 'Trouver un lieu')}
-            className="w-full border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#4b4759]" />
+            className="placeholder:text-gray-500 w-full border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#4b4759]" />
         </form>
         <div className="flex gap-2">
           <button onClick={() => { if (!drawing) showMap(); setDrawing(!drawing); }} aria-pressed={drawing} className={`flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${drawing ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 hover:bg-gray-50'}`}>
@@ -289,17 +289,17 @@ export default function UsefulLayersView() {
             <Download className="w-3.5 h-3.5" />{t(`Download ${resolved.length} layer${resolved.length === 1 ? '' : 's'} for ${areaName || 'this box'}`, `Télécharger ${resolved.length} couche${resolved.length === 1 ? '' : 's'} pour ${areaName || 'ce rectangle'}`)}
           </button>
         )}
-        {status && <p role="status" className="text-[11px] text-gray-600">{status}</p>}
-        <p className="text-[10px] text-gray-500 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
+        {status && <p role="status" className="text-xs text-gray-600">{status}</p>}
+        <p className="text-xs text-gray-500 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
         <h2 className="text-sm font-semibold">{t('Download everything', 'Tout télécharger')}</h2>
-        <p className="text-[11px] text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
-        <p className="text-[11px] text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}</p>
+        <p className="text-xs text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
+        <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}</p>
         <button onClick={bulk} className="w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
         <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
-          <code className="flex-1 text-[11px] text-gray-700 truncate">{wget}</code>
+          <code className="flex-1 text-xs text-gray-700 truncate">{wget}</code>
           <button onClick={copy} aria-label={t('Copy command', 'Copier la commande')} className="p-1 rounded text-gray-500 hover:bg-gray-200">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
         </div>
       </section>
