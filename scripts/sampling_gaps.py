@@ -6,7 +6,8 @@
 
 Usage: uv run scripts/sampling_gaps.py [GBIF_SQL_DOWNLOAD.zip]   (needs gdalwarp and gdal_translate on PATH)
 
-With a zip from the SQL download in scripts/gbif_sampling_gaps_query.json (counts per 0.05 degree bin and taxon), the bins
+With a zip from the SQL download in scripts/gbif_sampling_gaps_query.json (counts per 0.05 degree bin and taxon, kept when
+present and free of geospatial issues), the bins
 are summed into the 10 km cells at their centres; without one, the GEO BON gbif_heatmaps rasters are used.
 
 The count rasters hold 0 over the ocean and the US as well as on unsampled Canadian land, so the classes are cut
@@ -55,7 +56,10 @@ def from_download(rows):
 def read_download(path):
     with zipfile.ZipFile(path) as z:
         name = next(n for n in z.namelist() if n.endswith((".csv", ".tsv", ".txt")))
-        return list(csv.DictReader(io.TextIOWrapper(z.open(name), "utf-8"), delimiter="\t"))
+        rows = list(csv.DictReader(io.TextIOWrapper(z.open(name), "utf-8"), delimiter="\t"))
+    # The query groups by status and geospatial flag instead of filtering on them: a WHERE on both returned no rows
+    print("status/geo-issue values:", sorted({(r["occurrencestatus"], r["hasgeospatialissues"]) for r in rows}))
+    return [r for r in rows if r["occurrencestatus"].upper() == "PRESENT" and r["hasgeospatialissues"].lower() in ("false", "0", "f")]
 
 
 def nice(x):
