@@ -28,7 +28,7 @@ const VALID_TABS = ['home', 'useful-layers', 'sdm-explorer', 'identify', 'blitz-
 
 const TITLES: Record<string, [string, string]> = {
   'useful-layers': ['10 useful layers', '10 couches utiles'],
-  'sdm-explorer': ['Species distribution models', 'Modèles de distribution des espèces'],
+  'sdm-explorer': ['Species distribution models', "Modèles de distribution d'espèces"],
   identify: ['What to identify next', 'Quoi identifier ensuite'],
   'blitz-gap': ['Blitz the Gap 2026', 'Blitz the Gap 2026'],
   about: ['About', 'À propos'],
