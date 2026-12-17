@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
-import { Download, Square, Search, X, Info, Copy, Check, Maximize2, Minimize2 } from 'lucide-react';
+import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2 } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
 import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, RAMP, tileUrl, pointUrl, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
+import { areaFromGeoJson } from '../lib/area';
 import UsefulLayersMap, { Area, Shown, areaBounds } from './UsefulLayersMap';
 
 type Active = { id: string; variant: string; opacity: number; outline?: boolean };
@@ -131,6 +132,23 @@ export default function UsefulLayersView() {
     } catch { setStatus(t('Place search failed. Try again or draw a box.', 'La recherche a échoué. Réessayez ou tracez un rectangle.')); }
   };
 
+  const loadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { area: f, name } = areaFromGeoJson(await file.text());
+      setArea(f); setAreaName(name || file.name.replace(/\.[^.]+$/, '')); setDrawing(false); setStatus('');
+      showMap();
+      mapRef.current?.fitBounds(areaBounds(f), { padding: 60, duration: 800 });
+    } catch (err) {
+      const why = (err as Error).message;
+      setStatus(why === 'not-lonlat' ? t('The file is not in longitude/latitude (EPSG:4326). Reproject it and try again.', 'Le fichier n’est pas en longitude/latitude (EPSG:4326). Reprojetez-le et réessayez.')
+        : why === 'no-polygon' ? t('The file has no polygon.', 'Le fichier ne contient aucun polygone.')
+        : t('The file is not valid GeoJSON.', 'Le fichier n’est pas un GeoJSON valide.'));
+    }
+  };
+
   const save = (blob: Blob, name: string) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -237,7 +255,7 @@ export default function UsefulLayersView() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2.5">
         <h2 className="text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2>
-        <p className="text-[11px] text-gray-500 leading-snug">{t('Crop every active layer to a place or a box you draw, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu ou un rectangle tracé, en GeoTIFF sur la grille source.')}</p>
+        <p className="text-[11px] text-gray-500 leading-snug">{t('Crop every active layer to a place, a box you draw or your own polygon, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu, un rectangle tracé ou votre propre polygone, en GeoTIFF sur la grille source.')}</p>
         <form onSubmit={findPlace} className="relative">
           <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Park, region, province…', 'Parc, région, province…')} aria-label={t('Find a place', 'Trouver un lieu')}
@@ -247,6 +265,10 @@ export default function UsefulLayersView() {
           <button onClick={() => { if (!drawing) showMap(); setDrawing(!drawing); }} aria-pressed={drawing} className={`flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${drawing ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 hover:bg-gray-50'}`}>
             <Square className="w-3.5 h-3.5" />{drawing ? t('Drag on the map…', 'Glissez sur la carte…') : t('Draw a box', 'Tracer un rectangle')}
           </button>
+          <label className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 cursor-pointer focus-within:ring-2 focus-within:ring-[#4b4759]">
+            <Upload className="w-3.5 h-3.5" />{t('GeoJSON', 'GeoJSON')}
+            <input type="file" accept=".geojson,.json,application/geo+json,application/json" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON)', 'Importer un polygone (GeoJSON)')} />
+          </label>
           {area && <button onClick={() => { setArea(null); setAreaName(''); setStatus(''); }} className="inline-flex items-center gap-1 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><X className="w-3.5 h-3.5" />{t('Clear', 'Effacer')}</button>}
         </div>
         {area && (
