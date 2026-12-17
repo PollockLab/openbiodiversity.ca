@@ -90,8 +90,9 @@ const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
   return JSON.stringify(RAMP.map((h, i) => [[i ? lo + i * step : -1e30, i < RAMP.length - 1 ? lo + (i + 1) * step : 1e30], [...rgb(h), ALPHA[i]]]));
 };
 
+// bidx=1: the carbon COGs carry an uncertainty band 2, and a colormap needs a single band
 export const tileUrl = (def: LayerDef, variant: Variant, classes?: Klass[]) =>
-  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
+  `${TITILER_BASE}/tiles/WebMercatorQuad/{z}/{x}/{y}.png?url=${encodeURIComponent(variant.url)}&bidx=1&colormap=${encodeURIComponent(cmap(def, variant, classes))}`;
 export const pointUrl = (variant: Variant, lon: number, lat: number) => `${TITILER_BASE}/point/${lon},${lat}?url=${encodeURIComponent(variant.url)}`;
 // Fallback crop when the bucket refuses the browser: titiler warps to LAEA and caps the longer side at CROP_MAX pixels, so values may be resampled
 const LAEA = '+proj=laea +lat_0=45 +lon_0=-100 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs';
