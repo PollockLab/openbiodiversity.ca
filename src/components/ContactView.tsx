@@ -162,7 +162,7 @@ export default function ContactView() {
                 rel="noopener noreferrer"
                 className="w-10 h-10 rounded-full bg-gray-50 border border-gray-200 hover:border-sage-500 hover:bg-sage-50 text-gray-600 hover:text-sage-700 shadow-3xs flex items-center justify-center transition-all cursor-pointer p-1.5"
                 title="Blitz the Gap (blitzthegap.org)"
-                aria-label="Blitz the Gap Website"
+                aria-label={lang === 'EN' ? 'Blitz the Gap website' : 'Site web de Blitz the Gap'}
               >
                 <LogoIcon className="w-6 h-6" />
               </a>
