@@ -49,6 +49,8 @@ def from_download(rows):
     for taxon in TAXA:
         g = np.zeros((NY, NX), np.float32)
         np.add.at(g, (row[ok], col[ok]), np.array([float(r[f"n_{taxon}"]) for r in rows])[ok])
+        if not g.any():
+            sys.exit(f"n_{taxon} is zero everywhere: the taxon filter in the GBIF query matched nothing")
         grids[taxon] = g
     return grids
 
