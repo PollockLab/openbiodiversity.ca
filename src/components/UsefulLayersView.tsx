@@ -28,6 +28,7 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
     <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
       {GAP_CLASSES.map((c) => <li key={c.value} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: c.color }} />{gapLabel(variant, c.value, lang)}</li>)}
       <li className="flex items-center gap-1.5 col-span-2"><span className="w-3 h-3 rounded-sm shrink-0 border border-gray-300 bg-transparent" />{gapLabel(variant, 5, lang)}{lang ? ' : bien échantillonné (transparent)' : ': well sampled (clear)'}</li>
+      <li className="col-span-2 text-gray-500">{def.unit![lang]}</li>
     </ul>
   );
   if (def.kind === 'classes') {
