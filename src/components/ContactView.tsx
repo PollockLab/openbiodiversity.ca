@@ -95,7 +95,7 @@ export default function ContactView() {
 
             {/* Email Contact Line Above the message text box */}
             <div className="pt-2 font-sans">
-              <span className="text-[10px] text-gray-400 font-semibold uppercase tracking-wider block mb-1.5">
+              <span className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider block mb-1.5">
                 {lang === 'EN' ? "Direct Inquiry Mail:" : "Courriel de contact direct :"}
               </span>
               <div className="flex items-center gap-2 text-xs font-medium text-sage-600 bg-sage-50/50 border border-sage-100/40 px-3.5 py-2.5 rounded-xl w-fit">

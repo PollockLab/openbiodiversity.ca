@@ -187,7 +187,7 @@ export default function AboutView() {
                 
                 <div className="space-y-0.5">
                   <h5 className="font-display font-bold text-xs text-wood-950 leading-tight">{member.name}</h5>
-                  <p className="text-[10px] text-gray-400 font-medium font-sans leading-tight">{member.role}</p>
+                  <p className="text-[10px] text-gray-500 font-medium font-sans leading-tight">{member.role}</p>
                 </div>
               </div>
             ))}
@@ -228,7 +228,7 @@ export default function AboutView() {
                 ) : (
                   <div className="flex flex-col items-center select-none">
                     <span className="font-sans text-xs font-bold text-gray-500 select-none">{partner.tag}</span>
-                    <span className="text-[8px] text-gray-400 font-medium tracking-wider font-sans uppercase mt-0.5">photo</span>
+                    <span className="text-[8px] text-gray-500 font-medium tracking-wider font-sans uppercase mt-0.5">photo</span>
                   </div>
                 )}
               </div>
@@ -236,7 +236,7 @@ export default function AboutView() {
               <div className="space-y-0.5">
                 <h5 className="font-display font-bold text-xs text-wood-950 leading-tight-1">{partner.name}</h5>
                 <p className="text-[10px] text-sage-600 font-semibold font-sans leading-tight">{partner.organization}</p>
-                <p className="text-[9px] text-gray-400 font-sans font-medium leading-tight">{partner.role}</p>
+                <p className="text-[9px] text-gray-500 font-sans font-medium leading-tight">{partner.role}</p>
               </div>
             </div>
           ))}

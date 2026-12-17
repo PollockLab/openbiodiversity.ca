@@ -41,7 +41,7 @@ function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant;
   return (
     <div className="text-[11px] text-gray-600">
       <div className="h-2.5 rounded-sm" style={{ background: `linear-gradient(to right, ${RAMP.join(',')})` }} />
-      <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0]) : ''}</span><span className="text-gray-400">{def.unit?.[lang]}</span><span>{r ? fmt(r[1]) : ''}</span></div>
+      <div className="flex justify-between mt-0.5 tabular-nums"><span>{r ? fmt(r[0]) : ''}</span><span className="text-gray-500">{def.unit?.[lang]}</span><span>{r ? fmt(r[1]) : ''}</span></div>
     </div>
   );
 }
@@ -197,11 +197,11 @@ export default function UsefulLayersView() {
                   <span className="sr-only">{def.name[lang]}</span>
                 </button>
                 <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 text-left text-sm leading-tight">
-                  <span className="text-gray-400 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
+                  <span className="text-gray-500 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
                 </button>
-                <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-400 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
+                <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={t('About this layer', 'À propos de cette couche')} aria-expanded={info === def.id} className="p-1 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
               </div>
-              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-[11px] leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-400">{t('Source', 'Source')}: {def.source[lang]}.</span></p>}
+              {info === def.id && <p className="px-2.5 pb-2 -mt-1 text-[11px] leading-relaxed text-gray-500">{def.desc[lang]} <span className="text-gray-500">{t('Source', 'Source')}: {def.source[lang]}.</span></p>}
               {r && (
                 <div className="px-2.5 pb-2.5 space-y-2">
                   {def.variants.length > 1 && (
@@ -212,7 +212,7 @@ export default function UsefulLayersView() {
                   )}
                   <Legend def={def} variant={r.variant} meta={r.m} lang={lang} />
                   {r.m?.kba && def.kind === 'continuous' && (
-                    <p className="text-[11px] text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-400">(p = {r.m.kba.top5.p})</span></p>
+                    <p className="text-[11px] text-gray-500 leading-snug">{t('Top 5% cells hold', 'Les 5 % de cellules les plus élevées ont')} <b className="text-wood-900">{r.m.kba.top5.ratio}×</b> {t('the KBA share expected', 'la part de ZCB attendue')} <span className="text-gray-500">(p = {r.m.kba.top5.p})</span></p>
                   )}
                   {def.id === 'kba' && (
                     <label className="flex items-center gap-2 text-[11px] text-gray-600">
@@ -239,7 +239,7 @@ export default function UsefulLayersView() {
         <h2 className="text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2>
         <p className="text-[11px] text-gray-500 leading-snug">{t('Crop every active layer to a place or a box you draw, as GeoTIFFs on the source grid.', 'Découpez chaque couche active selon un lieu ou un rectangle tracé, en GeoTIFF sur la grille source.')}</p>
         <form onSubmit={findPlace} className="relative">
-          <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Park, region, province…', 'Parc, région, province…')} aria-label={t('Find a place', 'Trouver un lieu')}
             className="w-full border border-gray-200 rounded-lg pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#4b4759]" />
         </form>
@@ -255,7 +255,7 @@ export default function UsefulLayersView() {
           </button>
         )}
         {status && <p role="status" className="text-[11px] text-gray-600">{status}</p>}
-        <p className="text-[10px] text-gray-400 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
+        <p className="text-[10px] text-gray-500 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
@@ -288,8 +288,8 @@ export default function UsefulLayersView() {
           {pick && (
             <div className="absolute left-3 bottom-3 max-w-[min(320px,calc(100%-1.5rem))] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-gray-200 p-3 text-xs">
               <div className="flex items-start justify-between gap-3 mb-1.5">
-                <span className="text-gray-400 tabular-nums">{pick.lat.toFixed(3)}°, {pick.lng.toFixed(3)}°</span>
-                <button onClick={() => setPick(null)} aria-label={t('Close', 'Fermer')} className="text-gray-400 hover:text-wood-900"><X className="w-3.5 h-3.5" /></button>
+                <span className="text-gray-500 tabular-nums">{pick.lat.toFixed(3)}°, {pick.lng.toFixed(3)}°</span>
+                <button onClick={() => setPick(null)} aria-label={t('Close', 'Fermer')} className="text-gray-500 hover:text-wood-900"><X className="w-3.5 h-3.5" /></button>
               </div>
               {resolved.length ? (
                 <dl className="space-y-1">

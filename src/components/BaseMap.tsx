@@ -438,6 +438,7 @@ export default function BaseMap() {
             <div className="relative min-w-[155px] max-w-[160px] sm:max-w-none">
               <select
                 id="density-layer-selector"
+                aria-label={lang === 'EN' ? 'Map layer' : 'Couche de la carte'}
                 value={selectedLayerId}
                 onChange={(e) => setSelectedLayerId(e.target.value)}
                 className="w-full bg-gray-50/70 hover:bg-gray-100 text-wood-950 border-none py-1.5 pl-2.5 pr-7 rounded-lg text-xs font-semibold cursor-pointer focus:outline-none focus:ring-0 outline-none appearance-none transition-colors"

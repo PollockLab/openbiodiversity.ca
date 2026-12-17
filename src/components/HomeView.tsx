@@ -24,8 +24,8 @@ const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta:
     icon: <Layers className="w-6 h-6" />,
     title: { EN: '10 useful layers for conservation', FR: '10 couches utiles pour la conservation' },
     desc: {
-      EN: <>Key layers for conservation planning in Canada, developed with <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Stack them on one map, see where iNaturalist sampling is thin, and download GeoTIFFs for Canada or any area.</>,
-      FR: <>Couches clés pour la planification de la conservation au Canada, développées avec <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 hover:underline">WCS Canada</a>. Superposez-les sur une carte, repérez où l'échantillonnage iNaturalist est faible et téléchargez les GeoTIFF pour le Canada ou une zone choisie.</>,
+      EN: <>Key layers for conservation planning in Canada, developed with <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 underline underline-offset-2">WCS Canada</a>. Stack them on one map, see where iNaturalist sampling is thin, and download GeoTIFFs for Canada or any area.</>,
+      FR: <>Couches clés pour la planification de la conservation au Canada, développées avec <a href="https://wcscanada.org/" target="_blank" rel="noopener noreferrer" className="relative z-10 text-sage-600 underline underline-offset-2">WCS Canada</a>. Superposez-les sur une carte, repérez où l'échantillonnage iNaturalist est faible et téléchargez les GeoTIFF pour le Canada ou une zone choisie.</>,
     },
     cta: { EN: 'See 10 useful layers', FR: 'Voir les 10 couches utiles' },
   },
