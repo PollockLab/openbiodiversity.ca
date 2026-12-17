@@ -9,7 +9,7 @@ export default function LogoIcon({ className, ...props }: LogoIconProps) {
   return (
     <img 
       src={btgLogo} 
-      alt="BTG Logo" 
+      alt=""
       className={`${className || ''} object-contain mix-blend-multiply`} 
       referrerPolicy="no-referrer"
       {...props}
