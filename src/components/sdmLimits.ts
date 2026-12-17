@@ -1,5 +1,15 @@
 import type maplibregl from 'maplibre-gl';
 
+// MapLibre writes its control labels once, in English, with no setter; relabel them when the language changes
+const CONTROL_LABELS: [string, string, string][] = [
+  ['.maplibregl-ctrl-zoom-in', 'Zoom in', 'Zoom avant'],
+  ['.maplibregl-ctrl-zoom-out', 'Zoom out', 'Zoom arrière'],
+  ['.maplibregl-ctrl-compass', 'Drag to rotate map, click to reset north', 'Faites glisser pour faire pivoter la carte, cliquez pour revenir au nord'],
+  ['.maplibregl-ctrl-attrib-button', 'Toggle attribution', 'Afficher ou masquer les sources'],
+];
+export const labelControls = (root: HTMLElement | null | undefined, lang: 'EN' | 'FR') =>
+  CONTROL_LABELS.forEach(([sel, en, fr]) => root?.querySelectorAll(sel).forEach((b) => { b.setAttribute('title', lang === 'FR' ? fr : en); b.setAttribute('aria-label', lang === 'FR' ? fr : en); }));
+
 // Zoomed out, the map is a globe that turns freely; it flattens by FLAT_ZOOM, where the tilted view's terrain starts
 export const FLAT_ZOOM = 4;
 export const GLOBE_OUT: maplibregl.ProjectionSpecification = { type: ['interpolate', ['linear'], ['zoom'], 2.5, 'vertical-perspective', FLAT_ZOOM, 'mercator'] };

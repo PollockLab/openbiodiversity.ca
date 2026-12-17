@@ -14,7 +14,7 @@ import { ExpertLegend, ExpertToggles, addExpertLayers, rangeLinePaint, swatch, u
 import { ProtectedAreasLegend, ProtectedAreasToggle, addProtectedAreasLayer, useProtectedAreas } from './SdmProtectedAreas';
 import { bindRecordPopups, nearestDot } from './sdmPopup';
 import { UNSUITABLE_LABEL, ZONES, ZONE_GROUPS, ZONE_SETS, ZoneAreas, zoneAreas, ZoneSet, ZonesInfo, setFor, zoneCogUrl, zoneLabel, zoneTileUrl, zonesInfo } from '../data/sdmZones';
-import { FLAT_ZOOM, GLOBE_OUT, MIN_ZOOM, globeMinZoom } from './sdmLimits';
+import { FLAT_ZOOM, GLOBE_OUT, MIN_ZOOM, globeMinZoom, labelControls } from './sdmLimits';
 import { fetchCells, evidenceCells, evidenceKey, classifyNew, zoneShares, spanSet, Span, LAST_YEAR } from '../data/sdmTemporal';
 
 const SRC = 'sdm-source';
@@ -414,6 +414,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
       // Built-in compass: drag it to rotate or tilt, click to face north and flatten. Hosted in our button column, not a map corner
       const compass = new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }).onAdd(map);
       compassRef.current?.appendChild(compass);
+      labelControls(compassRef.current, langRef.current);
       map.once('remove', () => compass.remove());
       // Terrain follows the tilt however it was reached (button, compass, ctrl-drag), so a flat map stays light.
       // Below z4 relief is invisible and terrain only adds skirt walls at the world's edge, so it stays off there
@@ -523,6 +524,8 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
     const attrib = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
     attrib?.classList.remove('maplibregl-compact-show');
     attrib?.removeAttribute('open');
+    labelControls(map.getContainer(), lang);
+    labelControls(compassRef.current, lang);
     // On unmount the map teardown above runs first and nulls mapRef
     return () => { if (mapRef.current) map.removeControl(ctrl); };
   }, [lang]);

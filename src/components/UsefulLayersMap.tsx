@@ -3,7 +3,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { getGreyStyle } from './BaseMap';
 import { addBorders, withRelief } from './SdmMap';
-import { MIN_ZOOM, globeMinZoom } from './sdmLimits';
+import { MIN_ZOOM, globeMinZoom, labelControls } from './sdmLimits';
 import { useLanguage } from '../lib/LanguageContext';
 
 export type Shown = { id: string; tiles: string; opacity: number };
@@ -119,6 +119,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
   }, []);
 
   useEffect(sync, [shown, area, kbaOutline]);
+  useEffect(() => labelControls(containerRef.current, lang), [lang]);
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
