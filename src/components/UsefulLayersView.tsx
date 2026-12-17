@@ -346,7 +346,7 @@ export default function UsefulLayersView() {
           <button onClick={() => { if (!drawing) showMap(); setDrawing(!drawing); }} aria-pressed={drawing} className={`flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${drawing ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 hover:bg-gray-50'}`}>
             <Square className="w-3.5 h-3.5" />{drawing ? t('Drag on the map…', 'Glissez sur la carte…') : t('Draw a box', 'Rectangle')}
           </button>
-          <label className="flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 cursor-pointer focus-within:ring-2 focus-within:ring-[#4b4759]">
+          <label className="relative flex-1 inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 cursor-pointer focus-within:ring-2 focus-within:ring-[#4b4759]">
             <Upload className="w-3.5 h-3.5" />{t('Polygon', 'Polygone')}
             <input type="file" multiple accept=".geojson,.json,.kml,.zip,.shp,.dbf,.prj,.shx,.cpg,application/vnd.google-earth.kml+xml,application/geo+json,application/json,application/zip" onChange={loadFile} className="sr-only" aria-label={t('Upload a polygon (GeoJSON, KML, or shapefile zipped or as .shp, .dbf and .prj)', 'Importer un polygone (GeoJSON, KML, ou shapefile zippé ou en .shp, .dbf et .prj)')} />
           </label>
