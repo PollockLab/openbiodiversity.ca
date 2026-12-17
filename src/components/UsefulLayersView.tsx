@@ -64,6 +64,8 @@ export default function UsefulLayersView() {
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('');
   const [copied, setCopied] = useState(false);
+  const [bulkStatus, setBulkStatus] = useState('');
+  const [zipping, setZipping] = useState(false);
   const [info, setInfo] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [cmp, setCmp] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('cmp') === '1');
@@ -206,6 +208,32 @@ export default function UsefulLayersView() {
     setStatus(served ? t('Done. Some layers were cropped by the map server and may be resampled; the full files hold the original values.', 'Terminé. Certaines couches ont été découpées par le serveur et peuvent être rééchantillonnées; les fichiers complets gardent les valeurs d’origine.')
       : t('Done. GeoTIFFs with the original values, each on its source grid.', 'Terminé. GeoTIFF aux valeurs d’origine, chacun sur sa grille source.'));
   };
+  const size = (mb: number) => mb >= 100 ? `${(mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}`
+    : mb < 1 ? `${Math.round(mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${mb.toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Mo' : 'MB'}`;
+  // shortcut: the zip is built in memory, so layers over 500 MB (endemism, carbon) stay on the file list; a prebuilt archive would cover them
+  const sets = LAYERS.filter((d) => d.variants.length > 1).map((def) => ({ def, mb: def.variants.reduce((s, v) => s + v.mb, 0) })).filter((s) => s.mb <= 500);
+  const zipLayer = async (def: LayerDef) => {
+    setZipping(true);
+    try { await fetchZip(def); } finally { setZipping(false); }
+  };
+  const fetchZip = async (def: LayerDef) => {
+    const files: { name: string; data: Uint8Array }[] = [];
+    try {
+      for (const [i, v] of def.variants.entries()) {
+        setBulkStatus(`${t('Downloading', 'Téléchargement')} ${i + 1}/${def.variants.length}: ${v.name[lang]}…`);
+        const r = await fetch(v.url);
+        if (!r.ok) throw new Error(String(r.status));
+        files.push({ name: `${def.id}_${v.key}.tif`, data: new Uint8Array(await r.arrayBuffer()) });
+      }
+    } catch {
+      setBulkStatus(t(`Could not fetch ${def.name[0]}. Use the file list below instead.`, `Impossible de récupérer ${def.name[1]}. Utilisez plutôt la liste des fichiers ci-dessous.`));
+      return;
+    }
+    setBulkStatus(t('Compressing…', 'Compression…'));
+    files.push({ name: 'README.txt', data: new TextEncoder().encode(citation([def])) });
+    save(await zip(files), `openbiodiversity-${def.id}.zip`);
+    setBulkStatus(t('Done.', 'Terminé.'));
+  };
   const wget = 'wget -i openbiodiversity-useful-layers.txt';
   const bulk = () => { save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
   const copy = () => navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
@@ -267,7 +295,7 @@ export default function UsefulLayersView() {
                       <button onClick={() => raise(def.id)} className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" aria-label={`${t('Bring to top', 'Mettre au-dessus')}: ${def.name[lang]}`}><ArrowUpToLine className="w-3 h-3" />{t('Top', 'Dessus')}</button>
                     )}
                     <a href={r.variant.url} download className="inline-flex shrink-0 whitespace-nowrap items-center gap-1 py-1 -my-1 text-xs font-medium text-[#4b4759] hover:underline" title={t('Full GeoTIFF for Canada', 'GeoTIFF complet pour le Canada')}>
-                      <Download className="w-3 h-3" />{r.variant.mb >= 100 ? `${(r.variant.mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}` : r.variant.mb < 1 ? `${Math.round(r.variant.mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${r.variant.mb} ${lang ? 'Mo' : 'MB'}`}
+                      <Download className="w-3 h-3" />{size(r.variant.mb)}
                     </a>
                   </div>
                 </div>
@@ -306,13 +334,24 @@ export default function UsefulLayersView() {
 
       <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
         <h2 className="text-sm font-semibold">{t('Download everything', 'Tout télécharger')}</h2>
-        <p className="text-xs text-gray-500 leading-snug">{t(`All ${allUrls().length} files, about ${totalGb} GB. Save the list, then fetch it in one go:`, `Les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go. Enregistrez la liste, puis récupérez-la d’un coup :`)}</p>
+        <p className="text-xs text-gray-500 leading-snug">{t('Every map of a layer in one zip:', 'Toutes les cartes d’une couche dans un zip :')}</p>
+        {sets.map(({ def, mb }) => (
+          <button key={def.id} onClick={() => zipLayer(def)} disabled={zipping} className="w-full inline-flex items-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-wait text-left">
+            <Download className="w-3.5 h-3.5 shrink-0" /><span className="flex-1 min-w-0">{def.name[lang]}</span><span className="shrink-0 text-gray-500">{t(`${def.variants.length} maps`, `${def.variants.length} cartes`)} · {size(mb)}</span>
+          </button>
+        ))}
+        {bulkStatus && <p role="status" className="text-xs text-gray-600">{bulkStatus}</p>}
         <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}</p>
-        <button onClick={bulk} className="w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
-        <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
-          <code className="flex-1 text-xs text-gray-700 truncate">{wget}</code>
-          <button onClick={copy} aria-label={t('Copy command', 'Copier la commande')} className="p-1 rounded text-gray-500 hover:bg-gray-200">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
-        </div>
+        <details className="text-xs text-gray-500">
+          <summary className="cursor-pointer py-1">{t(`For scripts: all ${allUrls().length} files, about ${totalGb} GB`, `Pour les scripts : les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go`)}</summary>
+          <div className="space-y-2 pt-1">
+            <button onClick={bulk} className="w-full inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
+            <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
+              <code className="flex-1 text-xs text-gray-700 truncate">{wget}</code>
+              <button onClick={copy} aria-label={t('Copy command', 'Copier la commande')} className="p-1 rounded text-gray-500 hover:bg-gray-200">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
+            </div>
+          </div>
+        </details>
       </section>
     </div>
   );
