@@ -44,7 +44,7 @@ export default function Header({ activeTab, setActiveTab }: HeaderProps) {
 
   const navItems = [
     { id: 'home', label: lang === 'EN' ? 'Home' : 'Accueil', icon: Compass },
-    { id: 'blitz-gap', label: 'Blitz the Gap 2026', icon: LogoIcon },
+    { id: 'blitz-gap', label: 'Blitz the Gap', icon: LogoIcon },
     { id: 'useful-layers', label: lang === 'EN' ? '10 Useful Layers' : '10 couches utiles', icon: Layers },
     { id: 'sdm-explorer', label: lang === 'EN' ? 'SDMs' : 'MDE', icon: CanadaMapIcon },
     { id: 'identify', label: lang === 'EN' ? 'Identify' : 'Identifier', icon: ScanSearch },

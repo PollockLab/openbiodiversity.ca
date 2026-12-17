@@ -30,7 +30,7 @@ const TITLES: Record<string, [string, string]> = {
   'useful-layers': ['10 useful layers', '10 couches utiles'],
   'sdm-explorer': ['Species distribution models', "Modèles de distribution d'espèces"],
   identify: ['What to identify next', 'Quoi identifier ensuite'],
-  'blitz-gap': ['Blitz the Gap 2026', 'Blitz the Gap 2026'],
+  'blitz-gap': ['Blitz the Gap', 'Blitz the Gap'],
   about: ['About', 'À propos'],
   contact: ['Contact', 'Contact'],
 };

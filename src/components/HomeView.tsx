@@ -12,7 +12,7 @@ const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta:
   {
     tab: 'blitz-gap',
     icon: <LogoIcon className="w-10 h-10" />,
-    title: { EN: 'Blitz the Gap 2026', FR: 'Blitz the Gap 2026' },
+    title: { EN: 'Blitz the Gap', FR: 'Blitz the Gap' },
     desc: {
       EN: 'A Canada-wide bioblitz to fill gaps in our knowledge of biodiversity, with a map of spatial gaps, species discoveries and conservation priorities.',
       FR: "Un bioblitz pancanadien pour combler les lacunes dans nos connaissances sur la biodiversité, avec une carte des lacunes spatiales, des découvertes d'espèces et des priorités de conservation.",
@@ -44,8 +44,8 @@ const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta:
     icon: <ScanSearch className="w-6 h-6" />,
     title: { EN: 'What to identify next', FR: 'Quoi identifier ensuite' },
     desc: {
-      EN: 'iNaturalist records in British Columbia that still need an ID, ranked for Blitz the Gap 2026.',
-      FR: "Observations iNaturalist de la Colombie-Britannique qui attendent une identification, classées pour Blitz the Gap 2026.",
+      EN: 'iNaturalist records in British Columbia that still need an ID, ranked for Blitz the Gap.',
+      FR: "Observations iNaturalist de la Colombie-Britannique qui attendent une identification, classées pour Blitz the Gap.",
     },
     cta: { EN: 'Start identifying', FR: 'Commencer à identifier' },
   },
@@ -81,7 +81,7 @@ export default function HomeView() {
 
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <a href="#blitz-gap" className="inline-flex items-center gap-2 rounded-xl bg-sage-600 px-5 py-3 text-sm font-semibold text-white shadow-sm shadow-sage-900/20 transition-colors hover:bg-sage-700">
-              {lang === 'EN' ? 'Take part in Blitz the Gap 2026' : 'Participer à Blitz the Gap 2026'}
+              {lang === 'EN' ? 'Take part in Blitz the Gap' : 'Participer à Blitz the Gap'}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </a>
             <a href="#about" className="text-sm font-semibold text-sage-600 underline decoration-sage-100 decoration-2 underline-offset-4 transition-colors hover:decoration-sage-500">

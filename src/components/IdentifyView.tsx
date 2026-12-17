@@ -20,8 +20,8 @@ export default function IdentifyView() {
           </summary>
           <p className="absolute inset-x-0 top-full z-10 mt-2 sm:right-auto sm:w-80 rounded-2xl bg-white p-3 text-xs leading-relaxed text-gray-600 shadow-md shadow-gray-300">
             {lang === 'EN'
-              ? 'iNaturalist records in British Columbia that still need an ID, ranked for Blitz the Gap 2026. The same tool can run for any province.'
-              : "Observations iNaturalist de la Colombie-Britannique qui attendent une identification, classées pour Blitz the Gap 2026. Le même outil peut servir dans toute province."}
+              ? 'iNaturalist records in British Columbia that still need an ID, ranked for Blitz the Gap. The same tool can run for any province.'
+              : "Observations iNaturalist de la Colombie-Britannique qui attendent une identification, classées pour Blitz the Gap. Le même outil peut servir dans toute province."}
           </p>
         </details>
         <a

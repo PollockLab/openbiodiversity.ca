@@ -42,7 +42,7 @@ export default function Footer({ setActiveTab }: FooterProps) {
             <ul className="text-xs text-gray-600">
               <li>
                 <button onClick={() => setActiveTab('blitz-gap')} className="py-1.5 text-left hover:text-sage-500 transition-colors cursor-pointer">
-                  Blitz the Gap 2026
+                  Blitz the Gap
                 </button>
               </li>
               <li>

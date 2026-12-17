@@ -13,16 +13,16 @@ export default function BlitzGapView() {
       <section className="bg-white rounded-2xl p-6 md:p-8 shadow-md shadow-gray-300 animate-fadeIn space-y-6">
         <div>
           <h1 className="font-display font-semibold text-2xl sm:text-3xl text-wood-900 tracking-tight">
-            {lang === 'EN' ? "Blitz the Gap 2026" : "Blitz the Gap 2026"}
+            {lang === 'EN' ? "Blitz the Gap" : "Blitz the Gap"}
           </h1>
           <div className="text-sm text-gray-500 mt-3 leading-relaxed font-sans">
             {lang === 'EN' ? (
               <p>
-                Blitz the Gap 2026 is a Canada-wide bioblitz to help us fill gaps in our knowledge of biodiversity. A bioblitz is a brief, intensive community effort to record as many species as possible in a specific area. Plan your next adventure using this interactive map viewer featuring spatial gaps, species discovery, conservation priorities, and more. Join the <a href="https://www.inaturalist.org/projects/blitz-the-gap-2026-general" target="_blank" rel="noopener noreferrer" className="text-sage-600 hover:text-sage-700 font-semibold underline decoration-2 decoration-sage-100 hover:decoration-sage-300 transition-colors">2026 iNaturalist project</a> to contribute your observations!
+                Blitz the Gap is a Canada-wide bioblitz to help us fill gaps in our knowledge of biodiversity. A bioblitz is a brief, intensive community effort to record as many species as possible in a specific area. Plan your next adventure using this interactive map viewer featuring spatial gaps, species discovery, conservation priorities, and more. Join the <a href="https://www.inaturalist.org/projects/blitz-the-gap-2026-general" target="_blank" rel="noopener noreferrer" className="text-sage-600 hover:text-sage-700 font-semibold underline decoration-2 decoration-sage-100 hover:decoration-sage-300 transition-colors">2026 iNaturalist project</a> to contribute your observations!
               </p>
             ) : (
               <p>
-                Blitz the Gap 2026 est un bioblitz pancanadien conçu pour nous aider à combler les lacunes dans nos connaissances sur la biodiversité. Un bioblitz est un effort collectif bref et intensif visant à répertorier autant d'espèces que possible dans une zone donnée. Planifiez votre prochaine aventure à l'aide de ce visualisateur de carte interactif présentant les lacunes spatiales, les découvertes d'espèces, les priorités de conservation et plus encore. Rejoignez le <a href="https://www.inaturalist.org/projects/blitz-the-gap-2026-general" target="_blank" rel="noopener noreferrer" className="text-sage-600 hover:text-sage-700 font-semibold underline decoration-2 decoration-sage-100 hover:decoration-sage-300 transition-colors">projet iNaturalist 2026</a> pour contribuer à vos observations !
+                Blitz the Gap est un bioblitz pancanadien conçu pour nous aider à combler les lacunes dans nos connaissances sur la biodiversité. Un bioblitz est un effort collectif bref et intensif visant à répertorier autant d'espèces que possible dans une zone donnée. Planifiez votre prochaine aventure à l'aide de ce visualisateur de carte interactif présentant les lacunes spatiales, les découvertes d'espèces, les priorités de conservation et plus encore. Rejoignez le <a href="https://www.inaturalist.org/projects/blitz-the-gap-2026-general" target="_blank" rel="noopener noreferrer" className="text-sage-600 hover:text-sage-700 font-semibold underline decoration-2 decoration-sage-100 hover:decoration-sage-300 transition-colors">projet iNaturalist 2026</a> pour contribuer à vos observations !
               </p>
             )}
           </div>
