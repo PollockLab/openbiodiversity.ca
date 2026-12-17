@@ -61,6 +61,7 @@ function AppContent() {
   });
 
   React.useEffect(() => {
+    document.documentElement.lang = lang.toLowerCase(); // screen readers pick their voice from this
     if (params.view === 'bioblitz-analyzer') return;
     const name = TITLES[activeTab]?.[lang === 'FR' ? 1 : 0];
     document.title = name ? `${name} | openbiodiversity.ca` : `openbiodiversity.ca | ${lang === 'FR' ? 'Couches de biodiversité canadienne' : 'Canadian Biodiversity Layers'}`;
