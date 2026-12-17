@@ -510,7 +510,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
           else if (typeof v === 'number' && v >= 0 && v <= 99) text = `${fr ? 'Convenance' : 'Suitability'}: ${v}%`;
         } // non-ok (e.g. outside dataset bounds) falls through to "No prediction"
       } catch { /* network failure: keep "No prediction" */ }
-      if (mapRef.current !== map) return;
+      if (mapRef.current !== map || slugRef.current !== s) return;
       // One small card at a time; it closes on its button, on Escape, on a click elsewhere and when the map moves
       const card = document.createElement('div');
       const head = card.appendChild(document.createElement('strong'));
