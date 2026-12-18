@@ -316,10 +316,15 @@ export default function UsefulLayersView() {
                     </details>
                   )}
                   {def.id === 'ecoregions' && (
-                    <label className="flex items-center gap-2 text-xs text-gray-600">
-                      <input type="checkbox" checked={!!r.a.official} onChange={(e) => update('ecoregions', { official: e.target.checked })} className="accent-[#4b4759]" />
-                      {t(`Official ${r.variant.name[0].toLowerCase()} outlines (National Ecological Framework v2.2), to compare`, `Contours officiels des ${r.variant.name[1].toLowerCase()} (Cadre écologique national v2.2), pour comparer`)}
-                    </label>
+                    <div className="flex items-start gap-2 text-xs text-gray-600">
+                      <input id="nef-outlines" type="checkbox" checked={!!r.a.official} onChange={(e) => update('ecoregions', { official: e.target.checked })} className="mt-0.5 accent-[#4b4759]" />
+                      <span className="leading-snug">
+                        <label htmlFor="nef-outlines">{t(`Official ${r.variant.name[0].toLowerCase()} outlines, to compare`, `Contours officiels des ${r.variant.name[1].toLowerCase()}, pour comparer`)}</label>
+                        {' · '}
+                        {/* The official dataset on the Open Government Portal, in the page's language */}
+                        <a href={`https://open.canada.ca/data/${lang ? 'fr' : 'en'}/dataset/ade80d26-61f5-439e-8966-73b352811fe6`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{t('National Ecological Framework v2.2', 'Cadre écologique national v2.2')}</a>
+                      </span>
+                    </div>
                   )}
                   {def.id === 'kba' && (
                     <label className="flex items-center gap-2 text-xs text-gray-600">
