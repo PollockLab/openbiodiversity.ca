@@ -4,12 +4,12 @@ Quantitative Biodiversity Lab (Pollock Lab), McGill University. https://openbiod
 When you use these layers, cite openbiodiversity.ca and the original source of each layer.
 Layers from third-party sources keep their own licence and citation terms.
 
-- Species richness: Pollock Lab SDMs
 - Endemism: Pollock Lab
+- Species richness: Pollock Lab SDMs
 - Key Biodiversity Areas: KBA Canada
 - Connectivity: Pollock Lab
-- Sampling gaps: GBIF.org (17 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.gzqugk, CC BY-NC 4.0; classes after Ruete 2015, https://doi.org/10.3897/BDJ.3.e5361
-- Bioregions: Pollock Lab
+- Biodiversity sampling gap: Pollock Lab, from iNaturalist records
+- Data-driven ecoregions: Pollock Lab
 - Land cover: CEC NALCMS
 - Human footprint: Nature Conservancy of Canada (NCC) 2024, Canadian Human Footprint updated with the 2023 Annual Crop Inventory and the Canada Roads Merged dataset (1 km); Hirsh-Pearson et al. 2022 (300 m)
 - Carbon: Sothe et al. 2022

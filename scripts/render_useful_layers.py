@@ -51,7 +51,7 @@ TENURE_NAMES = {1: "Water", 2: "Protected", 3: "Indigenous", 4: "Private", 5: "O
 
 # Biodiversity knowledge index: one raster per taxon group, value = 10 * x_class + y_class (3 x 3 bivariate,
 # class breaks from x_value / y_value in the matching .parquet). x = biodiversity coverage, y = climate coverage.
-BKI = {"all": "All taxa", "animalia": "Animals", "chordata": "Chordates", "aves": "Birds", "mammalia": "Mammals",
+BKI = {"all": "All taxa", "vertebrata": "Vertebrates", "aves": "Birds", "mammalia": "Mammals",
        "amphibia": "Amphibians", "reptilia": "Reptiles", "arthropoda": "Arthropods", "plantae": "Plants",
        "fungi": "Fungi"}
 # Stevens 3 x 3 bivariate palette, (x_class, y_class) -> rgb
@@ -61,7 +61,8 @@ _BIV = {(1, 1): "ffffff", (2, 1): "d8a386", (3, 1): "dd6a29", (1, 2): "7ebbd2", 
 BIV_COLORS = {10 * x + y: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for (x, y), h in _BIV.items()}
 BIV_NAMES = {10 * x + y: f"biodiversity {x}, climate {y}" for x, y in _BIV}
 
-# Bioregions: SDM clusters at three levels; lookup CSVs give the dominant official unit per cluster.
+# Data-driven ecoregions: SDM clusters at three nested levels (1 km). The summary CSVs give each cluster's dominant
+# official unit: an NEF ecozone id, an ecoprovince code (9.2: ecozone 9) or an ecoregion id and name.
 ECO = {"ecozones": "Ecozones", "ecoprovinces": "Ecoprovinces", "ecoregions": "Ecoregions"}
 # National Ecological Framework for Canada, terrestrial ecozone ids
 ECOZONE_NAMES = {1: "Arctic Cordillera", 2: "Northern Arctic", 3: "Southern Arctic", 4: "Taiga Plains",
@@ -73,16 +74,28 @@ ECOZONE_NAMES = {1: "Arctic Cordillera", 2: "Northern Arctic", 3: "Southern Arct
 def cluster_classes(item):
     """Names (cluster -> dominant official unit; the viewer groups clusters sharing one) and well-separated colours for an SDM cluster layer."""
     url = BASE.replace("/vsicurl/", "") + item["lookup"]
-    rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url).read().decode())))
+    rows = list(csv.DictReader(io.StringIO(urllib.request.urlopen(url).read().decode("utf-8"))))
     lvl = item["level"]
     names = {}
     for r in rows:
-        oid = int(float(r[f"main_official_{lvl}_id"]))
-        unit = r.get(f"main_official_{lvl}_name") or (ECOZONE_NAMES.get(oid) if lvl == "ecozone" else None)
-        names[int(r["cluster"])] = unit or f"{lvl.capitalize()} {oid}"
-    # golden-angle hues, three lightness steps so neighbouring ids never share a colour
-    colors = {c: tuple(int(v * 255 + .5) for v in colorsys.hls_to_rgb((c * 0.618034) % 1, (0.45, 0.6, 0.72)[c % 3], 0.55))
-              for c in names}
+        oid = float(r[f"{lvl.upper()}_ID"])
+        # the NEF names no ecoprovinces: show the code with the ecozone it belongs to
+        unit = (f"Ecoprovince {oid:g} ({ECOZONE_NAMES[int(oid)]})" if lvl == "ecoprovince"
+                else r.get(f"{lvl.upper()}_NAME_EN") or ECOZONE_NAMES.get(int(oid)))
+        names[int(r["cluster"])] = unit or f"{lvl.capitalize()} {oid:g}"
+    # One hue per name (golden-angle steps, so names next in the list differ); clusters sharing a name get shades of it,
+    # dark to light, and a number in the same order: "Northern Arctic 1" dark blue, "Northern Arctic 2" lighter blue
+    groups = {}
+    for c in sorted(names):
+        groups.setdefault(names[c], []).append(c)
+    colors = {}
+    for g, (name, members) in enumerate(groups.items()):
+        hue = (g * 0.618034) % 1
+        for j, c in enumerate(members):
+            light = 0.5 if len(members) == 1 else 0.3 + 0.45 * j / (len(members) - 1)
+            colors[c] = tuple(int(v * 255 + .5) for v in colorsys.hls_to_rgb(hue, light, 0.6))
+            if len(members) > 1:
+                names[c] = f"{name} {j + 1}"
     return names, colors
 
 
@@ -111,8 +124,8 @@ ITEMS = [{"id": "richness", "key": k, "title": RICHNESS_TITLES[k],
 ] + [{"id": "bki", "key": k, "title": t, "path": f"05_biodiversity_knowledge_index/{k}.tif",
       "kind": "categorical", "r": "mode", "names": BIV_NAMES, "colors": BIV_COLORS, "bivariate": True}
      for k, t in BKI.items()] + [
-    {"id": "ecoregions", "key": k, "title": t, "path": f"06_ecoregions/{k}_SDM_300m.tif",
-     "kind": "categorical", "r": "mode", "lookup": f"06_ecoregions/{k}_SDM_lookup.csv", "level": k[:-1]}
+    {"id": "ecoregions", "key": k, "title": t, "path": f"06_ecoregions/{k}_SDMs_1km.tif",
+     "kind": "categorical", "r": "mode", "lookup": f"06_ecoregions/{k[:-1]}_SDMs_summary.csv", "level": k[:-1]}
     for k, t in ECO.items()
 ]
 
@@ -120,7 +133,7 @@ ITEMS = [{"id": "richness", "key": k, "title": RICHNESS_TITLES[k],
 def warp(path, size, resampling, dtype, tmp):
     out = os.path.join(tmp, "w.bin")
     nodata = "nan" if dtype == np.float32 else "255"
-    # class ids: read full resolution, the bioregion COGs carry cubic overviews that blend ids along borders
+    # class ids: read full resolution, so overviews (cubic in the old cluster COGs) never blend ids along borders
     ovr = [] if dtype == np.float32 else ["-ovr", "NONE"]
     subprocess.run(["gdalwarp", "-q", "-overwrite", *ovr, "-of", "ENVI", "-t_srs", SRS, "-te", *map(str, TE),
                     "-ts", *map(str, size), "-r", resampling, "-b", "1", "-dstnodata", nodata,

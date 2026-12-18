@@ -11,6 +11,7 @@ export type Shown = { id: string; tiles: string; opacity: number };
 export type Area = GeoJSON.Feature<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
 const AREA = 'crop-area';
 const KBA = 'kba-outlines';
+const NEF = 'nef-outlines';
 // Every layer is a Canada grid; tiles outside it are titiler 404s
 export const LAYER_BOUNDS: [number, number, number, number] = [-142, 41, -52, 84];
 const CANADA: maplibregl.LngLatBoundsLike = [[-141, 41.7], [-52.6, 70]];
@@ -28,6 +29,8 @@ export const areaBounds = (f: Area): maplibregl.LngLatBounds => {
 
 type Props = {
   shown: Shown[]; area: Area | null; drawing: boolean; kbaOutline?: boolean;
+  // Official NEF v2.2 outlines at this level (ecozones, ecoprovinces, ecoregions), over the data-driven clusters
+  official?: string | null;
   onArea: (a: Area) => void; onPick: (lngLat: maplibregl.LngLat) => void; mapRef: React.MutableRefObject<maplibregl.Map | null>;
 };
 
@@ -43,14 +46,15 @@ export const retryTiles = (map: maplibregl.Map, prefix: string, onGiveUp: () => 
   });
 };
 
-export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = false, onArea, onPick, mapRef }: Props) {
+export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = false, official = null, onArea, onPick, mapRef }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const { lang } = useLanguage();
-  const latest = useRef({ shown, area, drawing, kbaOutline, onArea, onPick });
-  latest.current = { shown, area, drawing, kbaOutline, onArea, onPick };
+  const latest = useRef({ shown, area, drawing, kbaOutline, official, onArea, onPick });
+  latest.current = { shown, area, drawing, kbaOutline, official, onArea, onPick };
+  const nefLevel = useRef<string | null>(null);
 
   const sync = () => {
     const map = mapRef.current;
@@ -78,6 +82,18 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
       map.addLayer({ id: KBA, type: 'line', source: KBA, paint: { 'line-color': '#c2410c', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.8, 8, 2] } }, `${AREA}-fill`);
     }
     if (map.getLayer(KBA)) map.setLayoutProperty(KBA, 'visibility', latest.current.kbaOutline ? 'visible' : 'none');
+    // Official outlines: one file per level, loaded on first use, swapped when the level changes
+    const lvl = latest.current.official;
+    if (lvl && lvl !== nefLevel.current) {
+      const data = `${import.meta.env.BASE_URL}data/nef-${lvl}.geojson`;
+      if (map.getSource(NEF)) (map.getSource(NEF) as maplibregl.GeoJSONSource).setData(data);
+      else {
+        map.addSource(NEF, { type: 'geojson', data, attribution: 'National Ecological Framework for Canada v2.2 (AAFC)' });
+        map.addLayer({ id: NEF, type: 'line', source: NEF, paint: { 'line-color': '#1c1917', 'line-opacity': 0.85, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.7, 8, 1.8] } }, map.getLayer(KBA) ? KBA : `${AREA}-fill`);
+      }
+      nefLevel.current = lvl;
+    }
+    if (map.getLayer(NEF)) map.setLayoutProperty(NEF, 'visibility', lvl ? 'visible' : 'none');
   };
 
   useEffect(() => {
@@ -124,7 +140,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     map.on('dataloading', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setLoading(true); });
     map.on('idle', () => setLoading(false));
     // A tile server outage otherwise leaves a silently empty map
-    // tiler2 answers 500 to some tiles under load and a missing gaps tile reads as well sampled, so re-request a source's tiles twice
+    // tiler2 answers 500 to some tiles under load, so re-request a source's tiles twice
     retryTiles(map, 'ul-', () => setFailed(true));
     map.on('sourcedata', (e) => { if (e.tile && e.sourceId.startsWith('ul-')) setFailed(false); });
     map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
@@ -135,7 +151,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     return () => { resize.disconnect(); map.remove(); mapRef.current = null; ready.current = false; };
   }, []);
 
-  useEffect(sync, [shown, area, kbaOutline]);
+  useEffect(sync, [shown, area, kbaOutline, official]);
   useEffect(() => labelControls(containerRef.current, lang), [lang]);
   useEffect(() => {
     const map = mapRef.current;
