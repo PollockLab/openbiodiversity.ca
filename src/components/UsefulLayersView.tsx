@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2, ArrowUpToLine } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, COVERAGE, RAMP, tileUrl, pointValue, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
+import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, GAP_CLASSES, gapLabel, RAMP, tileUrl, pointValue, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from '../lib/area';
@@ -19,37 +19,21 @@ const fmt = (x: number, lang: 0 | 1) => (Math.abs(x) >= 100 ? num(x, lang, { max
 // Active layers travel in the link (#useful-layers?on=richness.birds,kba), newest on top
 // Links from when a layer had one variant name only the layer; keep them on that variant
 const BARE: Record<string, string> = { footprint: 'footprint' };
-// The GBIF sampling gaps gave way to the iNaturalist sampling gap layer (Dec 2026): old links open it
-const RENAMED: Record<string, string> = { gaps: 'bki' };
 const readOn = (): Active[] => {
   const on = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('on');
   // Endemism (all vertebrates) is the layer a fresh visit opens on
-  const list = (on ?? 'endemism.vertebrate').split(',').map((s) => s.split('.')).map(([id, key]) => (RENAMED[id] ? [RENAMED[id]] : [id, key])).filter(([id], i, all) => byId[id] && all.findIndex(([j]) => j === id) === i);
+  const list = (on ?? 'endemism.vertebrate').split(',').map((s) => s.split('.')).filter(([id], i, all) => byId[id] && all.findIndex(([j]) => j === id) === i);
   return list.map(([id, key]) => ({ id, variant: variantOf(byId[id], key ?? BARE[id]).key, opacity: 0.9 }));
 };
 
 function Legend({ def, variant, meta, lang }: { def: LayerDef; variant: Variant; meta?: Meta; lang: 0 | 1 }) {
-  // Sampling gap: 3 x 3 grid, both axes 3 high to 1 low (value 10 * biodiversity + climate)
-  if (meta?.bivariate) {
-    const col = Object.fromEntries((meta.classes ?? []).map((c) => [c.value, c.color]));
-    return (
-      <div className="text-xs text-gray-600">
-        <div className="text-gray-500 mb-0.5">{lang ? 'Couverture climatique' : 'Climate coverage'}</div>
-        <div className="flex gap-1.5">
-          <div className="flex flex-col gap-px text-right text-gray-500 tabular-nums">
-            {[3, 2, 1].map((y) => <span key={y} className="h-5 leading-5 whitespace-nowrap">{y} {COVERAGE[y - 1][lang]}</span>)}
-          </div>
-          <div>
-            <div className="grid grid-cols-3 gap-px w-[66px]">
-              {[3, 2, 1].flatMap((y) => [3, 2, 1].map((x) => <span key={`${x}${y}`} className="h-5 border border-gray-200" style={{ background: col[10 * x + y] ?? 'transparent' }} />))}
-            </div>
-            <div className="grid grid-cols-3 w-[66px] text-center text-gray-500 tabular-nums">{[3, 2, 1].map((x) => <span key={x}>{x}</span>)}</div>
-          </div>
-        </div>
-        <div className="text-gray-500 mt-0.5">{lang ? 'Couverture de la biodiversité : 3 élevée à 1 faible' : 'Biodiversity coverage: 3 high to 1 low'}</div>
-      </div>
-    );
-  }
+  if (def.kind === 'gaps') return (
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
+      {GAP_CLASSES.map((c) => <li key={c.value} className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm shrink-0" style={{ background: c.color }} />{gapLabel(variant, c.value, lang)}</li>)}
+      <li className="flex items-center gap-1.5 col-span-2"><span className="w-3 h-3 rounded-sm shrink-0 border border-gray-300 bg-transparent" />{gapLabel(variant, 5, lang)}{lang ? ' : bien échantillonné (transparent)' : ': well sampled (clear)'}</li>
+      <li className="col-span-2 text-gray-500">{def.unit![lang]}</li>
+    </ul>
+  );
   if (def.kind === 'classes') {
     // Data-driven ecoregion clusters share names; one swatch per name
     const seen = new Map<string, string>();
@@ -121,7 +105,7 @@ export default function UsefulLayersView() {
   const kbaOutline = active.some((a) => a.id === 'kba' && a.outline);
   // The official NEF outlines follow the data-driven layer's level
   const official = active.find((a) => a.id === 'ecoregions' && a.official)?.variant ?? null;
-  const shown: Shown[] = resolved.filter(({ a }) => !a.outline).filter(({ def, variant, m }) => (def.kind === 'classes' ? m?.classes : variant.range))
+  const shown: Shown[] = resolved.filter(({ a }) => !a.outline).filter(({ def, variant, m }) => def.kind === 'gaps' || (def.kind === 'classes' ? m?.classes : variant.range))
     .map(({ a, def, variant, m }) => ({ id: a.id, tiles: tileUrl(def, variant, m?.classes), opacity: a.opacity }));
 
   // Compare needs two drawn layers; the top one moves to the swipe map so the main map holds the rest
@@ -144,12 +128,8 @@ export default function UsefulLayersView() {
       try {
         const x = await pointValue(variant, lng, lat, m?.classes);
         if (x === null || x < -1e30) return [def.id, '—'];
-        if (m?.bivariate) {
-          if (!m.classes?.some((c) => c.value === x)) return [def.id, '—'];
-          const lvl = (k: number) => `${k} (${COVERAGE[k - 1][lang].toLowerCase()})`;
-          return [def.id, t(`biodiversity ${lvl(Math.floor(x / 10))}, climate ${lvl(x % 10)}`, `biodiversité ${lvl(Math.floor(x / 10))}, climat ${lvl(x % 10)}`)];
-        }
         if (def.kind === 'classes') return [def.id, classLabel(m?.classes?.find((c) => c.value === x)?.label ?? '—', lang)];
+        if (def.kind === 'gaps') return [def.id, x >= 1 && x <= 5 ? gapLabel(variant, x, lang) : '—'];
         return [def.id, fmt(x, lang)];
       } catch { return [def.id, t('unavailable', 'indisponible')]; } // network failure, not no-data (outside a layer the tile is missing or masked)
     })).then((v) => { if (live) setPick((p) => p && { ...p, values: Object.fromEntries(v) }); });

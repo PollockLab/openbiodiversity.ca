@@ -140,7 +140,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     map.on('dataloading', (e) => { if ((e as { sourceId?: string }).sourceId?.startsWith('ul-')) setLoading(true); });
     map.on('idle', () => setLoading(false));
     // A tile server outage otherwise leaves a silently empty map
-    // tiler2 answers 500 to some tiles under load, so re-request a source's tiles twice
+    // tiler2 answers 500 to some tiles under load and a missing gaps tile reads as well sampled, so re-request a source's tiles twice
     retryTiles(map, 'ul-', () => setFailed(true));
     map.on('sourcedata', (e) => { if (e.tile && e.sourceId.startsWith('ul-')) setFailed(false); });
     map.on('click', (e) => { if (!latest.current.drawing) latest.current.onPick(e.lngLat); });
