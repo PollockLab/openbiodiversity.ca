@@ -316,7 +316,7 @@ export default function UsefulLayersView() {
                         <label htmlFor="nef-outlines">{t(`Official ${r.variant.name[0].toLowerCase()} outlines, to compare`, `Contours officiels des ${r.variant.name[1].toLowerCase()}, pour comparer`)}</label>
                         {' · '}
                         {/* The official dataset on the Open Government Portal, in the page's language */}
-                        <a href={`https://open.canada.ca/data/${lang ? 'fr' : 'en'}/dataset/ade80d26-61f5-439e-8966-73b352811fe6`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{t('National Ecological Framework v2.2', 'Cadre écologique national v2.2')}</a>
+                        <a href={`https://open.canada.ca/data/${lang ? 'fr' : 'en'}/dataset/ade80d26-61f5-439e-8966-73b352811fe6`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{t('National Ecological Framework v2.2 (v3 in May 2027)', 'Cadre écologique national v2.2 (v3 en mai 2027)')}</a>
                       </span>
                     </div>
                   )}
