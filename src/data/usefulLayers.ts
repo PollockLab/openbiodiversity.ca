@@ -1,17 +1,16 @@
 import { TILER_TILES, TITILER_BASE, tilerFetch } from './sdmSource';
-import { GAP_BREAKS, GAP_VERSION } from './samplingGapBreaks';
 
 // The 10 useful layers in the lab's Arbutus bucket: map tiles come through titiler, area crops read the files straight from the bucket when its CORS rules list the site's origin, else through titiler
 export const TEN_BASE = 'https://object-arbutus.alliancecan.ca/4903c6264e0c4191a74a54c93b6fe1d9:def-pollock-ten-layers/';
-// Gap classes cut from the GBIF 1 km counts inside Canada by scripts/sampling_gaps.py, served by the site itself (titiler needs a public URL)
-const GAPS_BASE = 'https://openbiodiversity.ca/data/sampling-gaps/';
 
 type Text = [string, string];
-export type Variant = { key: string; name: Text; url: string; ver?: string; mb: number; range?: [number, number]; breaks?: number[] };
+export type Variant = { key: string; name: Text; url: string; ver?: string; mb: number; range?: [number, number] };
 export type Klass = { value: number; label: string; color: string };
 export type LayerDef = {
-  id: string; name: Text; desc: Text; kind: 'continuous' | 'classes' | 'gaps';
+  id: string; name: Text; desc: Text; kind: 'continuous' | 'classes';
   unit?: Text; variants: Variant[]; variantLabel?: Text; source: Text;
+  // Class names and colours set here, for files layers.json doesn't describe
+  classes?: Klass[];
 };
 
 const v = (key: string, name: Text, path: string, mb: number, range?: [number, number]): Variant => ({ key, name, url: TEN_BASE + path, mb, range });
@@ -24,10 +23,16 @@ const ENDEM: [string, Text, string, number][] = [
   ['vertebrate', ['All vertebrates', 'Tous les vertébrés'], 'Vertebrate', 570], ['birds', ['Birds', 'Oiseaux'], 'Birds', 572], ['mammals', ['Mammals', 'Mammifères'], 'Mammals', 572],
   ['amphibians', ['Amphibians', 'Amphibiens'], 'Amphibians', 371], ['reptiles', ['Reptiles', 'Reptiles'], 'Reptiles', 512], ['threatened', ['Threatened species', 'Espèces menacées'], 'Threatened', 577],
 ];
-// GBIF occurrences per 1 km cell (reptiles June 2022, the rest May 2024), summed to 10 km by scripts/sampling_gaps.py
-const GBIF: [string, Text][] = [
-  ['all', ['All taxa', 'Tous les taxons']], ['plants', ['Plants', 'Plantes']], ['birds', ['Birds', 'Oiseaux']], ['arthropods', ['Arthropods', 'Arthropodes']],
-  ['mammals', ['Mammals', 'Mammifères']], ['amphibians', ['Amphibians', 'Amphibiens']], ['reptiles', ['Reptiles', 'Reptiles']],
+// Sampling gaps, one status file per taxon group (Output/biodiversityinformationindex/coverage_10km_on_1km): 10 km hexagons on the 1 km grid
+const GAP_TAXA: [string, Text, number][] = [
+  ['all', ['All taxa', 'Tous les taxons'], 0.6], ['vertebrata', ['Vertebrates', 'Vertébrés'], 0.6], ['aves', ['Birds', 'Oiseaux'], 0.6], ['mammalia', ['Mammals', 'Mammifères'], 0.6],
+  ['amphibia', ['Amphibians', 'Amphibiens'], 0.5], ['reptilia', ['Reptiles', 'Reptiles'], 0.4], ['plantae', ['Plants', 'Plantes'], 0.6],
+  ['arthropoda', ['Arthropods', 'Arthropodes'], 0.6], ['fungi', ['Fungi', 'Champignons'], 0.5],
+];
+// The status files carry no colour table or names: the scarcer, the darker, as in the other gap maps
+const GAP_STATUS: Klass[] = [
+  { value: 1, label: 'Unsampled: no records', color: '#4b4759' }, { value: 2, label: 'Too few records (1-10)', color: '#a289a0' },
+  { value: 3, label: 'Coverage estimated (11 or more records)', color: '#f8ecdf' },
 ];
 
 const TAXON: Text = ['Taxon', 'Taxon'];
@@ -46,10 +51,10 @@ export const LAYERS: LayerDef[] = [
     source: ['Pollock Lab', 'Laboratoire Pollock'],
     // ver: the file was replaced under the same name (18 Dec 2026, clipped to Canada), so the tiler's cached tiles of the old one are left behind
     variants: [{ ...v('connectivity', ['Current density', 'Densité de courant'], '04_connectivity/connectivity_current_density_300m.tif', 515), ver: '2026-12-18' }] },
-  { id: 'gaps', kind: 'gaps', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, unit: ['GBIF records per 10 km cell', 'Observations GBIF par cellule de 10 km'],
-    desc: ['Where GBIF records are missing or scarce, counted per 10 km cell. Classes follow the half-ignorance score of Ruete 2015: the median count of a taxon’s sampled cells marks half ignorance, and cells with about three times that are left clear as well sampled. “No records” can also mean the taxon does not live there.', 'Là où les observations GBIF manquent ou sont rares, comptées par cellule de 10 km. Les classes suivent le score de demi-ignorance de Ruete 2015 : la médiane des cellules échantillonnées d’un taxon marque la demi-ignorance, et les cellules qui en ont environ trois fois plus restent transparentes, car bien échantillonnées. «\u00a0Aucune observation\u00a0» peut aussi signifier que le taxon n’y vit pas.'],
-    source: ['GBIF.org (17 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.gzqugk, CC BY-NC 4.0; classes after Ruete 2015, https://doi.org/10.3897/BDJ.3.e5361', 'GBIF.org (17 December 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.gzqugk, CC BY-NC 4.0; classes d’après Ruete 2015, https://doi.org/10.3897/BDJ.3.e5361'],
-    variants: GBIF.map(([k, n]) => ({ key: k, name: n, url: `${GAPS_BASE}gbif_${k}_gaps_10km.tif`, ver: GAP_VERSION, mb: 0.05, breaks: GAP_BREAKS[k] })) },
+  { id: 'gaps', kind: 'classes', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, classes: GAP_STATUS,
+    desc: ['How completely each area’s species have been recorded, per 10 km hexagon on the 1 km grid: no records, too few records to estimate sample coverage, or coverage estimated. It shows what is known about biodiversity, not how much is there; records are opportunistic, so they follow roads, towns and popular sites.', 'Dans quelle mesure les espèces de chaque secteur ont été recensées, par hexagone de 10 km sur la grille de 1 km : aucune observation, trop peu d’observations pour estimer la couverture, ou couverture estimée. La couche montre ce que l’on sait de la biodiversité, pas son abondance ; les observations sont opportunistes et suivent les routes, les villes et les sites fréquentés.'],
+    source: ['Pollock Lab, from occurrence records', 'Laboratoire Pollock, d’après des observations d’occurrence'],
+    variants: GAP_TAXA.map(([k, n, mb]) => v(k, n, `05_biodiversity_knowledge_index/${k}_status.tif`, mb)) },
   { id: 'ecoregions', kind: 'classes', name: ['Data-driven ecoregions', 'Écorégions issues des données'], variantLabel: ['Level', 'Niveau'],
     desc: ['Ecoregions drawn from the data: clusters of species distribution models at three nested levels, 1 km, each named after the official unit it overlaps most.', 'Écorégions tirées des données : regroupements de MDE à trois niveaux emboîtés, 1 km, chacun nommé d’après l’unité officielle qu’il recouvre le plus.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'],
@@ -78,22 +83,7 @@ export const RAMP = ['#f8ecdf', '#edd2be', '#dbb7b1', '#bf9fad', '#a289a0', '#84
 const ALPHA = [150, 170, 185, 200, 210, 220, 228, 235, 240];
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-// Gap classes, records per cell: the scarcer, the darker; well-sampled cells stay clear so the basemap and other layers show through
-export const GAP_CLASSES: { value: number; color: string }[] = [
-  { value: 1, color: '#4b4759' }, { value: 2, color: '#84718a' }, { value: 3, color: '#bf9fad' }, { value: 4, color: '#edd2be' },
-];
-// Class 1 is no records, 2 to 4 the ranges between the variant's cut-offs, 5 the clear well-sampled cells
-export const gapLabel = (variant: Variant, value: number, lang: 0 | 1): string => {
-  const b = variant.breaks!;
-  if (value === 1) return lang ? 'Aucune observation' : 'No records';
-  if (value === 5) return lang ? `${b[3]} et plus` : `${b[3]} or more`;
-  const lo = b[value - 2], hi = b[value - 1] - 1;
-  return lo === hi ? `${lo}` : lang ? `${lo} à ${hi}` : `${lo} to ${hi}`;
-};
-
 const cmap = (def: LayerDef, variant: Variant, classes?: Klass[]): string => {
-  // Class 5 (the top quarter) has no entry, so it stays clear
-  if (def.kind === 'gaps') return JSON.stringify(Object.fromEntries(GAP_CLASSES.map((c) => [c.value, [...rgb(c.color), 215]])));
   if (def.kind === 'classes') return JSON.stringify(Object.fromEntries((classes ?? []).map((c) => [c.value, [...rgb(c.color), 215]])));
   const [lo, hi] = variant.range!;
   const step = (hi - lo) / RAMP.length;
@@ -149,6 +139,8 @@ const CLASS_FR: Record<string, string> = {
   'Sub-polar or polar shrubland-lichen-moss': 'Arbustaie, lichens et mousses subpolaire ou polaire', 'Sub-polar or polar grassland-lichen-moss': 'Prairie, lichens et mousses subpolaire ou polaire',
   'Sub-polar or polar barren-lichen-moss': 'Terrain nu, lichens et mousses subpolaire ou polaire', Wetland: 'Milieu humide', Cropland: 'Terre cultivée',
   'Barren land': 'Terrain nu', Urban: 'Urbain', Water: 'Eau', 'Snow and ice': 'Neige et glace',
+  'Unsampled: no records': 'Non échantillonné : aucune observation', 'Too few records (1-10)': 'Trop peu d’observations (1 à 10)',
+  'Coverage estimated (11 or more records)': 'Couverture estimée (11 observations ou plus)',
 };
 export const classLabel = (label: string, lang: 0 | 1) =>
   lang ? CLASS_FR[label] ?? label.replace(/^biodiversity (\d), climate (\d)$/, 'biodiversité $1, climat $2').replace(/^Ecoprovince /, 'Écoprovince ') : label;
@@ -156,6 +148,7 @@ export const classLabel = (label: string, lang: 0 | 1) =>
 // Per-layer metadata the render script wrote: class names and colours, the 2-98% stretch, the KBA readout
 export type Meta = { vmin?: number; vmax?: number; classes?: Klass[]; kba?: { expected: number; top5: { ratio: number; p: number } } };
 export const metaOf = (all: Record<string, unknown> | null, def: LayerDef, variant: Variant): Meta | undefined => {
+  if (def.classes) return { classes: def.classes };
   const entry = all?.[def.id] as Record<string, Meta> | Meta | undefined;
   if (!entry) return undefined;
   return def.variants.length > 1 ? (entry as Record<string, Meta>)[variant.key] : (entry as Meta);
