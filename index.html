@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>openbiodiversity.ca | Canadian Biodiversity Layers</title>
+    <meta name="description" content="Canada's spatial biodiversity portal, home to conservation layers, species distribution models (SDMs), and Blitz the Gap." />
+    <meta property="og:title" content="openbiodiversity.ca | Canadian Biodiversity Layers" />
+    <meta property="og:description" content="Canada's spatial biodiversity portal, home to conservation layers, species distribution models (SDMs), and Blitz the Gap." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://openbiodiversity.ca/" />
+    <meta property="og:image" content="https://openbiodiversity.ca/og-card.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="openbiodiversity.ca home page: Canada's Spatial Biodiversity Portal" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/favicon-64.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <link rel="canonical" href="https://openbiodiversity.ca/" />
+  <script type="module" crossorigin src="/assets/index-HS8kWqCt.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-t06KAkmY.css">
+</head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Count each section (#useful-layers, #sdm-explorer, ...) as its own page; count.js ignores the hash
+      const section = () => location.pathname + location.hash.split('?')[0];
+      window.goatcounter = { path: section };
+      let last = section();
+      addEventListener('hashchange', () => { if (section() !== last) { last = section(); window.goatcounter.count?.(); } });
+    </script>
+    <script data-goatcounter="https://openbiodiversity.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  </body>
+</html>
+

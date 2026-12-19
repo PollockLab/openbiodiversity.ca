@@ -1,0 +1,11 @@
+Model Information:
+* title:	Seagull
+* source:	https://sketchfab.com/3d-models/seagull-1d3b3cea037f4fb3bc9fbd72013bb94a
+* author:	kenchoo (https://sketchfab.com/kenchoo)
+
+Model License:
+* license type:	CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
+* requirements:	Author must be credited. No commercial use. Modified versions must have the same license.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Seagull" (https://sketchfab.com/3d-models/seagull-1d3b3cea037f4fb3bc9fbd72013bb94a) by kenchoo (https://sketchfab.com/kenchoo) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/)
