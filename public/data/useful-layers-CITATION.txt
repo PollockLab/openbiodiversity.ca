@@ -6,7 +6,7 @@ Layers from third-party sources keep their own licence and citation terms.
 
 - Endemism: Pollock Lab
 - Species richness: Pollock Lab SDMs
-- Key Biodiversity Areas: KBA Canada
+- Key Biodiversity Areas: KBA Canada. 2026. Key Biodiversity Areas of Canada (data of 21 August 2026). https://kbacanada.org. Licence CC BY-NC-SA 4.0: non-commercial use, share alike
 - Connectivity: Pollock Lab
 - Sampling gaps: Pollock Lab, from occurrence records
 - Data-driven ecoregions: Pollock Lab

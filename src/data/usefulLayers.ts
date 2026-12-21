@@ -45,7 +45,9 @@ export const LAYERS: LayerDef[] = [
     source: ['Pollock Lab SDMs', 'MDE du laboratoire Pollock'], variants: RICH.map(([k, n, f, mb]) => v(k, n, `01_richness/canada_richness_${f}_sdm-ensemble-clipped_1km_1981-2010.tif`, mb)) },
   { id: 'kba', kind: 'classes', name: ['Key Biodiversity Areas', 'Zones clés pour la biodiversité'],
     desc: ['Sites of global or national significance for the persistence of biodiversity (KBA Canada, August 2026).', 'Sites d’importance mondiale ou nationale pour la persistance de la biodiversité (ZCB Canada, août 2026).'],
-    source: ['KBA Canada', 'ZCB Canada'], variants: [v('kba', ['KBA', 'ZCB'], '03_kba/KBACanada_raster_2026-08-21.tif', 15)] },
+    // KBA Canada's own terms (kbacanada.org/how-to-access-and-download-data): CC BY-NC-SA 4.0 and this citation, so the raster and outlines derived from it carry both
+    source: ['KBA Canada. 2026. Key Biodiversity Areas of Canada (data of 21 August 2026). https://kbacanada.org. Licence CC BY-NC-SA 4.0: non-commercial use, share alike', 'KBA Canada. 2026. Zones clés pour la biodiversité du Canada (données du 21 août 2026). https://kbacanada.org. Licence CC BY-NC-SA 4.0 : usage non commercial, partage dans les mêmes conditions'],
+    variants: [v('kba', ['KBA', 'ZCB'], '03_kba/KBACanada_raster_2026-08-21.tif', 15)] },
   { id: 'connectivity', kind: 'continuous', name: ['Connectivity', 'Connectivité'], unit: ['Current density, 300 m', 'Densité de courant, 300 m'],
     desc: ['Modelled current density: higher values mean more of the modelled movement across Canada flows through the cell.', 'Densité de courant modélisée : plus la valeur est élevée, plus le déplacement modélisé passe par la cellule.'],
     source: ['Pollock Lab', 'Laboratoire Pollock'],

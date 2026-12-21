@@ -78,7 +78,7 @@ export default function UsefulLayersMap({ shown, area, drawing, kbaOutline = fal
     (map.getSource(AREA) as maplibregl.GeoJSONSource).setData(a ?? { type: 'FeatureCollection', features: [] });
     // KBA outlines load on first use and sit above every raster
     if (latest.current.kbaOutline && !map.getSource(KBA)) {
-      map.addSource(KBA, { type: 'geojson', data: `${import.meta.env.BASE_URL}data/kba-outlines.geojson`, attribution: 'KBA Canada' });
+      map.addSource(KBA, { type: 'geojson', data: `${import.meta.env.BASE_URL}data/kba-outlines.geojson`, attribution: 'KBA Canada, CC BY-NC-SA 4.0' });
       map.addLayer({ id: KBA, type: 'line', source: KBA, paint: { 'line-color': '#c2410c', 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.8, 8, 2] } }, `${AREA}-fill`);
     }
     if (map.getLayer(KBA)) map.setLayoutProperty(KBA, 'visibility', latest.current.kbaOutline ? 'visible' : 'none');
