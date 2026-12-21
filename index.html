@@ -26,7 +26,8 @@
     <script>
       // Count each section (#useful-layers, #sdm-explorer, ...) as its own page; count.js ignores the hash
       const section = () => location.pathname + location.hash.split('?')[0];
-      window.goatcounter = { path: section };
+      // title: the page title follows the section a render later and changes with the language, so it would label a section with its neighbour's name
+      window.goatcounter = { path: section, title: section };
       let last = section();
       addEventListener('hashchange', () => { if (section() !== last) { last = section(); window.goatcounter.count?.(); } });
     </script>
