@@ -14,5 +14,8 @@ describe('useful layers attribution', () => {
   it('ships the static citation file in sync with the layer list', () => {
     assert.equal(readFileSync('public/data/useful-layers-CITATION.txt', 'utf8'), citation(LAYERS));
   });
+  it('ships the KBA Canada licence with a KBA download', () => {
+    assert.match(citation(LAYERS.filter((d) => d.id === 'kba')), /kbacanada\.org.*CC BY-NC-SA 4\.0/);
+  });
   it('puts the citation first in the bulk list', () => assert.equal(allUrls()[0], CITATION_URL));
 });
