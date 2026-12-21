@@ -163,6 +163,7 @@ export const allUrls = () => [CITATION_URL, ...LAYERS.flatMap((d) => d.variants.
 
 // Concept DOI: resolves to the latest version of the Zenodo record of the lab's own layers
 export const ZENODO_DOI = 'https://doi.org/10.5281/zenodo.25504080';
+const ZENODO_LAYERS = ['endemism', 'richness', 'gaps', 'ecoregions', 'tenure'];
 
 // Attribution shipped with every download; public/data/useful-layers-CITATION.txt is citation(LAYERS), kept in sync by a test
 export const citation = (defs: LayerDef[]) => [
@@ -170,7 +171,7 @@ export const citation = (defs: LayerDef[]) => [
   'Quantitative Biodiversity Lab (Pollock Lab), McGill University. https://openbiodiversity.ca/#useful-layers',
   '',
   'When you use these layers, cite openbiodiversity.ca and the original source of each layer.',
-  `The Pollock Lab layers (endemism, species richness, sampling gaps, data-driven ecoregions, land tenure and protection) are archived on Zenodo, CC BY 4.0. Cite them as: Eckert I, Horikawa M, Hull R, Obiar N, Pollock L, Rogy P, Suijker W, Wightman N. 2026. Useful layers for conservation in Canada (openbiodiversity.ca). Zenodo. ${ZENODO_DOI}`,
+  ...defs.some((d) => ZENODO_LAYERS.includes(d.id)) ? [`The Pollock Lab layers (endemism, species richness, sampling gaps, data-driven ecoregions, land tenure and protection) are archived on Zenodo, CC BY 4.0. Cite them as: Eckert I, Horikawa M, Hull R, Obiar N, Pollock L, Rogy P, Suijker W, Wightman N. 2026. Useful layers for conservation in Canada (openbiodiversity.ca). Zenodo. ${ZENODO_DOI}`] : [],
   'Layers from third-party sources keep their own licence and citation terms.',
   '',
   ...defs.map((d) => `- ${d.name[0]}: ${d.source[0]}`),
