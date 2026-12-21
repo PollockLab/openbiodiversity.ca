@@ -2,6 +2,7 @@
 Quantitative Biodiversity Lab (Pollock Lab), McGill University. https://openbiodiversity.ca/#useful-layers
 
 When you use these layers, cite openbiodiversity.ca and the original source of each layer.
+The Pollock Lab layers (endemism, species richness, sampling gaps, data-driven ecoregions, land tenure and protection) are archived on Zenodo, CC BY 4.0. Cite them as: Eckert I, Horikawa M, Hull R, Obiar N, Pollock L, Rogy P, Suijker W, Wightman N. 2026. Useful layers for conservation in Canada (openbiodiversity.ca). Zenodo. https://doi.org/10.5281/zenodo.25504080
 Layers from third-party sources keep their own licence and citation terms.
 
 - Endemism: Pollock Lab

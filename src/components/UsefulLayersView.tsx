@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2, ArrowUpToLine } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, RAMP, tileUrl, pointValue, metaOf, withRange, allUrls, citation } from '../data/usefulLayers';
+import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, RAMP, tileUrl, pointValue, metaOf, withRange, allUrls, citation, ZENODO_DOI } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from '../lib/area';
@@ -380,7 +380,7 @@ export default function UsefulLayersView() {
           </button>
         ))}
         {bulkStatus && <p role="status" className="text-xs text-gray-600">{bulkStatus}</p>}
-        <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}{' '}<a href="#contact" className="text-[#4b4759] font-medium hover:underline">{t('Tell us how you use them.', 'Dites-nous comment vous les utilisez.')}</a></p>
+        <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}{' '}<a href={ZENODO_DOI} target="_blank" rel="noopener noreferrer" className="text-[#4b4759] font-medium hover:underline">{t('The lab\'s own layers are on Zenodo.', 'Les couches du laboratoire sont sur Zenodo.')}</a>{' '}<a href="#contact" className="text-[#4b4759] font-medium hover:underline">{t('Tell us how you use them.', 'Dites-nous comment vous les utilisez.')}</a></p>
         <details className="text-xs text-gray-500">
           <summary className="cursor-pointer py-1">{t(`For scripts: all ${allUrls().length} files, about ${totalGb} GB`, `Pour les scripts : les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go`)}</summary>
           <div className="space-y-2 pt-1">
