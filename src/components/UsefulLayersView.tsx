@@ -250,18 +250,17 @@ export default function UsefulLayersView() {
         if (!r.ok) throw new Error(String(r.status));
         files.push({ name: `${def.id}_${v.key}.tif`, data: new Uint8Array(await r.arrayBuffer()) });
       }
+      setBulkStatus(t('Compressing…', 'Compression…'));
+      files.push({ name: 'README.txt', data: new TextEncoder().encode(citation([def])) });
+      save(await zip(files), `openbiodiversity-${def.id}.zip`);
+      setBulkStatus(t('Done.', 'Terminé.'));
     } catch {
       setBulkStatus(t(`Could not fetch ${def.name[0]}. Use the file list below instead.`, `Impossible de récupérer ${def.name[1]}. Utilisez plutôt la liste des fichiers ci-dessous.`));
-      return;
     }
-    setBulkStatus(t('Compressing…', 'Compression…'));
-    files.push({ name: 'README.txt', data: new TextEncoder().encode(citation([def])) });
-    save(await zip(files), `openbiodiversity-${def.id}.zip`);
-    setBulkStatus(t('Done.', 'Terminé.'));
   };
   const wget = 'wget -i openbiodiversity-useful-layers.txt';
   const bulk = () => { count('list'); save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
-  const copy = () => { count('wget'); return navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); };
+  const copy = () => { count('wget'); return navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); };
   const totalGb = (LAYERS.reduce((s, d) => s + d.variants.reduce((x, v) => x + v.mb, 0), 0) / 1000).toFixed(1);
 
   const panel = (
@@ -316,7 +315,7 @@ export default function UsefulLayersView() {
                         <label htmlFor="nef-outlines">{t(`Official ${r.variant.name[0].toLowerCase()} outlines, to compare`, `Contours officiels des ${r.variant.name[1].toLowerCase()}, pour comparer`)}</label>
                         {' · '}
                         {/* The official dataset on the Open Government Portal, in the page's language */}
-                        <a href={`https://open.canada.ca/data/${lang ? 'fr' : 'en'}/dataset/ade80d26-61f5-439e-8966-73b352811fe6`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{t('National Ecological Framework v2.2 (NatureServe updated version soon)', 'Cadre écologique national v2.2 (Une version mise à jour de NatureServe sera bientôt disponible)')}</a>
+                        <a href={`https://open.canada.ca/data/${lang ? 'fr' : 'en'}/dataset/ade80d26-61f5-439e-8966-73b352811fe6`} target="_blank" rel="noopener noreferrer" className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{t('National Ecological Framework v2.2 (NatureServe updated version soon)', 'Cadre écologique national v2.2 (Une version mise à jour de NatureServe sera bientôt disponible)')}<span className="sr-only">{t(' (opens in a new tab)', ' (s’ouvre dans un nouvel onglet)')}</span></a>
                       </span>
                     </div>
                   )}
@@ -367,7 +366,7 @@ export default function UsefulLayersView() {
             <Download className="w-3.5 h-3.5 shrink-0" /><span className="min-w-0 [overflow-wrap:anywhere]">{t(`Download ${resolved.length} layer${resolved.length === 1 ? '' : 's'} for ${areaName || 'this box'}`, `Télécharger ${resolved.length} couche${resolved.length === 1 ? '' : 's'} pour ${areaName || 'ce rectangle'}`)}</span>
           </button>
         )}
-        {status && <p role="status" className="text-xs text-gray-600">{status}{zipLink && !busy && <> <a href={zipLink.url} download={zipLink.name} className="underline font-medium text-gray-900">{t('Save the zip', 'Enregistrer le zip')}</a></>}</p>}
+        <p role="status" className="text-xs text-gray-600 empty:!mt-0">{status}{status && zipLink && !busy && <> <a href={zipLink.url} download={zipLink.name} className="underline font-medium text-gray-900">{t('Save the zip', 'Enregistrer le zip')}</a></>}</p>
         <p className="text-xs text-gray-500 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
       </section>
 
@@ -379,15 +378,15 @@ export default function UsefulLayersView() {
             <Download className="w-3.5 h-3.5 shrink-0" /><span className="flex-1 min-w-0">{def.name[lang]}</span><span className="shrink-0 text-gray-500">{t(`${def.variants.length} maps`, `${def.variants.length} cartes`)} · {size(mb)}</span>
           </button>
         ))}
-        {bulkStatus && <p role="status" className="text-xs text-gray-600">{bulkStatus}</p>}
-        <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}{' '}{t('The lab\'s own layers are archived on Zenodo:', 'Les couches du laboratoire sont archivées sur Zenodo :')}{' '}<a href={ZENODO_DOI} target="_blank" rel="noopener noreferrer" onClick={() => count('zenodo')} className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{ZENODO_DOI.replace('https://doi.org/', 'doi:')}</a>.{' '}<a href="#contact" className="text-[#4b4759] font-medium hover:underline">{t('Tell us how you use them.', 'Dites-nous comment vous les utilisez.')}</a></p>
+        <p role="status" className="text-xs text-gray-600 empty:!mt-0">{bulkStatus}</p>
+        <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}{' '}{t('The lab\'s own layers are archived on Zenodo:', 'Les couches du laboratoire sont archivées sur Zenodo :')}{' '}<a href={ZENODO_DOI} target="_blank" rel="noopener noreferrer" onClick={() => count('zenodo')} className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{ZENODO_DOI.replace('https://doi.org/', 'doi:')}<span className="sr-only">{t(' (opens in a new tab)', ' (s’ouvre dans un nouvel onglet)')}</span></a>.{' '}<a href="#contact" className="text-[#4b4759] font-medium hover:underline">{t('Tell us how you use them.', 'Dites-nous comment vous les utilisez.')}</a></p>
         <details className="text-xs text-gray-500">
           <summary className="cursor-pointer py-1">{t(`For scripts: all ${allUrls().length} files, about ${totalGb} GB`, `Pour les scripts : les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go`)}</summary>
           <div className="space-y-2 pt-1">
             <button onClick={bulk} className="w-full inline-flex items-center justify-start text-left text-wood-900 gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
             <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
               <code className="flex-1 text-xs text-gray-700 truncate">{wget}</code>
-              <button onClick={copy} aria-label={t('Copy command', 'Copier la commande')} className="p-1.5 rounded text-gray-500 hover:bg-gray-200">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
+              <button onClick={copy} aria-label={copied ? t('Copied', 'Copié') : t('Copy command', 'Copier la commande')} className="p-1.5 rounded text-gray-500 hover:bg-gray-200">{copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}</button>
             </div>
           </div>
         </details>
