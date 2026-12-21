@@ -50,7 +50,7 @@ export const LAYERS: LayerDef[] = [
     variants: [v('kba', ['KBA', 'ZCB'], '03_kba/KBACanada_raster_2026-08-21.tif', 15)] },
   { id: 'connectivity', kind: 'continuous', name: ['Connectivity', 'Connectivité'], unit: ['Current density, 300 m', 'Densité de courant, 300 m'],
     desc: ['Modelled current density: higher values mean more of the modelled movement across Canada flows through the cell.', 'Densité de courant modélisée : plus la valeur est élevée, plus le déplacement modélisé passe par la cellule.'],
-    source: ['Pollock Lab', 'Laboratoire Pollock'],
+    source: ["Pither R, O'Brien P, Brennan A, Hirsh-Pearson K, Bowman J. 2023. Predicting areas important for ecological connectivity throughout Canada. PLoS ONE 18(2): e0281980. https://doi.org/10.1371/journal.pone.0281980. Data: https://osf.io/z2qs3, CC BY 4.0. Clipped to Canada by the Pollock Lab", "Pither R, O'Brien P, Brennan A, Hirsh-Pearson K, Bowman J. 2023. Predicting areas important for ecological connectivity throughout Canada. PLoS ONE 18(2) : e0281980. https://doi.org/10.1371/journal.pone.0281980. Données : https://osf.io/z2qs3, CC BY 4.0. Découpé au Canada par le laboratoire Pollock"],
     // ver: the file was replaced under the same name (18 Dec 2026, clipped to Canada), so the tiler's cached tiles of the old one are left behind
     variants: [{ ...v('connectivity', ['Current density', 'Densité de courant'], '04_connectivity/connectivity_current_density_300m.tif', 515), ver: '2026-12-18' }] },
   { id: 'gaps', kind: 'classes', name: ['Sampling gaps', "Lacunes d'échantillonnage"], variantLabel: TAXON, classes: GAP_STATUS,
