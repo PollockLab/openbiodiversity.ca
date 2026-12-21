@@ -17,5 +17,9 @@ describe('useful layers attribution', () => {
   it('ships the KBA Canada licence with a KBA download', () => {
     assert.match(citation(LAYERS.filter((d) => d.id === 'kba')), /kbacanada\.org.*CC BY-NC-SA 4\.0/);
   });
+  it('cites the Zenodo record only for downloads that hold a layer archived there', () => {
+    assert.doesNotMatch(citation(LAYERS.filter((d) => ['kba', 'connectivity', 'landcover', 'footprint', 'carbon'].includes(d.id))), /zenodo/i);
+    for (const id of ['endemism', 'richness', 'gaps', 'ecoregions', 'tenure']) assert.match(citation(LAYERS.filter((d) => d.id === id)), /zenodo\.25504080/, id);
+  });
   it('puts the citation first in the bulk list', () => assert.equal(allUrls()[0], CITATION_URL));
 });
