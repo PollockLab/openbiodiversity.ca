@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 
 // sdmSource reads window.location at import time
 (globalThis as { window?: unknown }).window = { location: { hash: '' } };
-const { CITATION_URL, LAYERS, allUrls, citation } = await import('./usefulLayers');
+const { CITATION_URL, LAYERS, allUrls, citation, sameSize } = await import('./usefulLayers');
 
 describe('useful layers attribution', () => {
   it('names every layer and its source', () => {
@@ -22,4 +22,9 @@ describe('useful layers attribution', () => {
     for (const id of ['endemism', 'richness', 'gaps', 'ecoregions', 'tenure']) assert.match(citation(LAYERS.filter((d) => d.id === id)), /zenodo\.25504080/, id);
   });
   it('puts the citation first in the bulk list', () => assert.equal(allUrls()[0], CITATION_URL));
+  it('skips a file on resume only when the stated length matches the size on disk', () => {
+    assert.equal(sameSize(100, '100'), true);
+    assert.equal(sameSize(60, '100'), false);
+    assert.equal(sameSize(100, null), false);
+  });
 });

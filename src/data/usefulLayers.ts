@@ -159,6 +159,8 @@ export const withRange = (variant: Variant, meta?: Meta): Variant =>
   variant.range || meta?.vmin === undefined ? variant : { ...variant, range: [meta.vmin, meta.vmax!] };
 
 export const CITATION_URL = 'https://openbiodiversity.ca/data/useful-layers-CITATION.txt';
+// A file on disk counts as complete only when the server states a length and it matches
+export const sameSize = (onDisk: number, contentLength: string | null) => !!contentLength && onDisk === Number(contentLength);
 export const allUrls = () => [CITATION_URL, ...LAYERS.flatMap((d) => d.variants.map((x) => x.url))];
 
 // Concept DOI: resolves to the latest version of the Zenodo record of the lab's own layers

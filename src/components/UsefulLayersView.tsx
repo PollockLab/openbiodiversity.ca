@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { Download, Square, Search, Upload, X, Info, Copy, Check, Maximize2, Minimize2, ArrowUpToLine } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
-import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, RAMP, tileUrl, pointValue, metaOf, withRange, allUrls, citation, ZENODO_DOI } from '../data/usefulLayers';
+import { classLabel, cropUrl, LAYERS, LayerDef, Meta, Variant, RAMP, tileUrl, pointValue, metaOf, withRange, allUrls, citation, ZENODO_DOI, sameSize } from '../data/usefulLayers';
 import { zip } from '../lib/zip';
 import { CropError, MAX_PIXELS, cropTiff } from '../lib/cropTiff';
 import { areaFromGeoJson, kmlToGeoJson, zipHasShp } from '../lib/area';
@@ -234,8 +234,34 @@ export default function UsefulLayersView() {
   };
   const size = (mb: number) => mb >= 1000 ? `${(mb / 1000).toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Go' : 'GB'}`
     : mb < 1 ? `${Math.round(mb * 1000)} ${lang ? 'Ko' : 'KB'}` : `${mb.toLocaleString(lang ? 'fr-CA' : 'en-CA', { maximumFractionDigits: 1 })} ${lang ? 'Mo' : 'MB'}`;
-  // shortcut: the zip is built in memory, so layers over 500 MB (endemism, carbon) stay on the file list; a prebuilt archive would cover them
-  const sets = LAYERS.filter((d) => d.variants.length > 1).map((def) => ({ def, mb: def.variants.reduce((s, v) => s + v.mb, 0) })).filter((s) => s.mb <= 500);
+  const ZIP_MAX_MB = 500;
+  const rows = LAYERS.map((def) => ({ def, mb: def.variants.reduce((s, v) => s + v.mb, 0) }));
+  const totalMb = rows.reduce((s, r) => s + r.mb, 0);
+  const canFolder = 'showDirectoryPicker' in window;
+  // Streams each file into a folder the user picks, so size is not bound by memory. A file already there at full size is skipped, so a second click resumes.
+  const saveToFolder = async (defs: LayerDef[]) => {
+    let dir: FileSystemDirectoryHandle;
+    try { dir = await (window as unknown as { showDirectoryPicker: (o: object) => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker({ mode: 'readwrite' }); } catch { return; }
+    setZipping(true);
+    count(defs.length > 1 ? 'folder/all' : `folder/${defs[0].id}`);
+    const files = defs.flatMap((d) => d.variants.map((v) => ({ name: `${d.id}_${v.key}.tif`, label: `${d.name[lang]}, ${v.name[lang]}`, url: v.url })));
+    try {
+      for (const [i, f] of files.entries()) {
+        setBulkStatus(`${t('Downloading', 'Téléchargement')} ${i + 1}/${files.length}: ${f.label}…`);
+        const r = await fetch(f.url);
+        if (!r.ok || !r.body) throw new Error(String(r.status));
+        const h = await dir.getFileHandle(f.name, { create: true });
+        if (sameSize((await h.getFile()).size, r.headers.get('content-length'))) { await r.body.cancel(); continue; }
+        await r.body.pipeTo(await h.createWritable());
+      }
+      const w = await (await dir.getFileHandle('README.txt', { create: true })).createWritable();
+      await w.write(citation(defs));
+      await w.close();
+      setBulkStatus(t('Done. The maps and a README are in the folder.', 'Terminé. Les cartes et un README sont dans le dossier.'));
+    } catch {
+      setBulkStatus(t('The download stopped. Click again and pick the same folder to continue where it left off.', 'Le téléchargement s’est arrêté. Cliquez de nouveau et choisissez le même dossier pour reprendre.'));
+    } finally { setZipping(false); }
+  };
   const zipLayer = async (def: LayerDef) => {
     setZipping(true);
     count(`zip/${def.id}`);
@@ -261,7 +287,6 @@ export default function UsefulLayersView() {
   const wget = 'wget -i openbiodiversity-useful-layers.txt';
   const bulk = () => { count('list'); save(new Blob([allUrls().join('\n') + '\n'], { type: 'text/plain' }), 'openbiodiversity-useful-layers.txt'); };
   const copy = () => { count('wget'); return navigator.clipboard?.writeText(wget).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); };
-  const totalGb = (LAYERS.reduce((s, d) => s + d.variants.reduce((x, v) => x + v.mb, 0), 0) / 1000).toFixed(1);
 
   const panel = (
     <div className="flex flex-col gap-3 p-3 text-wood-900">
@@ -276,18 +301,18 @@ export default function UsefulLayersView() {
       {shown.length > 0 && (
         <button onClick={() => setCmp(!cmp)} aria-pressed={comparing} disabled={shown.length < 2} title={shown.length < 2 ? t('Turn on two layers to compare', 'Activez deux couches pour comparer') : undefined} className={`disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border ${cmp ? 'bg-[#4b4759] text-white border-[#4b4759]' : 'border-gray-200 bg-white hover:bg-gray-50'}`}>{t('Compare', 'Comparer')}</button>
       )}
-      <ul className="space-y-1.5">
+      <ul className="rounded-xl border border-gray-200 divide-y divide-gray-200/70">
         {LAYERS.map((def, i) => {
           const r = resolved.find((x) => x.def.id === def.id);
           const on = !!r;
           return (
-            <li key={def.id} className={`rounded-xl border transition-colors ${on ? 'bg-white border-gray-300 shadow-sm' : 'bg-white/50 border-gray-200/70 hover:bg-white'}`}>
+            <li key={def.id} className={`first:rounded-t-xl last:rounded-b-xl transition-colors ${on ? 'bg-white' : 'bg-white/50 hover:bg-white'}`}>
               <div className="flex items-center gap-2 px-2.5">
                 <button role="switch" aria-checked={on} onClick={() => toggle(def.id)} className={`relative w-8 h-[18px] rounded-full shrink-0 transition-colors before:content-[''] before:absolute before:-inset-y-[3px] before:inset-x-0 ${on ? 'bg-[#4b4759]' : 'bg-gray-300'}`}>
                   <span className={`absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white shadow transition-all ${on ? 'left-[16px]' : 'left-[2px]'}`} />
                   <span className="sr-only">{def.name[lang]}</span>
                 </button>
-                <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 py-2.5 text-left text-sm leading-tight">
+                <button tabIndex={-1} onClick={() => toggle(def.id)} className="flex-1 min-w-0 py-[9px] text-left text-sm leading-tight">
                   <span className="text-gray-500 tabular-nums text-xs mr-1.5">{String(i + 1).padStart(2, '0')}</span>{def.name[lang]}
                 </button>
                 <button onClick={() => setInfo(info === def.id ? null : def.id)} aria-label={`${t('About this layer', 'À propos de cette couche')}: ${def.name[lang]}`} aria-expanded={info === def.id} className="p-1.5 rounded-md text-gray-500 hover:text-wood-900 hover:bg-gray-100"><Info className="w-3.5 h-3.5" /></button>
@@ -343,8 +368,8 @@ export default function UsefulLayersView() {
         })}
       </ul>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2.5">
-        <h2 className="text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2>
+      <details className="rounded-xl border border-gray-200 bg-white p-3 space-y-2.5">
+        <summary className="cursor-pointer"><h2 className="inline text-sm font-semibold">{t('Download an area', 'Télécharger une zone')}</h2></summary>
         <p className="text-xs text-gray-500 leading-snug">{t('Crop every active layer to a place, a box you draw or your own polygon, as GeoTIFFs on the source grid. Polygons: GeoJSON, KML or a shapefile, zipped or as its .shp, .dbf and .prj selected together.', 'Découpez chaque couche active selon un lieu, un rectangle tracé ou votre propre polygone, en GeoTIFF sur la grille source. Polygones : GeoJSON, KML ou shapefile, zippé ou en sélectionnant ensemble ses fichiers .shp, .dbf et .prj.')}</p>
         <form onSubmit={findPlace} className="relative">
           <Search className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -368,20 +393,29 @@ export default function UsefulLayersView() {
         )}
         <p role="status" className="text-xs text-gray-600 empty:!mt-0">{status}{status && zipLink && !busy && <> <a href={zipLink.url} download={zipLink.name} className="underline font-medium text-gray-900">{t('Save the zip', 'Enregistrer le zip')}</a></>}</p>
         <p className="text-xs text-gray-500 leading-snug">{t(`Cells keep their original values when the file can be read directly, up to ${MAX_PIXELS / 1e6} million per layer; otherwise the map server crops it and the result says so. Place search by OpenStreetMap Nominatim.`, `Les cellules gardent leurs valeurs d’origine quand le fichier peut être lu directement, jusqu’à ${MAX_PIXELS / 1e6} millions par couche; sinon le serveur de cartes le découpe et le résultat l’indique. Recherche de lieux : OpenStreetMap Nominatim.`)}</p>
-      </section>
+      </details>
 
-      <section className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
-        <h2 className="text-sm font-semibold">{t('Download everything', 'Tout télécharger')}</h2>
-        <p className="text-xs text-gray-500 leading-snug">{t('Every map of a layer in one zip:', 'Toutes les cartes d’une couche dans un zip :')}</p>
-        {sets.map(({ def, mb }) => (
-          <button key={def.id} onClick={() => zipLayer(def)} disabled={zipping} className="w-full inline-flex items-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-wait text-left">
-            <Download className="w-3.5 h-3.5 shrink-0" /><span className="flex-1 min-w-0">{def.name[lang]}</span><span className="shrink-0 text-gray-500">{t(`${def.variants.length} maps`, `${def.variants.length} cartes`)} · {size(mb)}</span>
-          </button>
-        ))}
+      <details className="rounded-xl border border-gray-200 bg-white p-3 space-y-2">
+        <summary className="cursor-pointer"><h2 className="inline text-sm font-semibold">{t('Download layers', 'Télécharger les couches')}</h2></summary>
+        {canFolder
+          ? <button onClick={() => saveToFolder(LAYERS)} disabled={zipping} className="w-full inline-flex items-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-wait text-left font-medium"><Download className="w-3.5 h-3.5 shrink-0" /><span className="flex-1 min-w-0">{t('All layers', 'Toutes les couches')}</span><span className="shrink-0 text-gray-500">{size(totalMb)}</span></button>
+          : <p className="text-xs text-gray-600 leading-snug">{t(`All layers (${size(totalMb)}): use Chrome or Edge, or the file list below.`, `Toutes les couches (${size(totalMb)}) : utilisez Chrome ou Edge, ou la liste des fichiers ci-dessous.`)}</p>}
+        {rows.map(({ def, mb }) => {
+          const label = <><Download className="w-3.5 h-3.5 shrink-0" /><span className="flex-1 min-w-0">{def.name[lang]}</span><span className="shrink-0 text-gray-500">{size(mb)}</span></>;
+          if (def.variants.length === 1) return <a key={def.id} href={def.variants[0].url} download onClick={() => count(`file/${def.id}/${def.variants[0].key}`)} className="w-full inline-flex items-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-wait text-left">{label}</a>;
+          // too big to zip in memory and no folder picker: list the maps as links
+          if (mb > ZIP_MAX_MB && !canFolder) return (
+            <details key={def.id} className="text-xs rounded-lg border border-gray-200">
+              <summary className="flex items-center gap-1.5 px-2 py-1.5 cursor-pointer hover:bg-gray-50">{label}</summary>
+              <ul className="px-2 pb-1.5 space-y-1">{def.variants.map((v) => <li key={v.key}><a href={v.url} download onClick={() => count(`file/${def.id}/${v.key}`)} className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{v.name[lang]}</a> · {size(v.mb)}</li>)}</ul>
+            </details>
+          );
+          return <button key={def.id} onClick={() => mb > ZIP_MAX_MB ? saveToFolder([def]) : zipLayer(def)} disabled={zipping} className="w-full inline-flex items-center gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-wait text-left">{label}</button>;
+        })}
         <p role="status" className="text-xs text-gray-600 empty:!mt-0">{bulkStatus}</p>
         <p className="text-xs text-gray-500 leading-snug">{t('Please cite openbiodiversity.ca and each layer\'s original source. Downloads include a README with the sources.', 'Veuillez citer openbiodiversity.ca et la source originale de chaque couche. Les téléchargements incluent un README avec les sources.')}{' '}{t('The lab\'s own layers are archived on Zenodo:', 'Les couches du laboratoire sont archivées sur Zenodo :')}{' '}<a href={ZENODO_DOI} target="_blank" rel="noopener noreferrer" onClick={() => count('zenodo')} className="font-medium text-[#4b4759] underline underline-offset-2 hover:text-wood-900">{ZENODO_DOI.replace('https://doi.org/', 'doi:')}<span className="sr-only">{t(' (opens in a new tab)', ' (s’ouvre dans un nouvel onglet)')}</span></a>.{' '}<a href="#contact" className="text-[#4b4759] font-medium hover:underline">{t('Tell us how you use them.', 'Dites-nous comment vous les utilisez.')}</a></p>
-        <details className="text-xs text-gray-500">
-          <summary className="cursor-pointer py-1">{t(`For scripts: all ${allUrls().length} files, about ${totalGb} GB`, `Pour les scripts : les ${allUrls().length} fichiers, environ ${totalGb.replace('.', ',')} Go`)}</summary>
+        <details open={!canFolder} className="text-xs text-gray-500">
+          <summary className="cursor-pointer py-1">{t(`For scripts: all files, ${size(totalMb)}`, `Pour les scripts : tous les fichiers, ${size(totalMb)}`)}</summary>
           <div className="space-y-2 pt-1">
             <button onClick={bulk} className="w-full inline-flex items-center justify-start text-left text-wood-900 gap-1.5 text-xs rounded-lg px-2 py-1.5 border border-gray-200 hover:bg-gray-50"><Download className="w-3.5 h-3.5" />{t('File list (.txt)', 'Liste des fichiers (.txt)')}</button>
             <div className="flex items-center gap-1 bg-gray-50 border border-gray-200 rounded-lg pl-2 pr-1 py-1">
@@ -390,7 +424,7 @@ export default function UsefulLayersView() {
             </div>
           </div>
         </details>
-      </section>
+      </details>
     </div>
   );
 
