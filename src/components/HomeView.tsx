@@ -59,8 +59,8 @@ const TOOLS: { tab: string; icon: React.ReactNode; title: Copy; desc: Copy; cta:
     icon: <ScanSearch className="w-6 h-6" />,
     title: { EN: 'What to identify next', FR: 'Quoi identifier ensuite' },
     desc: {
-      EN: 'iNaturalist records in British Columbia that still need an ID, ranked for Blitz the Gap.',
-      FR: "Observations iNaturalist de la Colombie-Britannique qui attendent une identification, classées pour Blitz the Gap.",
+      EN: 'iNaturalist records across Canada that still need an ID, by province and ranked for Blitz the Gap.',
+      FR: "Observations iNaturalist de partout au Canada qui attendent une identification, par province et classées pour Blitz the Gap.",
     },
     cta: { EN: 'Start identifying', FR: 'Commencer à identifier' },
   },
