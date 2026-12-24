@@ -1,0 +1,17 @@
+10 useful layers for conservation in Canada, openbiodiversity.ca
+Quantitative Biodiversity Lab (Pollock Lab), McGill University. https://openbiodiversity.ca/#useful-layers
+
+When you use these layers, cite openbiodiversity.ca and the original source of each layer.
+The Pollock Lab layers (endemism, species richness, sampling gaps, data-driven ecoregions, land tenure and protection) are archived on Zenodo, CC BY 4.0. Cite them as: Eckert I, Horikawa M, Hull R, Obiar N, Pollock L, Rogy P, Suijker W, Wightman N. 2026. Useful layers for conservation in Canada (openbiodiversity.ca). Zenodo. https://doi.org/10.5281/zenodo.25504080
+Layers from third-party sources keep their own licence and citation terms.
+
+- Endemism: Pollock Lab
+- Species richness: Pollock Lab SDMs
+- Key Biodiversity Areas: KBA Canada. 2026. Key Biodiversity Areas of Canada (data of 21 August 2026). https://kbacanada.org. Licence CC BY-NC-SA 4.0: non-commercial use, share alike
+- Connectivity: Pither R, O'Brien P, Brennan A, Hirsh-Pearson K, Bowman J. 2023. Predicting areas important for ecological connectivity throughout Canada. PLoS ONE 18(2): e0281980. https://doi.org/10.1371/journal.pone.0281980. Data: https://osf.io/z2qs3, CC BY 4.0. Clipped to Canada by the Pollock Lab
+- Sampling gaps: Pollock Lab, from occurrence records
+- Data-driven ecoregions: Pollock Lab
+- Land cover: CEC NALCMS
+- Human footprint: Nature Conservancy of Canada (NCC) 2024, Canadian Human Footprint updated with the 2023 Annual Crop Inventory and the Canada Roads Merged dataset (1 km); Hirsh-Pearson et al. 2022 (300 m), https://doi.org/10.5683/SP2/EVKAVL, CC BY 4.0
+- Carbon: Sothe et al. 2022, https://doi.org/10.4121/c.5421810
+- Land tenure and protection: Pollock Lab

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>openbiodiversity.ca</title>
+<script>
+  // GitHub Pages serves this for any unknown path; the app routes by hash, so /useful-layers becomes /#useful-layers
+  var ALIAS = { sdm: 'sdm-explorer', sdms: 'sdm-explorer', 'blitz-the-gap': 'blitz-gap', blitz: 'blitz-gap', layers: 'useful-layers' };
+  var page = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  location.replace('/' + location.search + (page ? '#' + (ALIAS[page] || page) : location.hash));
+</script>
+</head>
+<body><p><a href="/">openbiodiversity.ca</a></p></body>
+</html>
