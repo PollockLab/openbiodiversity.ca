@@ -8,6 +8,7 @@ import {
   identifyTabHash,
   isTrustedIdentifyOrigin,
   parseIdentifyMessage,
+  shouldClearSpeciesChip,
 } from './identifyBridge';
 
 describe('identifyBridge', () => {
@@ -75,5 +76,13 @@ describe('identifyBridge', () => {
       buildSdmExplorerHash({ slug: 'rangifer-tarandus', view: 'suitability' }, 'EN'),
       '#sdm-explorer?sp=rangifer-tarandus',
     );
+  });
+
+  it('clears the header species chip only when the iframe drops both species and taxa filters', () => {
+    assert.equal(shouldClearSpeciesChip('Abatia mexicana', '#lvl=1'), true);
+    assert.equal(shouldClearSpeciesChip('Rangifer tarandus', '#lvl=1&taxa=42158'), false);
+    assert.equal(shouldClearSpeciesChip('Abatia mexicana', '#lvl=1&species=Abatia%20mexicana'), false);
+    assert.equal(shouldClearSpeciesChip('Abatia mexicana', '#species=Abatia%20mexicana'), false);
+    assert.equal(shouldClearSpeciesChip(null, '#lvl=1'), false);
   });
 });

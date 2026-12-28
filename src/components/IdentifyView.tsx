@@ -8,25 +8,30 @@ import {
   identifySpeciesFromHash,
   isTrustedIdentifyOrigin,
   parseIdentifyMessage,
+  shouldClearSpeciesChip,
 } from '../lib/identifyBridge';
 
 export default function IdentifyView() {
   const { lang } = useLanguage();
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [species, setSpecies] = useState<string | null>(() =>
-    typeof window !== 'undefined' ? identifySpeciesFromHash(window.location.hash) : null,
-  );
+  const initialSpecies = typeof window !== 'undefined' ? identifySpeciesFromHash(window.location.hash) : null;
+  const [species, setSpecies] = useState<string | null>(initialSpecies);
+  const [iframeSpecies, setIframeSpecies] = useState<string | null>(initialSpecies);
   const [liveHash, setLiveHash] = useState<string | null>(null);
 
   useEffect(() => {
-    const sync = () => setSpecies(identifySpeciesFromHash(window.location.hash));
+    const sync = () => {
+      const next = identifySpeciesFromHash(window.location.hash);
+      setSpecies(next);
+      setIframeSpecies(next);
+    };
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, []);
 
   useEffect(() => {
     setLiveHash(null);
-  }, [species, lang]);
+  }, [iframeSpecies, lang]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -36,16 +41,23 @@ export default function IdentifyView() {
       if (!msg) return;
       if (msg.type === 'wtid:state') {
         setLiveHash(msg.hash || null);
+        if (shouldClearSpeciesChip(species, msg.hash)) {
+          setSpecies(null);
+          if (window.location.hash !== '#identify') {
+            window.history.replaceState(null, '', '#identify');
+          }
+        }
       } else if (msg.type === 'wtid:open-sdm') {
         window.location.hash = buildSdmExplorerHash(msg, lang);
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [lang]);
+  }, [lang, species]);
 
   const clearSpecies = () => {
     setSpecies(null);
+    setIframeSpecies(null);
     setLiveHash(null);
     if (typeof window !== 'undefined' && window.location.hash !== '#identify') {
       window.history.replaceState(null, '', '#identify');
@@ -84,8 +96,8 @@ export default function IdentifyView() {
       {/* dvh so the phone's browser bar doesn't push the frame's bottom off screen */}
       <iframe
         ref={iframeRef}
-        key={species ?? ''}
-        src={identifyIframeUrl(lang, species)}
+        key={iframeSpecies ?? ''}
+        src={identifyIframeUrl(lang, iframeSpecies)}
         title={species ? `${title}: ${species}` : title}
         className="block w-full h-[calc(100dvh-11rem)] min-h-[480px] rounded-3xl border border-sage-100 bg-white shadow-md shadow-gray-300"
         allow="clipboard-write"

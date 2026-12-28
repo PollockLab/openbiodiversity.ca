@@ -92,3 +92,10 @@ export function buildSdmExplorerHash(
   if (lang === 'FR') parts.push('lang=fr');
   return `#sdm-explorer?${parts.join('&')}`;
 }
+
+// Clear the header species chip when the embedded queue itself clears the species/taxa filter
+// (for example via "Show all species" or "Clear filters"), without triggering on unresolved initial hashes.
+export function shouldClearSpeciesChip(species: string | null, liveHash: string): boolean {
+  if (!species || !liveHash.startsWith('#')) return false;
+  return /(?:^#|&)lvl=/.test(liveHash) && !/(?:^#|&)(?:species|taxa)=/.test(liveHash);
+}
