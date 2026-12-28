@@ -9,6 +9,19 @@ interface LanguageContextType {
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
+export function clearLangParam(href: string): string {
+  const url = new URL(href);
+  url.searchParams.delete('lang');
+  if (url.hash.includes('?')) {
+    const [tab, rawQuery] = url.hash.split('?', 2);
+    const hashParams = new URLSearchParams(rawQuery);
+    hashParams.delete('lang');
+    const rest = hashParams.toString();
+    url.hash = rest ? `${tab}?${rest}` : tab;
+  }
+  return url.toString();
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Language>(() => {
     if (typeof window !== 'undefined') {
@@ -28,6 +41,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLang(newLang);
     if (typeof window !== 'undefined') {
       localStorage.setItem('openbiodiversity_lang', newLang);
+      const cleaned = clearLangParam(window.location.href);
+      if (cleaned !== window.location.href) {
+        window.history.replaceState(null, '', cleaned);
+      }
     }
   };
 
