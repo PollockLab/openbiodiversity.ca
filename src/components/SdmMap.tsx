@@ -293,6 +293,7 @@ interface SdmMapProps {
   onSpanChange: (s: Span) => void;
   // Position the user chose, zoom/lat/lng; while it is set the map does not zoom to the species
   at: string | null;
+  pin?: [number, number] | null;
   onMoved: (at: string) => void;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -308,7 +309,7 @@ interface SdmMapProps {
   onZthr: (s: ZoneSet) => void;
 }
 
-export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, showObs, view, onViewChange, span, onSpanChange, at, onMoved, isExpanded, onToggleExpand, isSidebarOpen, biv, onToggleBiv, zfut, onToggleZfut, zthr, onZthr }: SdmMapProps) {
+export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, showObs, view, onViewChange, span, onSpanChange, at, pin = null, onMoved, isExpanded, onToggleExpand, isSidebarOpen, biv, onToggleBiv, zfut, onToggleZfut, zthr, onZthr }: SdmMapProps) {
   const { lang } = useLanguage();
   const [from, to] = span;
   const spanKey = spanSet(span);
@@ -317,6 +318,7 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
   useEffect(() => closePopups.current(), [slug, view, spanKey, lang, biv, zfut, zthr]);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const pinKey = pin ? `${pin[0]},${pin[1]}` : '';
   const [occBusy, setOccBusy] = useState(false);
   const [occErr, setOccErr] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
@@ -523,6 +525,17 @@ export default function SdmMap({ slug, showOcc, onToggleOcc, occBy, onOccBy, sho
 
     return () => { window.removeEventListener('keydown', esc); unbind(); stopFlight.current?.(true); map.remove(); mapRef.current = null; };
   }, []);
+
+  // Observation pin carried from What to ID (&pt=lat,lon): matches its record dot and keeps 1 km click inspection active underneath
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !pin) return;
+    const dot = document.createElement('div');
+    dot.setAttribute('aria-hidden', 'true');
+    dot.style.cssText = 'width:14px;height:14px;border-radius:9999px;background:#111;border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgba(17,17,17,.35),0 2px 6px rgba(0,0,0,.3);pointer-events:none';
+    const marker = new maplibregl.Marker({ element: dot, anchor: 'center' }).setLngLat(pin).addTo(map);
+    return () => { marker.remove(); };
+  }, [pinKey]);
 
   // MapLibre labels its canvas "Map" in English only
   useEffect(() => { mapRef.current?.getCanvas().setAttribute('aria-label', lang === 'EN' ? 'Map' : 'Carte'); }, [lang]);

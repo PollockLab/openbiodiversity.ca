@@ -8,6 +8,7 @@ import {
   identifyTabHash,
   isTrustedIdentifyOrigin,
   parseIdentifyMessage,
+  parseObservationPin,
   shouldClearSpeciesChip,
 } from './identifyBridge';
 
@@ -67,15 +68,22 @@ describe('identifyBridge', () => {
     );
   });
 
-  it('builds #sdm-explorer hashes for in-app navigation', () => {
+  it('builds #sdm-explorer hashes for in-app navigation with observation pin', () => {
     assert.equal(
       buildSdmExplorerHash({ slug: 'acer-saccharum', lat: 46.2091, lon: -74.5962, view: 'uncertainty' }, 'FR'),
-      '#sdm-explorer?sp=acer-saccharum&view=uncertainty&at=7/46.209/-74.596&lang=fr',
+      '#sdm-explorer?sp=acer-saccharum&view=uncertainty&at=7/46.209/-74.596&pt=46.209,-74.596&lang=fr',
     );
     assert.equal(
       buildSdmExplorerHash({ slug: 'rangifer-tarandus', view: 'suitability' }, 'EN'),
       '#sdm-explorer?sp=rangifer-tarandus',
     );
+  });
+
+  it('parses observation pin coordinates and rejects out-of-range values', () => {
+    assert.deepEqual(parseObservationPin('46.209,-74.596'), [-74.596, 46.209]);
+    assert.equal(parseObservationPin('95,-74'), null);
+    assert.equal(parseObservationPin('bad'), null);
+    assert.equal(parseObservationPin(null), null);
   });
 
   it('clears the header species chip only when the iframe drops both species and taxa filters', () => {

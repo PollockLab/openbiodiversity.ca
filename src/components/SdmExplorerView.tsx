@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Compass, ChevronDown, ChevronUp, ChevronRight, ScanSearch } from 'lucide-react';
-import { identifyTabHash } from '../lib/identifyBridge';
+import { identifyTabHash, parseObservationPin } from '../lib/identifyBridge';
 import { loadSdmSpecies } from '../data/sdmModels';
 import { SDMModel } from '../types';
 import { ZONE_SET, ZONE_SETS, type ZoneSet } from '../data/sdmZones';
@@ -61,6 +61,7 @@ export default function SdmExplorerView() {
   const obsParam = hashParam('obs');
   const showObs = obsParam === '1' ? true : obsParam === '0' ? false : view === 'categories';
   const [at, setAt] = useState(() => (parseAt(hashParam('at')) ? hashParam('at') : null));
+  const [pin, setPin] = useState<[number, number] | null>(() => parseObservationPin(hashParam('pt')));
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 640); // the open list covers a phone-width map
 
@@ -69,7 +70,7 @@ export default function SdmExplorerView() {
       .then(list => {
         setSpecies(list);
         // An unknown species in the link falls back to the default, and a linked map position goes with it
-        if (!list.some(s => s.id === speciesFromHash())) setAt(null);
+        if (!list.some(s => s.id === speciesFromHash())) { setAt(null); setPin(null); }
         setSelectedSdmId(id => (list.find(s => s.id === id) ?? list.find(s => s.id === DEFAULT_SPECIES) ?? list[0])?.id ?? DEFAULT_SPECIES);
       })
       .catch(e => setLoadError(String(e?.message ?? e)))
@@ -80,8 +81,9 @@ export default function SdmExplorerView() {
     const cats = view === 'categories';
     const v = view === 'suitability' ? '' : view === 'connectivity' ? '&view=future&conn=1' : `&view=${view}`;
     const sp = (cats || showObs) && span.join() !== DEFAULT_SPAN.join() ? `&span=${span.join('-')}` : '';
-    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${view === 'zones' && !zfut ? '&zfut=0' : ''}${view === 'zones' && zthr !== ZONE_SET ? `&zthr=${zthr === 'records' ? 'rec' : 'mx'}` : ''}${at ? `&at=${at}` : ''}${lang === 'FR' ? '&lang=fr' : ''}`);
-  }, [selectedSdmId, view, span, showOcc, occBy, showObs, biv, zfut, zthr, at, lang]);
+    const pt = pin ? `&pt=${pin[1].toFixed(3)},${pin[0].toFixed(3)}` : '';
+    window.history.replaceState(null, '', `#sdm-explorer?sp=${encodeURIComponent(selectedSdmId)}${v}${sp}${showOcc ? '&train=1' : ''}${showOcc && occBy !== DEFAULT_OCC_BY ? `&pts=${occBy}` : ''}${showObs === (view === 'categories') ? '' : `&obs=${+showObs}`}${view === 'uncertainty' && biv ? '&biv=1' : ''}${view === 'zones' && !zfut ? '&zfut=0' : ''}${view === 'zones' && zthr !== ZONE_SET ? `&zthr=${zthr === 'records' ? 'rec' : 'mx'}` : ''}${at ? `&at=${at}` : ''}${pt}${lang === 'FR' ? '&lang=fr' : ''}`);
+  }, [selectedSdmId, view, span, showOcc, occBy, showObs, biv, zfut, zthr, at, pin, lang]);
 
   // Esc leaves expanded mode (the sidebar search consumes Esc while its list is open)
   useEffect(() => {
@@ -160,7 +162,7 @@ export default function SdmExplorerView() {
         </button>
         {/* z-30: on a phone the open list sits over the map's bottom sheet */}
         <div className={`absolute inset-y-0 left-0 z-30 w-72 sm:w-[310px] md:w-[350px] transition-transform duration-300 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
-          <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); setView('suitability'); /* a newly picked species opens on the current map */ }} onCollapse={() => setIsSidebarOpen(false)} />
+          <SdmSidebar lang={lang} species={species} loading={loading} selectedId={selectedSdmId} onSelect={(id) => { setSelectedSdmId(id); setAt(null); setPin(null); setView('suitability'); /* a newly picked species opens on the current map */ }} onCollapse={() => setIsSidebarOpen(false)} />
         </div>
         {/* The range file depends on the class, known only once the species list is in */}
         {!loading && <SdmMap
@@ -175,6 +177,7 @@ export default function SdmExplorerView() {
           span={span}
           onSpanChange={setSpan}
           at={at}
+          pin={pin}
           onMoved={setAt}
           isExpanded={isExpanded}
           onToggleExpand={() => setIsExpanded(v => !v)}
