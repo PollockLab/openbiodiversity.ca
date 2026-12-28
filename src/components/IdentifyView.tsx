@@ -1,17 +1,22 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import { useLanguage } from '../lib/LanguageContext';
 import {
+  buildSdmExplorerHash,
   identifyFullScreenUrl,
   identifyIframeUrl,
   identifySpeciesFromHash,
+  isTrustedIdentifyOrigin,
+  parseIdentifyMessage,
 } from '../lib/identifyBridge';
 
 export default function IdentifyView() {
   const { lang } = useLanguage();
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [species, setSpecies] = useState<string | null>(() =>
     typeof window !== 'undefined' ? identifySpeciesFromHash(window.location.hash) : null,
   );
+  const [liveHash, setLiveHash] = useState<string | null>(null);
 
   useEffect(() => {
     const sync = () => setSpecies(identifySpeciesFromHash(window.location.hash));
@@ -19,8 +24,29 @@ export default function IdentifyView() {
     return () => window.removeEventListener('hashchange', sync);
   }, []);
 
+  useEffect(() => {
+    setLiveHash(null);
+  }, [species, lang]);
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (!isTrustedIdentifyOrigin(event.origin, window.location.hostname)) return;
+      const msg = parseIdentifyMessage(event.data);
+      if (!msg) return;
+      if (msg.type === 'wtid:state') {
+        setLiveHash(msg.hash || null);
+      } else if (msg.type === 'wtid:open-sdm') {
+        window.location.hash = buildSdmExplorerHash(msg, lang);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [lang]);
+
   const clearSpecies = () => {
     setSpecies(null);
+    setLiveHash(null);
     if (typeof window !== 'undefined' && window.location.hash !== '#identify') {
       window.history.replaceState(null, '', '#identify');
     }
@@ -45,7 +71,7 @@ export default function IdentifyView() {
           </button>
         )}
         <a
-          href={identifyFullScreenUrl(lang, species)}
+          href={identifyFullScreenUrl(lang, species, liveHash)}
           target="_blank"
           rel="noopener"
           className="ml-auto inline-flex items-center gap-1.5 min-h-11 sm:min-h-9 px-3.5 rounded-full border border-sage-200 bg-white text-sm font-semibold text-sage-700 hover:border-sage-500 hover:bg-sage-50 hover:text-sage-950 transition-colors"
@@ -57,6 +83,7 @@ export default function IdentifyView() {
 
       {/* dvh so the phone's browser bar doesn't push the frame's bottom off screen */}
       <iframe
+        ref={iframeRef}
         key={species ?? ''}
         src={identifyIframeUrl(lang, species)}
         title={species ? `${title}: ${species}` : title}
