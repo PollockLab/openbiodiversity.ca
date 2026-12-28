@@ -87,10 +87,22 @@ export function buildSdmExplorerHash(
   const parts = [`sp=${encodeURIComponent(msg.slug)}`];
   if (msg.view && msg.view !== 'suitability') parts.push(`view=${msg.view}`);
   if (msg.lat !== undefined && msg.lon !== undefined) {
-    parts.push(`at=7/${msg.lat.toFixed(3)}/${msg.lon.toFixed(3)}`);
+    const lat = msg.lat.toFixed(3);
+    const lon = msg.lon.toFixed(3);
+    parts.push(`at=7/${lat}/${lon}`, `pt=${lat},${lon}`);
   }
   if (lang === 'FR') parts.push('lang=fr');
   return `#sdm-explorer?${parts.join('&')}`;
+}
+
+export function parseObservationPin(pt: string | null): [number, number] | null {
+  const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec((pt ?? '').trim());
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lon = Number(m[2]);
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+    ? [lon, lat]
+    : null;
 }
 
 // Clear the header species chip when the embedded queue itself clears the species/taxa filter
