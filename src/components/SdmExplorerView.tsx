@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Compass, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
+import { Compass, ChevronDown, ChevronUp, ChevronRight, ScanSearch } from 'lucide-react';
+import { identifyTabHash } from '../lib/identifyBridge';
 import { loadSdmSpecies } from '../data/sdmModels';
 import { SDMModel } from '../types';
 import { ZONE_SET, ZONE_SETS, type ZoneSet } from '../data/sdmZones';
@@ -200,16 +201,30 @@ export default function SdmExplorerView() {
               </p>
             </div>
             
-            {statuses.length > 0 && (
-              <div className="flex flex-wrap justify-end gap-1.5">
-                {statuses.map(({ authority, displayValue, href, tone, title }) => {
-                  const className = `${STATUS_TONE_CLASSES[tone]} text-xs px-2.5 py-1 rounded-full font-sans font-bold`;
-                  return href
-                    ? <a key={authority} href={href} target="_blank" rel="noopener noreferrer" title={title} aria-label={displayValue} className={`${className} hover:underline`}>{displayValue}</a>
-                    : <span key={authority} title={title} aria-label={displayValue} className={className}>{displayValue}</span>;
-                })}
-              </div>
-            )}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {statuses.length > 0 && (
+                <div className="flex flex-wrap justify-end gap-1.5">
+                  {statuses.map(({ authority, displayValue, href, tone, title }) => {
+                    const className = `${STATUS_TONE_CLASSES[tone]} text-xs px-2.5 py-1 rounded-full font-sans font-bold`;
+                    return href
+                      ? <a key={authority} href={href} target="_blank" rel="noopener noreferrer" title={title} aria-label={displayValue} className={`${className} hover:underline`}>{displayValue}</a>
+                      : <span key={authority} title={title} aria-label={displayValue} className={className}>{displayValue}</span>;
+                  })}
+                </div>
+              )}
+              <a
+                href={identifyTabHash(selectedSpecies.scientificName)}
+                title={
+                  lang === 'EN'
+                    ? `Identify unverified iNaturalist photos of ${selectedSpecies.scientificName} in Canada`
+                    : `Identifier les photos iNaturalist à vérifier de ${selectedSpecies.scientificName} au Canada`
+                }
+                className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-9 px-3.5 rounded-full border border-sage-200 bg-sage-50 text-xs sm:text-sm font-semibold text-sage-800 hover:border-sage-500 hover:bg-sage-100 hover:text-sage-950 transition-colors"
+              >
+                <ScanSearch className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{lang === 'EN' ? 'Identify photos' : 'Identifier des photos'}</span>
+              </a>
+            </div>
           </div>
 
           <SdmSpeciesInfo slug={metadataSlug ?? selectedSpecies.id} lang={lang} onIucnAssessmentUrl={receiveIucnAssessmentUrl} onCountryStatuses={receiveCountryStatuses} />
