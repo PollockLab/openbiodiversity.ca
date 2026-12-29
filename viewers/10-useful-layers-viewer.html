@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>10 Useful Layers — Canada</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#eef0ed;
+    --water:#d7dcde; /* the SDM explorer's sea, land is drawn in layers/land.png */
+    --bg-panel:#ffffff;
+    --bg-panel-raised:#f1f2f0;
+    --bg-panel-hover:#e6e8e4;
+    --line:#dcded9;
+    --text:#20241f;
+    --text-muted:#666b62;
+    --text-dim:#686c63;
+    --accent:#3f8f52;
+    --accent-dim:#cfe6cf;
+    --amber:#d9a441;
+    --sidebar-w:296px;
+    --sidebar-w-collapsed:56px;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%; width:100%;
+    background:var(--bg-deep);
+    color:var(--text);
+    font-family:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+    overflow:hidden;
+  }
+  .app{
+    display:flex;
+    height:100vh;
+    width:100vw;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    width:var(--sidebar-w);
+    flex-shrink:0;
+    background:var(--bg-panel);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    transition:width .28s cubic-bezier(.4,0,.2,1);
+    position:relative;
+    z-index:20;
+  }
+  .sidebar.collapsed{
+    width:var(--sidebar-w-collapsed);
+  }
+
+  .sidebar-header{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:18px 18px 16px 18px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+    overflow:visible;
+    min-height:24px;
+  }
+  .sidebar-header::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background-image:
+      repeating-radial-gradient(circle at 85% -10%, transparent 0, transparent 22px, rgba(63,143,82,0.06) 23px, transparent 24px);
+    pointer-events:none;
+  }
+  .brand-text{
+    display:flex; flex-direction:column;
+    white-space:nowrap;
+    overflow:hidden;
+    transition:opacity .18s ease;
+  }
+  .sidebar.collapsed .brand-text{ opacity:0; pointer-events:none; }
+  .brand-title{
+    font-family:'Inter',system-ui,sans-serif;
+    font-weight:600;
+    font-size:15px;
+    letter-spacing:0.01em;
+    line-height:1.2;
+  }
+  .brand-sub{
+    font-family:'Inter',system-ui,sans-serif;
+    font-size:10px;
+    color:var(--text-dim);
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    margin-top:2px;
+  }
+
+  .collapse-btn{
+    position:absolute;
+    top:16px;
+    right:-14px;
+    width:28px; height:28px;
+    border-radius:50%;
+    background:#ffffff;
+    border:1px solid var(--line);
+    box-shadow:0 2px 6px rgba(0,0,0,0.18);
+    color:var(--text-muted);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    z-index:100;
+    transition:background .15s ease, color .15s ease, transform .28s cubic-bezier(.4,0,.2,1);
+  }
+  .collapse-btn:hover{ background:var(--bg-panel-hover); color:var(--accent); }
+  .sidebar.collapsed .collapse-btn{ transform:rotate(180deg); }
+  .collapse-btn svg{ width:14px; height:14px; }
+
+  .layer-list{
+    list-style:none;
+    margin:0;
+    padding:10px 10px 16px 10px;
+    overflow-y:auto;
+    overflow-x:hidden;
+    flex:1;
+  }
+  .sidebar.collapsed .layer-list{ overflow:hidden; }
+
+  .layer-list::-webkit-scrollbar{ width:6px; }
+  .layer-list::-webkit-scrollbar-thumb{ background:var(--line); border-radius:3px; }
+
+  .list-eyebrow{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    padding:10px 10px 8px 10px;
+    white-space:nowrap;
+  }
+  .sidebar.collapsed .list-eyebrow{ opacity:0; }
+
+  .layer-item{ margin-bottom:2px; }
+
+  .layer-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 10px;
+    border-radius:7px;
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+    transition:background .12s ease;
+    color:var(--text);
+  }
+  .layer-row:hover{ background:var(--bg-panel-raised); }
+  .layer-row:focus-visible, .sub-row:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+  .layer-row.disabled{
+    cursor:default;
+    color:var(--text-dim);
+  }
+  .layer-row.disabled:hover{ background:none; }
+  .layer-row.active{ color:var(--accent); background:rgba(63,143,82,0.10); }
+
+  .status-dot{
+    width:7px; height:7px;
+    border-radius:50%;
+    flex-shrink:0;
+    background:var(--text-dim);
+  }
+  .layer-row.available .status-dot{ background:var(--accent); box-shadow:0 0 6px rgba(63,143,82,0.45); }
+
+  .layer-name{
+    font-size:13.5px;
+    font-weight:500;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    flex:1;
+  }
+  .layer-row.disabled .layer-name{ font-weight:400; }
+
+  .soon-tag{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:9px;
+    letter-spacing:0.03em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    background:rgba(255,255,255,0.03);
+    border:1px solid var(--line);
+    padding:2px 6px;
+    border-radius:4px;
+    flex-shrink:0;
+  }
+
+  .chevron{
+    width:14px; height:14px;
+    flex-shrink:0;
+    color:var(--text-dim);
+    transition:transform .18s ease;
+  }
+  .layer-item.expanded .chevron{ transform:rotate(90deg); color:var(--text-muted); }
+
+  .sublist{
+    list-style:none;
+    margin:2px 0 6px 0;
+    padding:0;
+    max-height:0;
+    overflow:hidden;
+    transition:max-height .25s ease;
+  }
+  .layer-item.expanded .sublist{ max-height:320px; }
+
+  .sub-row{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:7px 10px 7px 30px;
+    margin-left:8px;
+    border-left:1px solid var(--line);
+    cursor:pointer;
+    font-size:13px;
+    color:var(--text-muted);
+    white-space:nowrap;
+    transition:background .12s ease, color .12s ease;
+  }
+  .sub-row:hover{ background:var(--bg-panel-raised); color:var(--text); }
+  .sub-row.active{
+    color:var(--accent);
+    background:rgba(63,143,82,0.10);
+    font-weight:500;
+  }
+  .sub-dot{
+    width:5px; height:5px;
+    border-radius:50%;
+    background:currentColor;
+    opacity:0.7;
+    flex-shrink:0;
+  }
+
+  .sidebar.collapsed .layer-name,
+  .sidebar.collapsed .soon-tag,
+  .sidebar.collapsed .chevron,
+  .sidebar.collapsed .sublist{
+    display:none;
+  }
+  .sidebar.collapsed .layer-row{ justify-content:center; padding:9px 0; }
+  .sidebar.collapsed .status-dot{ width:8px; height:8px; }
+
+  .sidebar-footer{
+    padding:12px 18px;
+    border-top:1px solid var(--line);
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:9.5px;
+    color:var(--text-dim);
+    letter-spacing:0.02em;
+    white-space:nowrap;
+    overflow:hidden;
+  }
+  .sidebar.collapsed .sidebar-footer{ opacity:0; }
+
+  /* ---------- Map area ---------- */
+  .map-area{
+    flex:1;
+    position:relative;
+    min-width:0;
+  }
+  #map{
+    width:100%; height:100%;
+    background:var(--water);
+  }
+  .leaflet-container{
+    background:var(--water);
+  }
+  .legend-borders{
+    display:flex; align-items:center; gap:6px;
+    margin-top:8px; padding-top:8px;
+    border-top:1px solid var(--line);
+    font-size:11px; color:var(--text-muted);
+    cursor:pointer;
+  }
+  .figure-btn{ margin-top:8px; width:100%; font:inherit; font-size:11px; color:var(--text); background:#fff; border:1px solid var(--line); border-radius:6px; padding:5px 0; cursor:pointer; }
+  .figure-btn:hover{ background:var(--accent-soft, #eef4ee); }
+  .figure-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .compare-row{ display:flex; align-items:center; gap:6px; margin-top:8px; font-size:11px; color:var(--text-muted); }
+  .compare-row select{ flex:1; min-width:0; font:inherit; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 4px; background:#fff; }
+  .swipe{ position:absolute; top:0; bottom:0; width:0; z-index:999; display:none; }
+  .swipe::before{ content:""; position:absolute; top:0; bottom:0; left:-1px; width:2px; background:#fff; box-shadow:0 0 0 1px rgba(32,36,31,.25); }
+  .swipe-grip{ position:absolute; top:50%; left:-14px; width:28px; height:28px; margin-top:-14px; border-radius:50%; background:#fff; border:1px solid var(--line); box-shadow:0 1px 4px rgba(0,0,0,.2); cursor:ew-resize; touch-action:none; display:grid; place-items:center; color:var(--text-muted); font-size:13px; }
+  .swipe-grip:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .swipe-key{ display:flex; align-items:center; gap:4px; margin-top:3px; font-size:10px; color:var(--text-dim); font-variant-numeric:tabular-nums; }
+  .swipe-key i{ width:64px; height:6px; border-radius:2px; background:linear-gradient(to right, #440154, #414487, #2a788e, #22a884, #7ad151, #fde725); }
+  .swipe-label{ position:absolute; top:132px; left:10px; white-space:nowrap; background:rgba(255,255,255,.9); border:1px solid var(--line); border-radius:6px; padding:3px 7px; font-size:11px; color:var(--text); pointer-events:none; }
+  /* Phones: the layer list opens over the map instead of squeezing it, and starts closed */
+  @media (max-width:640px){
+    .app{ position:relative; padding-left:var(--sidebar-w-collapsed); }
+    .sidebar{ position:absolute; top:0; bottom:0; left:0; box-shadow:4px 0 16px rgba(0,0,0,.12); }
+    .map-topbar{ left:12px; top:12px; max-width:calc(100% - 72px); padding:10px 12px; }
+    .map-topbar .desc{ display:none; }
+    .legend{ right:12px; bottom:12px; width:auto; max-width:calc(100% - 24px); }
+    .swipe-grip{ width:44px; height:44px; left:-22px; margin-top:-22px; }
+    .legend .legend-classes{ max-height:96px; }
+  }
+  .legend-kba{ margin-top:0; border-top:0; padding-top:4px; }
+  .legend-borders input{ margin:0; accent-color:var(--accent); }
+
+  .map-topbar{
+    position:absolute;
+    top:16px; left:16px;
+    z-index:1000;
+    background:rgba(255,255,255,0.9);
+    backdrop-filter:blur(6px);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 16px;
+    max-width:280px;
+    pointer-events:none;
+  }
+  .map-topbar .eyebrow{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:9.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:3px;
+  }
+  .map-topbar .title{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:16px;
+    font-weight:600;
+  }
+  .map-topbar .desc{
+    font-size:11.5px;
+    color:var(--text-muted);
+    margin-top:4px;
+    line-height:1.4;
+  }
+
+  .hover-tip{
+    position:absolute;
+    z-index:1000;
+    pointer-events:none;
+    transform:translate(14px, 14px);
+    background:var(--text);
+    color:#fff;
+    font-size:11.5px;
+    padding:4px 8px;
+    border-radius:6px;
+    white-space:pre;
+  }
+
+  .legend{
+    position:absolute;
+    bottom:20px; right:16px;
+    z-index:1000;
+    background:rgba(255,255,255,0.9);
+    backdrop-filter:blur(6px);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px 10px 14px;
+    width:230px;
+  }
+  .legend-label{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:9.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    margin-bottom:8px;
+  }
+  .legend-bar{
+    height:10px;
+    border-radius:3px;
+    width:100%;
+    background:linear-gradient(to right, #440154, #414487, #2a788e, #22a884, #7ad151, #fde725);
+  }
+  .legend-scale{
+    display:flex;
+    font-variant-numeric:tabular-nums;
+    justify-content:space-between;
+    margin-top:6px;
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:10.5px;
+    color:var(--text-muted);
+  }
+  .legend-unit{
+    font-size:10px;
+    color:var(--text-dim);
+    margin-top:4px;
+  }
+  .legend-gap{
+    margin-top:8px;
+    padding-top:7px;
+    border-top:1px solid var(--line);
+    font-size:10.5px;
+    line-height:1.45;
+    color:var(--text-muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .legend-gap b{ color:var(--text); font-weight:600; }
+  .legend-classes{
+    max-height:min(300px, 45vh);
+    overflow-y:auto;
+    scrollbar-width:thin;
+    scrollbar-color:var(--line) transparent;
+    /* fade the last row so a scrollable list reads as scrollable */
+    mask-image:linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    padding-bottom:8px;
+    font-size:10.5px;
+    color:var(--text-muted);
+  }
+  .legend-bivar{
+    display:grid;
+    grid-template-columns:auto 10px repeat(3, 22px);
+    justify-content:start;
+    grid-template-rows:repeat(3, 22px) auto auto;
+    gap:2px;
+    align-items:center;
+    font-size:10px;
+    color:var(--text-muted);
+    font-variant-numeric:tabular-nums;
+  }
+  .legend-bivar .cell{ width:22px; height:22px; border-radius:2px; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+  .legend-bivar .tick{ text-align:center; }
+  .legend-bivar .ax{ grid-column:3 / 6; text-align:center; color:var(--text-dim); margin-top:2px; }
+  .legend-bivar .ay{ grid-row:1 / 4; grid-column:1; writing-mode:vertical-rl; transform:rotate(180deg); color:var(--text-dim); text-align:center; padding-left:2px; }
+  .legend-class{ display:flex; align-items:center; gap:8px; padding:2px 0; }
+  .legend-swatches{ display:flex; flex-wrap:wrap; gap:2px; flex-shrink:0; }
+  .legend-classes.grouped .legend-swatches{ width:44px; }
+  .legend-swatch{
+    width:12px; height:12px;
+    border-radius:2px;
+    border:1px solid rgba(0,0,0,0.15);
+    flex-shrink:0;
+  }
+
+  .empty-state{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    gap:8px;
+    text-align:center;
+    pointer-events:none;
+    z-index:500;
+  }
+  .empty-state.hidden{ display:none; }
+  .empty-state .glyph{
+    width:40px; height:40px;
+    color:var(--text-dim);
+    margin-bottom:6px;
+  }
+  .empty-state .msg{
+    font-family:'Inter',ui-sans-serif,system-ui,sans-serif;
+    font-size:15px;
+    color:var(--text-muted);
+  }
+  .empty-state .sub{
+    font-size:12px;
+    color:var(--text-dim);
+    max-width:280px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+
+      <div class="brand-text">
+        <div class="brand-title">10 Useful Layers</div>
+      </div>
+      <button class="collapse-btn" id="collapseBtn" title="Collapse sidebar">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+
+    <ul class="layer-list" id="layerList"></ul>
+
+    
+  </aside>
+  <!-- phones start with the list closed; set before the Leaflet script blocks, so it never paints open -->
+  <script>if (matchMedia("(max-width:640px)").matches) document.getElementById("sidebar").classList.add("collapsed");</script>
+
+  <main class="map-area">
+    <div id="map"></div>
+
+    <div class="empty-state" id="emptyState">
+      <svg class="glyph" viewBox="0 0 24 24" fill="none"><path d="M9 20l-6-3V4l6 3m0 13l6-3m-6 3V7m6 10l6 3V6l-6-3m0 17V4m0 3L9 4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="msg">Select a layer to begin</div>
+      <div class="sub">Choose a layer in the sidebar.</div>
+    </div>
+
+    <div class="map-topbar" id="topbar" style="display:none;">
+      <div class="eyebrow" id="topbarEyebrow">—</div>
+      <div class="title" id="topbarTitle">—</div>
+      <div class="desc" id="topbarDesc"></div>
+    </div>
+
+    <div class="hover-tip" id="hoverTip" hidden></div>
+
+    <div class="swipe" id="swipe"><div class="swipe-grip" id="swipeGrip" tabindex="0" role="slider" aria-label="Compare split" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">&#8596;</div><div class="swipe-label" id="swipeLabel"></div></div>
+
+    <div class="legend" id="legend" style="display:none;">
+      <div class="legend-label" id="legendLabel"></div>
+      <div id="legendContinuous">
+        <div class="legend-bar"></div>
+        <div class="legend-scale">
+          <span id="legendMin">0</span>
+          <span id="legendMax">0</span>
+        </div>
+        <div class="legend-unit" id="legendUnit"></div>
+        <div class="legend-gap" id="legendGap" hidden></div>
+      </div>
+      <div class="legend-classes" id="legendClasses" style="display:none;"></div>
+      <div class="legend-bivar" id="legendBivar" style="display:none;"></div>
+      <label class="legend-borders"><input type="checkbox" id="bordersToggle" checked> Borders</label>
+      <label class="legend-borders legend-kba"><input type="checkbox" id="kbaToggle"> KBA outlines</label>
+      <label class="compare-row">Compare <select id="compareSelect"><option value="">None</option></select></label>
+      <button type="button" class="figure-btn" id="figureBtn">Save figure (PNG)</button>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+
+/* French when opened with ?lang=fr (the site's FR toggle sets it). Ecoregion proper names stay in English. */
+const LANG = new URLSearchParams(location.search).get("lang") === "fr" ? "fr" : "en";
+const FR = {
+"10 Useful Layers": "10 couches utiles",
+"Select a layer to begin": "Choisissez une couche pour commencer",
+"Choose a layer in the sidebar.": "Choisissez une couche dans le panneau latéral.",
+"Compare split": "Séparation de la comparaison",
+"Save figure (PNG)": "Enregistrer la figure (PNG)",
+"Borders": "Frontières",
+"KBA outlines": "Contours des ZCB",
+"Compare": "Comparer",
+"None": "Aucune",
+"Soon": "Bientôt",
+"Collapse sidebar": "Réduire le panneau",
+"Key Biodiversity Area outline ·": "Contour de zone clé pour la biodiversité ·",
+"borders: Natural Earth": "frontières : Natural Earth",
+"10 Useful Layers (Pollock Lab)": "10 couches utiles (Laboratoire Pollock)",
+"Richness": "Richesse",
+"Endemism": "Endémisme",
+"KBA": "ZCB",
+"Connectivity": "Connectivité",
+"Biodiversity knowledge index": "Indice de connaissance de la biodiversité",
+"Bioregions": "Biorégions",
+"Land cover": "Couverture terrestre",
+"Human footprint": "Empreinte humaine",
+"Carbon": "Carbone",
+"Land tenure protection": "Régime foncier et protection",
+"Richness of vertebrate species per 1 km cell, by taxon.": "Richesse en espèces de vertébrés par cellule de 1 km, par taxon.",
+"Richness of bird species per 1 km cell, by taxon.": "Richesse en espèces d'oiseaux par cellule de 1 km, par taxon.",
+"Richness of mammal species per 1 km cell, by taxon.": "Richesse en espèces de mammifères par cellule de 1 km, par taxon.",
+"Richness of amphibian species per 1 km cell, by taxon.": "Richesse en espèces d'amphibiens par cellule de 1 km, par taxon.",
+"Richness of reptile species per 1 km cell, by taxon.": "Richesse en espèces de reptiles par cellule de 1 km, par taxon.",
+"Richness of vascular plant species per 1 km cell, by taxon.": "Richesse en espèces de plantes vasculaires par cellule de 1 km, par taxon.",
+"Richness of species at risk per 1 km cell: 332 animals and plants assessed by COSEWIC as Endangered, Threatened or Special Concern.": "Richesse en espèces en péril par cellule de 1 km : 332 animaux et plantes évalués par le COSEPAC comme en voie de disparition, menacés ou préoccupants.",
+"Richness of species at risk per 1 km cell: 44 animals and plants on the IUCN Red List as Critically Endangered, Endangered or Vulnerable.": "Richesse en espèces en péril par cellule de 1 km : 44 animaux et plantes inscrits sur la Liste rouge de l'UICN comme en danger critique, en danger ou vulnérables.",
+"Richness per cell": "Richesse par cellule",
+"Low → high richness": "Faible → forte richesse",
+"Endemism per 300m grid cell, by taxon.": "Endémisme par cellule de 300 m, par taxon.",
+"Endemism per cell": "Endémisme par cellule",
+"Low → high endemism": "Faible → fort endémisme",
+"Key Biodiversity Areas, resampled to the display grid (a cell is shown if any KBA falls in it).": "Zones clés pour la biodiversité, rééchantillonnées sur la grille d'affichage (une cellule est affichée si une ZCB s'y trouve).",
+"Key Biodiversity Areas": "Zones clés pour la biodiversité",
+"Key Biodiversity Area": "Zone clé pour la biodiversité",
+"Modelled current density, 300m grid cells. Higher values mean more of the modelled movement flows through the cell.": "Densité de courant modélisée, cellules de 300 m. Plus la valeur est élevée, plus le mouvement modélisé traverse la cellule.",
+"Current density": "Densité de courant",
+"Low → high connectivity": "Faible → forte connectivité",
+"How well iNaturalist records cover each hexagonal cell's species (biodiversity coverage) and its climate (climate coverage), by taxon group. Each axis has three classes, low to high.": "Dans quelle mesure les observations iNaturalist couvrent les espèces (couverture de la biodiversité) et le climat (couverture climatique) de chaque cellule hexagonale, par groupe taxonomique. Chaque axe compte trois classes, de faible à élevée.",
+"Coverage": "Couverture",
+"Biodiversity coverage": "Couverture de la biodiversité",
+"Climate coverage": "Couverture climatique",
+"Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.": "Biorégions issues du regroupement de modèles de distribution d'espèces, à trois niveaux emboîtés. Chaque groupe porte le nom de l'écozone, de l'écoprovince ou de l'écorégion officielle qu'il recoupe le plus.",
+"Cluster": "Groupe",
+"Clusters by main region": "Groupes par région principale",
+"Land cover classes, mode of 300m cells.": "Classes de couverture terrestre, mode des cellules de 300 m.",
+"Land cover class": "Classe de couverture terrestre",
+"Cumulative human pressure, 300m grid cells.": "Pression humaine cumulée, cellules de 300 m.",
+"Human footprint index": "Indice d'empreinte humaine",
+"Low → high pressure": "Faible → forte pression",
+"Total carbon stock (soil to 1 m plus forest), kg/m². Source: Canadian carbon stocks, Sothe et al. 2022.": "Stock total de carbone (sol jusqu'à 1 m et forêt), kg/m². Source : stocks de carbone du Canada, Sothe et al. 2022.",
+"Carbon stock (kg/m²)": "Stock de carbone (kg/m²)",
+"Low → high carbon": "Faible → fort stock de carbone",
+"Land tenure and protection classes, mode of 300m cells.": "Classes de régime foncier et de protection, mode des cellules de 300 m.",
+"Tenure class": "Classe de régime foncier",
+"All taxa": "Tous les taxons",
+"All vertebrates": "Tous les vertébrés",
+"Amphibians": "Amphibiens",
+"Animals": "Animaux",
+"Arthropods": "Arthropodes",
+"Birds": "Oiseaux",
+"Chordates": "Cordés",
+"Ecoprovinces": "Écoprovinces",
+"Ecoregions": "Écorégions",
+"Ecozones": "Écozones",
+"Fungi": "Champignons",
+"Mammals": "Mammifères",
+"Plants": "Plantes",
+"Species at risk (COSEWIC)": "Espèces en péril (COSEPAC)",
+"Species at risk (IUCN)": "Espèces en péril (UICN)",
+"Threatened species": "Espèces menacées",
+"Vascular plants": "Plantes vasculaires",
+"Temperate or sub-polar needleleaf forest": "Forêt de conifères tempérée ou subpolaire",
+"Sub-polar taiga needleleaf forest": "Forêt de conifères de la taïga subpolaire",
+"Temperate or sub-polar broadleaf deciduous forest": "Forêt de feuillus tempérée ou subpolaire",
+"Mixed forest": "Forêt mixte",
+"Temperate or sub-polar shrubland": "Arbustaie tempérée ou subpolaire",
+"Temperate or sub-polar grassland": "Prairie tempérée ou subpolaire",
+"Sub-polar or polar shrubland-lichen-moss": "Arbustaie-lichen-mousse subpolaire ou polaire",
+"Sub-polar or polar grassland-lichen-moss": "Prairie-lichen-mousse subpolaire ou polaire",
+"Sub-polar or polar barren-lichen-moss": "Terrain stérile-lichen-mousse subpolaire ou polaire",
+"Wetland": "Milieu humide",
+"Cropland": "Terres cultivées",
+"Barren land": "Terrain stérile",
+"Urban": "Zone urbaine",
+"Water": "Eau",
+"Snow and ice": "Neige et glace",
+"Indigenous": "Autochtone",
+"Private": "Privé",
+"Protected": "Protégé",
+"Public": "Public",
+"Other": "Autre",
+"Boreal Cordillera": "Cordillère boréale",
+"Boreal Plains": "Plaines boréales",
+"Boreal Shield": "Bouclier boréal",
+"Hudson Plains": "Plaines hudsoniennes",
+"Montane Cordillera": "Cordillère montagnarde",
+"Northern Arctic": "Haut-Arctique",
+"Southern Arctic": "Bas-Arctique",
+"Pacific Maritime": "Maritime du Pacifique",
+"Prairies": "Prairies",
+"Taiga Shield": "Taïga du Bouclier"
+};
+const t = s => LANG === "fr" ? FR[s] || (/^Ecoprovince \d+$/.test(s) ? s.replace("Ecoprovince", "Écoprovince") : s) : s;
+if (LANG === "fr") {
+  document.documentElement.lang = "fr";
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) { const n = walk.currentNode, k = n.textContent.trim(); if (FR[k]) n.textContent = n.textContent.replace(k, FR[k]); }
+  document.querySelectorAll("[title],[aria-label]").forEach(el => ["title", "aria-label"].forEach(a => el.hasAttribute(a) && el.setAttribute(a, t(el.getAttribute(a)))));
+}
+
+const SUBLAYER_ORDER = ["vertebrate","birds","mammals","amphibians","reptiles","threatened"];
+
+/* Top-level project layers. Expandable ones have a per-taxon dict in LAYER_DATA. */
+const PROJECT_LAYERS = [
+  { id: "richness",     name: "Richness",        available: true,  expandable: true,
+    order: ["vertebrate","birds","mammals","amphibians","reptiles","plants","cosewic","iucn"],
+    eyebrow: "Richness",
+    descs: {
+      vertebrate: "Richness of vertebrate species per 1 km cell, by taxon.",
+      birds:      "Richness of bird species per 1 km cell, by taxon.",
+      mammals:    "Richness of mammal species per 1 km cell, by taxon.",
+      amphibians: "Richness of amphibian species per 1 km cell, by taxon.",
+      reptiles:   "Richness of reptile species per 1 km cell, by taxon.",
+      plants:     "Richness of vascular plant species per 1 km cell, by taxon.",
+      cosewic:    "Richness of species at risk per 1 km cell: 332 animals and plants assessed by COSEWIC as Endangered, Threatened or Special Concern.",
+      iucn:       "Richness of species at risk per 1 km cell: 44 animals and plants on the IUCN Red List as Critically Endangered, Endangered or Vulnerable.",
+    },
+    label: "Richness per cell", unit: "Low → high richness" },
+  { id: "endemism",     name: "Endemism",                 available: true,  expandable: true,
+    eyebrow: "Endemism", desc: "Endemism per 300m grid cell, by taxon.",
+    label: "Endemism per cell", unit: "Low → high endemism" },
+  { id: "kba",          name: "KBA",   available: true,  expandable: false,
+    eyebrow: "KBA", desc: "Key Biodiversity Areas, resampled to the display grid (a cell is shown if any KBA falls in it).",
+    label: "Key Biodiversity Areas" },
+  { id: "connectivity", name: "Connectivity",  available: true,  expandable: false,
+    eyebrow: "Connectivity", desc: "Modelled current density, 300m grid cells. Higher values mean more of the modelled movement flows through the cell.",
+    label: "Current density", unit: "Low → high connectivity" },
+  { id: "bki",          name: "Biodiversity knowledge index", available: true, expandable: true,
+    order: ["all","vertebrata","aves","mammalia","amphibia","reptilia","arthropoda","plantae","fungi"],
+    eyebrow: "Biodiversity knowledge index", desc: "How well iNaturalist records cover each hexagonal cell's species (biodiversity coverage) and its climate (climate coverage), by taxon group. Each axis has three classes, low to high.",
+    label: "Coverage", xLabel: "Biodiversity coverage", yLabel: "Climate coverage" },
+  { id: "ecoregions",   name: "Bioregions",               available: true,  expandable: true,
+    order: ["ecozones","ecoprovinces","ecoregions"],
+    eyebrow: "Bioregions", desc: "Bioregions from clustering species distribution models, at three nested levels. Each cluster is named after the official ecozone, ecoprovince or ecoregion it overlaps most.",
+    label: "Cluster", legendTitle: "Clusters by main region" },
+  { id: "landcover",    name: "Land cover",               available: true,  expandable: false,
+    eyebrow: "Land cover", desc: "Land cover classes, mode of 300m cells.", label: "Land cover class" },
+  { id: "footprint",    name: "Human footprint",          available: true,  expandable: false,
+    eyebrow: "Human footprint", desc: "Cumulative human pressure, 300m grid cells.",
+    label: "Human footprint index", unit: "Low → high pressure" },
+  { id: "carbon",       name: "Carbon",           available: true,  expandable: false,
+    eyebrow: "Carbon", desc: "Total carbon stock (soil to 1 m plus forest), kg/m². Source: Canadian carbon stocks, Sothe et al. 2022.",
+    label: "Carbon stock (kg/m²)", unit: "Low → high carbon" },
+  { id: "tenure",       name: "Land tenure protection", available: true,  expandable: false,
+    eyebrow: "Land tenure protection", desc: "Land tenure and protection classes, mode of 300m cells.",
+    label: "Tenure class" },
+];
+
+PROJECT_LAYERS.forEach(l => {
+  ["name", "eyebrow", "desc", "label", "unit", "legendTitle", "xLabel", "yLabel"].forEach(f => l[f] && (l[f] = t(l[f])));
+  if (l.descs) for (const k in l.descs) l.descs[k] = t(l.descs[k]);
+});
+
+/* Share of the layer's top 5 % cells inside KBAs vs the KBA share of all cells (scripts/kba_hotspots.py).
+   p comes from 199 random shifts of the KBA map, which keep both maps' clumping. */
+function showGap(k) {
+  const el = document.getElementById("legendGap");
+  el.hidden = !k;
+  if (!k) return;
+  const h = k.top5, pct = x => (100 * x).toLocaleString(LANG, { maximumFractionDigits: 1 }) + " %";
+  const ratio = h.ratio.toLocaleString(LANG, { maximumFractionDigits: 1 }) + "×";
+  const sig = h.p <= 0.05;
+  el.innerHTML = LANG === "fr"
+    ? `<b>Points chauds (5 % supérieurs) dans les ZCB : ${pct(h.share)}</b><br>contre ${pct(k.expected)} attendu, soit ${ratio}, ${sig ? "plus que des ZCB déplacées au hasard" : "dans la marge de ZCB déplacées au hasard"} (p = ${h.p})`
+    : `<b>Top 5 % hotspots inside KBAs: ${pct(h.share)}</b><br>vs ${pct(k.expected)} expected, so ${ratio}, ${sig ? "more than randomly shifted KBAs give" : "within what randomly shifted KBAs give"} (p = ${h.p})`;
+  el.title = LANG === "fr"
+    ? "Part des cellules de 900 m du 5 % supérieur couvertes par une ZCB, comparée à la part de toutes les cellules. p : 199 déplacements aléatoires de la carte des ZCB, qui gardent leur regroupement spatial."
+    : "Share of the top 5 % of 900 m cells covered by a KBA, against the share of all cells. p: 199 random shifts of the KBA map, which keep its spatial clumping.";
+}
+
+/* id -> data (single layers) or id -> { taxon: data } (expandable), loaded from
+   layers/layers.json (see scripts/render_useful_layers.py). */
+const LAYER_DATA = {};
+
+/* ---------------- Build sidebar ---------------- */
+const layerListEl = document.getElementById("layerList");
+
+/* Rows are divs: make them reachable and operable from the keyboard */
+function asButton(el) {
+  el.tabIndex = 0;
+  el.setAttribute("role", "button");
+  el.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); }
+  });
+}
+
+function buildSidebar() {
+PROJECT_LAYERS.forEach(layer => {
+  if (layer.available && !LAYER_DATA[layer.id]) layer.available = false; // layers.json missing
+  const li = document.createElement("li");
+  li.className = "layer-item";
+
+  const row = document.createElement("div");
+  row.className = "layer-row" + (layer.available ? " available" : " disabled");
+  row.dataset.id = layer.id;
+
+  const dot = document.createElement("span");
+  dot.className = "status-dot";
+  row.appendChild(dot);
+
+  const name = document.createElement("span");
+  name.className = "layer-name";
+  name.textContent = layer.name;
+  row.appendChild(name);
+
+  if (!layer.available) {
+    const tag = document.createElement("span");
+    tag.className = "soon-tag";
+    tag.textContent = t("Soon");
+    row.appendChild(tag);
+  } else if (layer.expandable) {
+    const chev = document.createElement("span");
+    chev.className = "chevron";
+    chev.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    row.appendChild(chev);
+  }
+
+  li.appendChild(row);
+  if (layer.available) asButton(row);
+
+  if (layer.expandable && layer.available) {
+    const sublist = document.createElement("ul");
+    sublist.className = "sublist";
+
+    (layer.order || SUBLAYER_ORDER).forEach(key => {
+      const data = LAYER_DATA[layer.id][key];
+      if (!data) return;
+      const subRow = document.createElement("li");
+      subRow.className = "sub-row";
+      subRow.dataset.key = key;
+      subRow.innerHTML = `<span class="sub-dot"></span><span>${data.title}</span>`;
+      asButton(subRow);
+      subRow.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectLayer(layer, key, subRow);
+      });
+      sublist.appendChild(subRow);
+    });
+
+    li.appendChild(sublist);
+
+    row.addEventListener("click", () => {
+      li.classList.toggle("expanded");
+    });
+  } else if (layer.available) {
+    row.addEventListener("click", () => selectLayer(layer, null, row));
+  }
+
+  layerListEl.appendChild(li);
+});
+}
+
+/* ---------------- Sidebar collapse ---------------- */
+const sidebar = document.getElementById("sidebar");
+const collapseBtn = document.getElementById("collapseBtn");
+const phone = matchMedia("(max-width:640px)");
+collapseBtn.addEventListener("click", () => {
+  sidebar.classList.toggle("collapsed");
+  setTimeout(() => map.invalidateSize(), 300);
+});
+
+/* ---------------- Leaflet map (custom CRS, no basemap) ---------------- */
+const map = L.map("map", {
+  crs: L.CRS.Simple,
+  minZoom: -2,
+  maxZoom: 6,
+  zoomControl: false,
+  attributionControl: false,
+});
+map.setView([0, 0], -2);
+L.control.zoom({ position: "topright" }).addTo(map);
+
+let currentOverlay = null;
+let currentLayerData = null;
+let usingHiRes = false;
+
+/* Zoom level at which we swap the overview image for the sharper detail image.
+   Both images are drawn into the exact same bounds, so the swap is invisible
+   except that the picture gets crisper. */
+const HI_RES_ZOOM_THRESHOLD = 0;
+
+function tierForZoom(zoom) {
+  return zoom >= HI_RES_ZOOM_THRESHOLD ? "hi" : "overview";
+}
+
+/* Land (Natural Earth, minus lakes) under every layer on the water-coloured map, and country / province lines over it */
+let base = null, land = null, landHi = false, kbaLine = null;
+const borders = L.layerGroup();
+function addBase(b) {
+  if (!b) return;
+  base = b;
+  landHi = map.getZoom() >= HI_RES_ZOOM_THRESHOLD;
+  land = L.imageOverlay(landHi ? b.srcHi : b.src, b.bounds,
+    { interactive: false, pane: "tilePane" }).addTo(map);
+  map.createPane("borders").style.zIndex = 450;
+  const line = { pane: "borders", interactive: false, lineCap: "round", lineJoin: "round" };
+  L.polyline(b.provincial, { ...line, color: "#8a9099", weight: 0.7, opacity: 0.6 }).addTo(borders);
+  L.polyline(b.national, { ...line, color: "#5b6170", weight: 1.1, opacity: 0.7 }).addTo(borders);
+  borders.addTo(map);
+  /* KBA edges on the data grid, so any layer's hotspots can be read against them */
+  kbaLine = L.imageOverlay(landHi ? b.kbaHi : b.kba, b.grid, { interactive: false, pane: "borders" });
+  const kbaToggle = document.getElementById("kbaToggle");
+  kbaToggle.addEventListener("change", () => kbaToggle.checked ? kbaLine.addTo(map) : kbaLine.remove());
+  const toggle = document.getElementById("bordersToggle");
+  toggle.addEventListener("change", () => toggle.checked ? borders.addTo(map) : borders.remove());
+}
+
+/* Swipe compare: a second layer to the right of a draggable split, clipped in layer space so it stays put while panning */
+const swipeEl = document.getElementById("swipe"), swipeGrip = document.getElementById("swipeGrip");
+let compareOverlay = null, compareData = null, split = 0.5, shownHash = "", compareValue = "";
+/* #layer/key, plus ?vs=layer/key when comparing, so a comparison can be shared as a link */
+const writeHash = () => history.replaceState(null, "", "#" + shownHash + (compareValue ? "?vs=" + compareValue : ""));
+map.createPane("compare").style.zIndex = 401;
+function clipCompare() {
+  if (!compareOverlay) return;
+  const size = map.getSize(), x = Math.round(size.x * split);
+  const nw = map.containerPointToLayerPoint([x, 0]), se = map.containerPointToLayerPoint(size);
+  map.getPane("compare").style.clip = `rect(${nw.y}px, ${se.x}px, ${se.y}px, ${nw.x}px)`;
+  swipeEl.style.left = x + "px";
+  swipeGrip.setAttribute("aria-valuenow", Math.round(split * 100));
+}
+function setCompare(value) {
+  if (compareOverlay) { compareOverlay.remove(); compareOverlay = null; }
+  compareValue = value;
+  writeHash();
+  const [id, key] = value.split("/");
+  compareData = value ? (key ? LAYER_DATA[id][key] : LAYER_DATA[id]) : null;
+  swipeEl.style.display = compareData ? "block" : "none";
+  if (!compareData) return;
+  loadProbe(PROJECT_LAYERS.find(l => l.id === id), compareData);
+  compareOverlay = L.imageOverlay(usingHiRes ? compareData.srcHi : compareData.src, [[0, 0], [compareData.h, compareData.w]],
+    { interactive: false, pane: "compare" }).addTo(map);
+  const layer = PROJECT_LAYERS.find(l => l.id === id);
+  const label = document.getElementById("swipeLabel");
+  label.textContent = (key && layer.eyebrow !== compareData.title ? layer.eyebrow + ": " : "") + compareData.title;
+  /* continuous layers get their own scale, categorical ones are read through the hover tip */
+  if (!compareData.classes) {
+    const scale = label.appendChild(Object.assign(document.createElement("span"), { className: "swipe-key" }));
+    scale.append(fmt(compareData.vmin), document.createElement("i"), fmt(compareData.vmax));
+  }
+  clipCompare();
+}
+function buildCompare() {
+  const sel = document.getElementById("compareSelect");
+  PROJECT_LAYERS.filter(l => l.available).forEach(l => {
+    const keys = l.expandable ? (l.order || SUBLAYER_ORDER).filter(k => LAYER_DATA[l.id][k]) : [null];
+    const parent = keys.length > 1 ? sel.appendChild(Object.assign(document.createElement("optgroup"), { label: l.name })) : sel;
+    keys.forEach(k => parent.appendChild(new Option(k ? LAYER_DATA[l.id][k].title : l.name, k ? `${l.id}/${k}` : l.id)));
+  });
+  sel.addEventListener("change", () => setCompare(sel.value));
+}
+map.on("move zoom resize", clipCompare);
+swipeGrip.addEventListener("pointerdown", e => {
+  swipeGrip.setPointerCapture(e.pointerId);
+  const move = ev => {
+    const r = map.getContainer().getBoundingClientRect();
+    split = Math.min(0.98, Math.max(0.02, (ev.clientX - r.left) / r.width));
+    clipCompare();
+  };
+  swipeGrip.addEventListener("pointermove", move);
+  swipeGrip.addEventListener("pointerup", () => swipeGrip.removeEventListener("pointermove", move), { once: true });
+  L.DomEvent.stop(e);
+});
+swipeGrip.addEventListener("keydown", e => {
+  const step = { ArrowLeft: -0.05, ArrowRight: 0.05 }[e.key];
+  if (!step) return;
+  e.preventDefault();
+  split = Math.min(0.98, Math.max(0.02, split + step));
+  clipCompare();
+});
+L.DomEvent.disableClickPropagation(swipeEl);
+
+function applyTier(tier) {
+  if (land && landHi !== (tier === "hi")) {
+    landHi = tier === "hi";
+    land.setUrl(landHi ? base.srcHi : base.src);
+    kbaLine.setUrl(landHi ? base.kbaHi : base.kba);
+  }
+  if (compareOverlay) compareOverlay.setUrl(tier === "hi" ? compareData.srcHi : compareData.src);
+  if (!currentOverlay || !currentLayerData) return;
+  const wantHi = tier === "hi";
+  if (wantHi === usingHiRes) return;
+  usingHiRes = wantHi;
+  currentOverlay.setUrl(wantHi ? currentLayerData.srcHi : currentLayerData.src);
+}
+
+function fmt(v) {
+  if (v === 0 || Math.abs(v) >= 0.01) return String(v);
+  /* 9.36e-6 -> 9.36 × 10⁻⁶ */
+  const [m, e] = v.toExponential(2).split("e");
+  const sup = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+  return `${m} × 10${[...e.replace("+", "")].map(c => sup[c]).join("")}`;
+}
+
+function selectLayer(layer, key, rowEl) {
+  const data = key ? LAYER_DATA[layer.id][key] : LAYER_DATA[layer.id];
+  if (!data) return;
+
+  document.querySelectorAll(".sub-row, .layer-row").forEach(r => r.classList.remove("active"));
+  if (rowEl) rowEl.classList.add("active");
+
+  /* Bounds stay fixed regardless of which resolution tier is loaded -
+     Leaflet stretches whichever image is active to fill them, so swapping
+     tiers never shifts or rescales what's on screen. */
+  const bounds = [[0, 0], [data.h, data.w]];
+
+  currentLayerData = data;
+  usingHiRes = map.getZoom() >= HI_RES_ZOOM_THRESHOLD;
+
+  /* All layers share one grid: fit once, then keep the view so layers can be compared in place */
+  const first = !currentOverlay;
+  if (currentOverlay) {
+    map.removeLayer(currentOverlay);
+  }
+  currentOverlay = L.imageOverlay(
+    usingHiRes ? data.srcHi : data.src,
+    bounds,
+    { interactive: false }
+  ).addTo(map);
+  if (first) map.fitBounds(bounds, { padding: [20, 20] });
+  if (phone.matches && rowEl) sidebar.classList.add("collapsed");
+  shownHash = layer.id + (key ? "/" + key : "");
+  writeHash();
+  loadProbe(layer, data);
+
+  document.getElementById("emptyState").classList.add("hidden");
+  document.getElementById("topbar").style.display = "block";
+  document.getElementById("legend").style.display = "block";
+  /* the group name only helps above a sub-layer title */
+  document.getElementById("topbarEyebrow").textContent = layer.eyebrow === data.title ? "" : layer.eyebrow;
+  document.getElementById("topbarTitle").textContent = data.title;
+  document.getElementById("topbarDesc").textContent = (layer.descs && layer.descs[key]) || layer.desc;
+  document.getElementById("legendLabel").textContent = layer.legendTitle || layer.label;
+  showGap(data.kba);
+
+  /* Categorical layers get a swatch list, continuous ones the gradient bar */
+  const classesEl = document.getElementById("legendClasses");
+  const bivarEl = document.getElementById("legendBivar");
+  const categorical = !!data.classes;
+  classesEl.style.display = categorical && !data.bivariate ? "block" : "none";
+  bivarEl.style.display = data.bivariate ? "grid" : "none";
+  document.getElementById("legendContinuous").style.display = categorical ? "none" : "block";
+  if (data.bivariate) {
+    /* 3 x 3 grid, y class up the side, x class along the bottom; value = 10 * x + y */
+    const col = Object.fromEntries(data.classes.map(c => [c.value, c.color]));
+    let html = `<span class="ay">${layer.yLabel} →</span>`;
+    for (const y of [3, 2, 1]) for (const x of [1, 2, 3])
+      html += `<span class="cell" style="grid-row:${4 - y};grid-column:${x + 2};background:${col[10 * x + y] || "transparent"}" title="${layer.xLabel} ${x}, ${layer.yLabel} ${y}"></span>`;
+    html += [1, 2, 3].map(x => `<span class="tick" style="grid-row:4;grid-column:${x + 2}">${x}</span>`).join("");
+    html += [3, 2, 1].map(y => `<span class="tick" style="grid-row:${4 - y};grid-column:2">${y}</span>`).join("");
+    html += `<span class="ax" style="grid-row:5">${layer.xLabel} →</span>`;
+    bivarEl.innerHTML = html;
+  } else if (categorical) {
+    /* classes sharing a label (several clusters in one ecoregion) share a row, one swatch each */
+    const groups = new Map();
+    data.classes.forEach(c => groups.set(c.label, [...(groups.get(c.label) || []), c]));
+    classesEl.classList.toggle("grouped", groups.size < data.classes.length);
+    classesEl.innerHTML = [...groups].map(([label, cs]) =>
+      `<div class="legend-class"><span class="legend-swatches">${cs.map(c =>
+        `<span class="legend-swatch" style="background:${c.color}" title="${layer.label} ${c.value}"></span>`).join("")}</span><span>${label}</span></div>`).join("");
+  } else {
+    document.getElementById("legendMin").textContent = fmt(data.vmin);
+    document.getElementById("legendMax").textContent = fmt(data.vmax);
+    document.getElementById("legendUnit").textContent = layer.unit;
+  }
+}
+
+map.on("zoomend", () => {
+  applyTier(tierForZoom(map.getZoom()));
+});
+
+/* ---------------- Figure export ---------------- */
+/* The shown layer over water, land, and the borders and KBA outlines that are switched on, at the high-res tier,
+   with its title, key and sources underneath: a map ready for a report, without the viewer's chrome.
+   While comparing, the compared layer gets a second panel to the right, which reads better in print than a swipe. */
+const loadImg = src => new Promise((ok, fail) => Object.assign(new Image(), { onload() { ok(this); }, onerror: fail, src }));
+async function exportFigure() {
+  const eyebrow = document.getElementById("topbarEyebrow").textContent, title = document.getElementById("topbarTitle").textContent;
+  const panels = [{ data: currentLayerData, key: document.getElementById("legendLabel").textContent,
+    title: [...new Set([eyebrow, title])].filter(t => t && t !== "—").join(": ") }];
+  if (compareData) {
+    const layer = PROJECT_LAYERS.find(l => l.id === compareValue.split("/")[0]);
+    panels.push({ data: compareData, key: layer.legendTitle || layer.label, title: document.getElementById("swipeLabel").firstChild.textContent });
+  }
+  const [landImg, kbaImg, ...imgs] = await Promise.all([base.srcHi, base.kbaHi, ...panels.map(p => p.data.srcHi)].map(loadImg));
+  const W = imgs[0].naturalWidth, H = imgs[0].naturalHeight, k = W / panels[0].data.w;
+  const ctx = document.createElement("canvas").getContext("2d");
+  /* categorical keys wrap; lay the swatches out first so the footer can grow to fit them */
+  let rows = 0;
+  panels.forEach((p, i) => {
+    p.ox = i * W;
+    ctx.font = "400 20px Inter, system-ui, sans-serif";
+    p.keyX = p.ox + 40 + ctx.measureText(p.key).width + 24;
+    ctx.font = "400 18px Inter, system-ui, sans-serif";
+    p.swatches = [];
+    let sx = p.keyX, row = 0;
+    for (const c of p.data.classes || []) {
+      const w = 26 + ctx.measureText(c.label).width + 18;
+      if (sx + w > p.ox + W - 40 && sx > p.keyX) { sx = p.keyX; row++; }
+      p.swatches.push([c, sx, row]);
+      sx += w;
+    }
+    rows = Math.max(rows, row);
+  });
+  const F = 150 + rows * 30;
+  Object.assign(ctx.canvas, { width: W * panels.length, height: H + F });
+  const text = (t, x, y, size, color = "#1f2320", weight = 400) => {
+    Object.assign(ctx, { font: `${weight} ${size}px Inter, system-ui, sans-serif`, fillStyle: color, textBaseline: "alphabetic" });
+    ctx.fillText(t, x, y);
+    return ctx.measureText(t).width;
+  };
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, H, ctx.canvas.width, F);
+  const [[y0, x0], [y1, x1]] = base.bounds;
+  panels.forEach(({ data, key, title, ox, keyX, swatches }, i) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(ox, 0, W, H);
+    ctx.clip();
+    ctx.fillStyle = "#d7dcde";
+    ctx.fillRect(ox, 0, W, H);
+    ctx.drawImage(landImg, ox + x0 * k, H - y1 * k, (x1 - x0) * k, (y1 - y0) * k);
+    ctx.drawImage(imgs[i], ox, 0, W, H);
+    if (map.hasLayer(kbaLine)) ctx.drawImage(kbaImg, ox, 0, W, H);
+    if (map.hasLayer(borders)) [[base.provincial, "rgba(138,144,153,.6)", 1.2], [base.national, "rgba(91,97,112,.7)", 2]].forEach(([lines, color, width]) => {
+      ctx.beginPath();
+      lines.forEach(l => l.forEach(([y, x], j) => ctx[j ? "lineTo" : "moveTo"](ox + x * k, H - y * k)));
+      Object.assign(ctx, { strokeStyle: color, lineWidth: width, lineJoin: "round", lineCap: "round" }).stroke();
+    });
+    ctx.restore();
+    if (i) Object.assign(ctx, { fillStyle: "#fff" }).fillRect(ox - 2, 0, 4, H);
+    text(title, ox + 40, H + 48, 30, "#1f2320", 600);
+    text(key, ox + 40, H + 92, 20, "#686c63");
+    if (data.classes) {
+      for (const [c, cx, r] of swatches) {
+        ctx.fillStyle = c.color;
+        ctx.fillRect(cx, H + 76 + r * 30, 18, 18);
+        text(c.label, cx + 26, H + 92 + r * 30, 18);
+      }
+    } else {
+      const x = keyX + text(fmt(data.vmin), keyX, H + 92, 18) + 10;
+      const g = ctx.createLinearGradient(x, 0, x + 360, 0);
+      ["#440154", "#414487", "#2a788e", "#22a884", "#7ad151", "#fde725"].forEach((c, j) => g.addColorStop(j / 5, c));
+      ctx.fillStyle = g;
+      ctx.fillRect(x, H + 78, 360, 14);
+      text(fmt(data.vmax), x + 370, H + 92, 18);
+    }
+  });
+  let sx = 40;
+  if (map.hasLayer(kbaLine)) {
+    Object.assign(ctx, { strokeStyle: "rgb(224,33,138)", lineWidth: 3 }).strokeRect(sx + 1.5, H + F - 36, 18, 15);
+    sx += 28 + text(t("Key Biodiversity Area outline ·"), sx + 28, H + F - 22, 16, "#686c63") + 6;
+  }
+  text(`openbiodiversity.ca · ${t("10 Useful Layers (Pollock Lab)")} · ${t("borders: Natural Earth")} · ${new Date().toISOString().slice(0, 10)}`, sx, H + F - 22, 16, "#686c63");
+  const name = shownHash + (compareValue ? "-vs-" + compareValue : "");
+  const a = Object.assign(document.createElement("a"), { download: name.replaceAll("/", "-") + ".png" });
+  ctx.canvas.toBlob(blob => { a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+}
+document.getElementById("figureBtn").addEventListener("click", () => exportFigure().catch(err => console.warn("figure export failed", err)));
+
+/* ---------------- Value under the cursor ---------------- */
+/* Each shown layer's overview image is drawn to a canvas. Categorical: the pixel colour maps back to its class.
+   Continuous: the nearest of the 255 viridis entries the renderer used maps back to a value between vmin and vmax. */
+const hoverTip = document.getElementById("hoverTip");
+const VIRIDIS = ["#440154", "#482475", "#414487", "#355f8d", "#2a788e", "#21918c", "#22a884", "#44bf70", "#7ad151", "#bddf26", "#fde725"]
+  .map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+const VIRIDIS_LUT = Array.from({ length: 255 }, (_, i) => {
+  const t = i / 254 * 10, k = Math.min(9, Math.floor(t)), f = t - k;
+  return VIRIDIS[k].map((c, j) => c + (VIRIDIS[k + 1][j] - c) * f);
+});
+const hex = (r, g, b) => "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+const probes = new Map(); // data -> { ctx, read(r, g, b) -> text } once its image has loaded
+
+function loadProbe(layer, data) {
+  if (probes.has(data)) return;
+  const img = new Image();
+  img.onload = () => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    ctx.canvas.width = data.w;
+    ctx.canvas.height = data.h;
+    ctx.drawImage(img, 0, 0, data.w, data.h);
+    let read;
+    if (data.classes) {
+      const shared = new Set(data.classes.map(c => c.label)).size < data.classes.length;
+      const names = new Map(data.classes.map(c => [c.color, shared ? `${c.label} · ${layer.label.toLowerCase()} ${c.value}` : c.label]));
+      read = (r, g, b) => names.get(hex(r, g, b));
+    } else {
+      read = (r, g, b) => {
+        let best = 0, dist = Infinity;
+        VIRIDIS_LUT.forEach((c, i) => { const d = (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2; if (d < dist) { dist = d; best = i; } });
+        const v = data.vmin + best / 254 * (data.vmax - data.vmin);
+        const edge = best === 0 ? "≤ " : best === 254 ? "≥ " : "≈ ";
+        return edge + fmt(Number(v.toPrecision(3)));
+      };
+    }
+    probes.set(data, { ctx, read, unit: data.classes ? "" : layer.label + " " });
+  };
+  img.src = data.src;
+}
+
+function probeAt(data, latlng, named) {
+  const p = probes.get(data);
+  const x = Math.floor(latlng.lng), y = Math.floor(data.h - latlng.lat);
+  if (!p || x < 0 || y < 0 || x >= data.w || y >= data.h) return null;
+  const [r, g, b, a] = p.ctx.getImageData(x, y, 1, 1).data;
+  const v = a && p.read(r, g, b);
+  return v ? (named ? `${data.title}: ${v}` : p.unit + v) : null;
+}
+
+map.on("mousemove click", e => {
+  hoverTip.hidden = true;
+  if (!currentLayerData) return;
+  const label = compareData
+    ? [probeAt(currentLayerData, e.latlng, true), probeAt(compareData, e.latlng, true)].filter(Boolean).join("\n")
+    : probeAt(currentLayerData, e.latlng);
+  if (!label) return;
+  hoverTip.textContent = label;
+  hoverTip.style.left = e.containerPoint.x + "px";
+  hoverTip.style.top = e.containerPoint.y + "px";
+  hoverTip.hidden = false;
+});
+map.on("mouseout", () => { hoverTip.hidden = true; });
+
+/* Load the rendered layers, then open the layer named in the URL (#id or #id/key), else the first sub-layer */
+fetch("layers/layers.json").then(r => r.json()).catch(err => {
+  console.warn("layers.json not loaded, no layers available", err);
+  return {};
+}).then(extra => {
+  addBase(extra.base);
+  delete extra.base;
+  Object.assign(LAYER_DATA, extra);
+  for (const v of Object.values(LAYER_DATA)) for (const d of v.src ? [v] : Object.values(v)) {
+    d.title = t(d.title);
+    (d.classes || []).forEach(c => c.label = t(c.label));
+  }
+  buildSidebar();
+  buildCompare();
+  const [shown, query] = location.hash.slice(1).split("?");
+  const [id, key] = shown.split("/");
+  const vs = new URLSearchParams(query).get("vs"), sel = document.getElementById("compareSelect");
+  if (vs && [...sel.options].some(o => o.value === vs)) { sel.value = vs; setCompare(vs); }
+  const layer = PROJECT_LAYERS.find(l => l.id === id && l.available) || PROJECT_LAYERS[0];
+  const row = document.querySelector(`.layer-row[data-id="${layer.id}"]`);
+  if (!layer.expandable) return selectLayer(layer, null, row);
+  const item = row.parentElement;
+  item.classList.add("expanded");
+  const sub = [...item.querySelectorAll(".sub-row")].find(s => s.dataset.key === key) || item.querySelector(".sub-row");
+  if (sub) selectLayer(layer, sub.dataset.key, sub);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+Model Information:
+* title:	Turkey
+* source:	https://sketchfab.com/3d-models/turkey-d25f243c08b54edf88eb95fde0e4e9a1
+* author:	kenchoo (https://sketchfab.com/kenchoo)
+
+Model License:
+* license type:	CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+* requirements:	Author must be credited. No commercial use.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Turkey" (https://sketchfab.com/3d-models/turkey-d25f243c08b54edf88eb95fde0e4e9a1) by kenchoo (https://sketchfab.com/kenchoo) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)

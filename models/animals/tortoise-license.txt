@@ -1,0 +1,11 @@
+Model Information:
+* title:	Tortoise - Stylized 3D Model
+* source:	https://sketchfab.com/3d-models/tortoise-stylized-3d-model-6962703a97874ca9adc45e02c66c73f1
+* author:	AnimalMesh 3D (https://sketchfab.com/AnimalMesh)
+
+Model License:
+* license type:	CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)
+* requirements:	Author must be credited. No commercial use.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Tortoise - Stylized 3D Model" (https://sketchfab.com/3d-models/tortoise-stylized-3d-model-6962703a97874ca9adc45e02c66c73f1) by AnimalMesh 3D (https://sketchfab.com/AnimalMesh) licensed under CC-BY-NC-4.0 (http://creativecommons.org/licenses/by-nc/4.0/)

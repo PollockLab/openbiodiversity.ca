@@ -1,0 +1,11 @@
+Model Information:
+* title:	Crocodile
+* source:	https://sketchfab.com/3d-models/crocodile-172fe452ff70488191ba92779e5f4c31
+* author:	planeta-elefante (https://sketchfab.com/planeta-elefante)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Crocodile" (https://sketchfab.com/3d-models/crocodile-172fe452ff70488191ba92779e5f4c31) by planeta-elefante (https://sketchfab.com/planeta-elefante) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
