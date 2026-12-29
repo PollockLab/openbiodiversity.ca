@@ -112,7 +112,14 @@ function AppContent() {
       <Header activeTab={activeTab} setActiveTab={setActiveTab} />
 
       {/* Main Structural Layout Content Frame */}
-      <main id="main-content-frame" className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-8">
+      <main
+        id="main-content-frame"
+        className={`flex-1 w-full ${
+          activeTab === 'identify'
+            ? 'px-2 sm:px-4 lg:px-5 pt-2 pb-4'
+            : 'px-4 sm:px-6 lg:px-8 py-8'
+        }`}
+      >
         {/* Each page is its own chunk, so Home doesn't download the SDM explorer */}
         <Suspense fallback={<div role="status" className="min-h-screen py-24 text-center text-sm text-gray-500">{lang === 'FR' ? 'Chargement…' : 'Loading…'}</div>}>{renderActiveView()}</Suspense>
       </main>
